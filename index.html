@@ -13,6 +13,7 @@
   <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/pptxgenjs@3.12.0/dist/pptxgen.bundle.js"></script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js"></script>
 
   <script>
     tailwind.config = {
@@ -138,7 +139,7 @@
   <main class="flex-1 max-w-7xl w-full mx-auto px-3 sm:px-6 py-4 space-y-5">
 
     <!-- =================================================================== -->
-    <!-- VIEW 1: CONVERSATIONAL HUB + GLOBAL SEARCH + LIVE WORKSPACE         -->
+    <!-- VIEW 1: CONVERSATIONAL HUB + FILE READER + GLOBAL SEARCH + STUDIO   -->
     <!-- =================================================================== -->
     <section id="view-home" class="space-y-5">
 
@@ -146,8 +147,8 @@
       <div class="themed-card border rounded-2xl p-4 sm:p-6 shadow-xs space-y-3.5">
         <div class="flex flex-wrap items-center justify-between gap-2">
           <div>
-            <h1 class="font-serif text-lg sm:text-2xl font-semibold">Asisten Percakapan &amp; Pencarian Ilmu Global</h1>
-            <p class="themed-text-muted text-xs">Untuk semua jurusan &amp; masyarakat umum. Ketik perintah membuat tugas/makalah/skripsi/jurnal/PPT utuh, atau cari jurnal Scopus, SINTA &amp; buku dunia.</p>
+            <h1 class="font-serif text-lg sm:text-2xl font-semibold">Asisten Percakapan, Pembaca File &amp; Pencarian Ilmu Global</h1>
+            <p class="themed-text-muted text-xs">Unggah file materi/kasus/soal/template untuk dianalisis &amp; dijawab akurat sesuai data nyata, buat makalah/jurnal/skripsi/PPT utuh, atau cari literatur dunia.</p>
           </div>
           <div class="flex items-center gap-1 sm:hidden text-[10px] font-semibold">
             <button type="button" onclick="setTheme('light')" class="px-2 py-1 rounded border themed-border">Light</button>
@@ -156,34 +157,40 @@
           </div>
         </div>
 
-        <!-- Attachment Controls (Original Logo Untouched, Template, Excel, Paper Settings) -->
+        <!-- Attachment Controls: Read/Analyze File, Template, Original Logo, Excel & Paper Settings -->
         <div class="flex flex-wrap items-center gap-1.5 text-[11px]">
+          <label class="px-2.5 py-1 rounded-lg bg-teal-700/10 border border-teal-700/30 text-teal-900 dark:text-teal-200 hover:border-teal-600 cursor-pointer font-semibold">
+            + Tambah &amp; Baca File (PDF/DOCX/Foto/Excel) <span id="lbl-ctx-status" class="text-teal-700 dark:text-teal-300 font-bold"></span>
+            <input type="file" accept=".pdf,.docx,.txt,.xlsx,.xls,.csv,image/*" multiple onchange="handleContextFilesUpload(event)" class="hidden" />
+          </label>
           <label class="px-2.5 py-1 rounded-lg border themed-border themed-subtle hover:border-teal-600 cursor-pointer font-semibold">
-            + Unggah Template (DOCX/PDF) <span id="lbl-tpl-status" class="text-teal-700 font-bold"></span>
+            + Template Dokumen <span id="lbl-tpl-status" class="text-teal-700 font-bold"></span>
             <input type="file" accept=".docx,.pdf,.txt" onchange="handleStudioTemplateUpload(event)" class="hidden" />
           </label>
           <label class="px-2.5 py-1 rounded-lg border themed-border themed-subtle hover:border-teal-600 cursor-pointer font-semibold">
             + Logo Asli Galeri <span id="lbl-logo-status" class="text-teal-700 font-bold"></span>
             <input type="file" accept="image/*" onchange="handleStudioLogoUpload(event)" class="hidden" />
           </label>
-          <label class="px-2.5 py-1 rounded-lg border themed-border themed-subtle hover:border-teal-600 cursor-pointer font-semibold">
-            + Data Excel <span id="lbl-xls-status" class="text-teal-700 font-bold"></span>
-            <input type="file" accept=".xlsx,.xls,.csv" onchange="handleStudioExcelUpload(event)" class="hidden" />
-          </label>
           <button type="button" onclick="toggleAdvancedStudioOptions()" class="px-2.5 py-1 rounded-lg border themed-border themed-subtle hover:border-teal-600 font-semibold">
             ⚙ Kertas, Margin &amp; Font
           </button>
         </div>
 
+        <!-- Active Uploaded Context Files Badge Bar -->
+        <div id="context-files-bar" class="hidden p-2.5 rounded-xl themed-subtle border themed-border flex flex-wrap items-center justify-between gap-2 text-xs">
+          <div id="context-files-list" class="flex flex-wrap items-center gap-1.5"></div>
+          <button type="button" onclick="clearContextFiles()" class="text-rose-600 font-semibold text-[11px] hover:underline">Hapus File Lampiran</button>
+        </div>
+
         <!-- Collapsible Paper/Font/Language Settings -->
         <div id="studio-advanced-box" class="hidden p-3 rounded-xl themed-subtle border themed-border grid grid-cols-2 sm:grid-cols-4 gap-2 text-xs">
           <div>
-            <label class="block font-semibold mb-1">Bahasa Dokumen</label>
+            <label class="block font-semibold mb-1">Bahasa Jawaban &amp; File</label>
             <select id="st-doc-lang" onchange="syncSheetTypography()" class="w-full h-8 px-2 rounded border themed-border themed-card">
-              <option value="auto">Otomatis</option>
-              <option value="id">Indonesia (LTR)</option>
-              <option value="en">English (LTR)</option>
-              <option value="ar">العربية / Arab (RTL)</option>
+              <option value="auto">Otomatis Sesuai Ketikan</option>
+              <option value="id">Bahasa Indonesia</option>
+              <option value="en">English (Inggris)</option>
+              <option value="ar">العربية (Arab RTL)</option>
             </select>
           </div>
           <div>
@@ -223,24 +230,24 @@
           </div>
         </div>
 
-        <!-- Conversational History & Suggestions Log -->
-        <div id="conversation-thread" class="space-y-2.5 max-h-60 overflow-y-auto text-xs sm:text-sm"></div>
+        <!-- Conversational History & Factual Analysis Log -->
+        <div id="conversation-thread" class="space-y-2.5 max-h-80 overflow-y-auto text-xs sm:text-sm"></div>
 
         <!-- Main Conversational Input & Clear Action Buttons -->
         <form onsubmit="handleSmartSubmit(event)" class="space-y-2.5">
           <textarea id="universal-input" rows="2" required
-            placeholder="Ketik keinginan Anda di sini... Contoh: 'Buatkan makalah 12 halaman lengkap tentang Dampak Kecerdasan Buatan terhadap Hukum dan Etika Publik' atau cari judul buku/jurnal apa saja..."
+            placeholder="Lampirkan file lalu ketik perintah/pertanyaan Anda (contoh: 'Jelaskan isi dan kasus dalam file ini', 'Jawab pertanyaan di file dalam bahasa Inggris', atau 'Buatkan makalah 12 halaman dari materi file ini')..."
             class="w-full p-3 rounded-xl border themed-border themed-subtle text-xs sm:text-sm focus:outline-none focus:ring-2 focus:ring-teal-600"></textarea>
 
           <div class="grid grid-cols-3 gap-2">
-            <button type="button" onclick="runAsDocumentBuilder()" id="btn-gen-doc" class="h-10 px-2 rounded-xl bg-teal-700 hover:bg-teal-800 text-white text-xs font-semibold transition">
-              Buatkan Utuh / PPT
+            <button type="button" onclick="runAsInstantAnswer()" id="btn-ask-ans" class="h-10 px-2 rounded-xl bg-teal-700 hover:bg-teal-800 text-white text-xs font-semibold transition">
+              Jawab &amp; Analisis File
             </button>
-            <button type="button" onclick="runAsCatalogSearch()" class="h-10 px-2 rounded-xl bg-slate-800 hover:bg-slate-900 text-white text-xs font-semibold transition">
+            <button type="button" onclick="runAsDocumentBuilder()" id="btn-gen-doc" class="h-10 px-2 rounded-xl bg-slate-800 hover:bg-slate-900 text-white text-xs font-semibold transition">
+              Buatkan Naskah / PPT
+            </button>
+            <button type="button" onclick="runAsCatalogSearch()" class="h-10 px-2 rounded-xl border themed-border themed-subtle hover:border-teal-600 text-xs font-semibold transition">
               Cari Global
-            </button>
-            <button type="button" onclick="runAsInstantAnswer()" class="h-10 px-2 rounded-xl border themed-border themed-subtle hover:border-teal-600 text-xs font-semibold transition">
-              Tanya &amp; Sidang
             </button>
           </div>
         </form>
@@ -248,7 +255,7 @@
         <!-- Personal Search History Bar with Individual & Clear-All Delete -->
         <div id="search-history-bar" class="hidden pt-2 border-t themed-border space-y-1.5">
           <div class="flex items-center justify-between text-[11px]">
-            <span class="font-semibold themed-text-muted">Riwayat Pencarian Anda:</span>
+            <span class="font-semibold themed-text-muted">Riwayat Pencarian &amp; Pertanyaan Anda:</span>
             <button type="button" onclick="clearAllSearchHistory()" class="text-rose-600 hover:underline font-semibold">Hapus Semua Riwayat</button>
           </div>
           <div id="search-history-chips" class="flex flex-wrap gap-1.5 text-[11px]"></div>
@@ -272,13 +279,33 @@
           </div>
         </div>
 
-        <div id="studio-pane-doc" class="overflow-x-auto pb-2">
-          <div id="doc-paper-sheet" style="width: 210mm; min-height: 250mm; padding: 3cm 3cm 3cm 4cm; font-family: 'Times New Roman', Newsreader, serif; font-size: 12pt; line-height: 1.5;">
-            <div id="doc-editable-body" contenteditable="true" class="min-h-[200mm] space-y-4">
-              <div style="text-align: center; margin-bottom: 16pt;">
-                <p style="font-weight: bold; font-size: 13pt; text-transform: uppercase;">LEMBAR KERJA UNIVERSAL PUSTAKAKITA</p>
-                <p style="font-size: 11pt; color: #475569;">Ketik topik atau unggah template di kotak percakapan atas lalu tekan <strong>Buatkan Utuh / PPT</strong>. Naskah lengkap beserta sitasi valid langsung tersusun di sini, dapat langsung diedit, dan diunduh ke HP.</p>
-              </div>
+        <div id="studio-pane-doc" class="space-y-2">
+          <!-- RICH FORMATTING TOOLBAR FOR FULL USER EDITING -->
+          <div class="themed-card border rounded-xl p-2 flex flex-wrap items-center gap-1 text-xs">
+            <button type="button" onclick="execDocCmd('bold')" class="px-2.5 py-1 rounded themed-subtle border themed-border font-bold" title="Tebal">B</button>
+            <button type="button" onclick="execDocCmd('italic')" class="px-2.5 py-1 rounded themed-subtle border themed-border italic font-serif" title="Miring">I</button>
+            <button type="button" onclick="execDocCmd('underline')" class="px-2.5 py-1 rounded themed-subtle border themed-border underline" title="Garis Bawah">U</button>
+            <span class="mx-0.5 themed-text-muted">|</span>
+            <button type="button" onclick="execDocCmd('justifyLeft')" class="px-2 py-1 rounded themed-subtle border themed-border" title="Rata Kiri">Kiri</button>
+            <button type="button" onclick="execDocCmd('justifyCenter')" class="px-2 py-1 rounded themed-subtle border themed-border" title="Rata Tengah">Tengah</button>
+            <button type="button" onclick="execDocCmd('justifyRight')" class="px-2 py-1 rounded themed-subtle border themed-border" title="Rata Kanan">Kanan</button>
+            <button type="button" onclick="execDocCmd('justifyFull')" class="px-2 py-1 rounded themed-subtle border themed-border" title="Rata Kanan-Kiri">Justify</button>
+            <span class="mx-0.5 themed-text-muted">|</span>
+            <button type="button" onclick="execDocCmd('insertUnorderedList')" class="px-2 py-1 rounded themed-subtle border themed-border">• Poin</button>
+            <button type="button" onclick="execDocCmd('insertOrderedList')" class="px-2 py-1 rounded themed-subtle border themed-border">1. Nomor</button>
+            <select onchange="setPaperLineSpacing(this.value)" class="h-7 px-1.5 rounded border themed-border themed-subtle font-semibold" title="Spasi Baris">
+              <option value="1.5">Spasi 1.5</option>
+              <option value="1.0">Spasi 1.0</option>
+              <option value="1.15">Spasi 1.15</option>
+              <option value="2.0">Spasi 2.0</option>
+            </select>
+            <button type="button" onclick="insertCustomTableIntoPaper()" class="px-2 py-1 rounded themed-subtle border themed-border font-semibold">+ Tabel</button>
+            <button type="button" onclick="insertPageBreakIntoPaper()" class="px-2 py-1 rounded themed-subtle border themed-border font-semibold">+ Halaman Baru</button>
+          </div>
+
+          <div class="overflow-x-auto pb-2">
+            <div id="doc-paper-sheet" style="width: 210mm; min-height: 297mm; padding: 3cm 3cm 3cm 4cm; font-family: 'Times New Roman', Newsreader, serif; font-size: 12pt; line-height: 1.5;">
+              <div id="doc-editable-body" contenteditable="true" class="min-h-[240mm] outline-none"></div>
             </div>
           </div>
         </div>
@@ -333,7 +360,7 @@
     </section>
 
     <!-- =================================================================== -->
-    <!-- VIEW 2: FULL-PAGE READER (NOT A POPUP MODAL)                        -->
+    <!-- VIEW 2: FULL-PAGE READER                                            -->
     <!-- =================================================================== -->
     <section id="view-reader" class="hidden space-y-4">
       <div class="themed-card border rounded-2xl p-4 sm:p-5 flex flex-wrap items-center justify-between gap-3 sticky top-16 z-20 shadow-xs">
@@ -356,7 +383,6 @@
         </div>
       </div>
 
-      <!-- Full-Width Reading Area -->
       <div class="themed-card border rounded-2xl p-5 sm:p-8 space-y-5">
         <div class="flex flex-wrap items-center justify-between gap-2 pb-3 border-b themed-border text-xs">
           <span id="reader-status-text" class="font-semibold themed-text-muted">Memuat isi bacaan...</span>

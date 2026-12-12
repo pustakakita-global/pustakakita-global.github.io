@@ -3,14 +3,18 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0" />
-  <meta http-equiv="Content-Security-Policy" content="default-src 'self' https: data: blob:; script-src 'self' 'unsafe-inline' https://cdn.tailwindcss.com https://cdn.jsdelivr.net https://cdnjs.cloudflare.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' https: data: blob:; connect-src 'self' https:;" />
-  <title>PustakaKita — Global Digital Library &amp; Academic Repository</title>
-  <meta name="description" content="Perpustakaan digital terbuka lintas negara: jurnal terindeks DOI, buku ber-ISBN, sastra klasik, terjemahan multi-bahasa, asisten sitasi akademik, dan galeri karya." />
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self' https: data: blob:; script-src 'self' 'unsafe-inline' https://cdn.tailwindcss.com https://cdn.jsdelivr.net https://cdnjs.cloudflare.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' https: data: blob:; frame-src 'self' https:; connect-src 'self' https:;" />
+  <title>PustakaKita — Global Digital Library &amp; Academic Production Studio</title>
+  <meta name="description" content="Perpustakaan digital terbuka lintas negara & studio penyusun makalah, skripsi, jurnal, dan PPT dengan dukungan multi-bahasa, custom ukuran kertas, dan ekspor langsung ke HP." />
 
+  <!-- Core UI & Libraries -->
   <script src="https://cdn.tailwindcss.com"></script>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/mammoth/1.6.0/mammoth.browser.min.js"></script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/pptxgenjs@3.12.0/dist/pptxgen.bundle.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"></script>
 
   <script>
     tailwind.config = {
@@ -18,8 +22,9 @@
       theme: {
         extend: {
           fontFamily: {
-            sans: ['Plus Jakarta Sans', 'Inter', 'system-ui', '-apple-system', 'sans-serif'],
-            serif: ['Newsreader', 'Merriweather', 'Georgia', 'serif'],
+            sans: ['Plus Jakarta Sans', 'Inter', 'system-ui', 'sans-serif'],
+            serif: ['Newsreader', 'Georgia', 'serif'],
+            arabic: ['Amiri', 'Noto Naskh Arabic', 'Cairo', 'serif'],
             mono: ['JetBrains Mono', 'ui-monospace', 'monospace'],
           }
         }
@@ -29,7 +34,7 @@
 
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500&family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,600;1,6..72,400&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <link href="https://fonts.googleapis.com/css2?family=Amiri:ital,wght@0,400;0,700;1,400&family=Cairo:wght@400;600;700&family=JetBrains+Mono:wght@400;500&family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,600;1,6..72,400&family=Noto+Naskh+Arabic:wght@400;600;700&family=Noto+Sans+JP:wght@400;600&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" />
 
   <style>
     :root {
@@ -71,201 +76,538 @@
     .line-clamp-1 { display: -webkit-box; -webkit-line-clamp: 1; -webkit-box-orient: vertical; overflow: hidden; }
     .line-clamp-2 { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
     .line-clamp-3 { display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
+
+    /* Live Document Paper Sheet */
+    #doc-paper-sheet {
+      background: #ffffff;
+      color: #111827;
+      box-shadow: 0 10px 30px -10px rgba(15, 23, 42, 0.18);
+      margin: 0 auto;
+      box-sizing: border-box;
+      overflow-wrap: break-word;
+      word-wrap: break-word;
+    }
+    #doc-paper-sheet [contenteditable="true"]:focus {
+      outline: 2px dashed #0f766e;
+      outline-offset: 4px;
+      border-radius: 4px;
+    }
   </style>
 </head>
 <body class="font-sans antialiased min-h-screen flex flex-col selection:bg-teal-600/20">
 
   <!-- HEADER -->
-  <header class="sticky top-0 z-30 backdrop-blur-md border-b themed-border" style="background-color: color-mix(in srgb, var(--bg-card) 92%, transparent);">
-    <div class="max-w-6xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-3">
-      <a href="#" onclick="switchMainView('explore', event)" class="flex items-center gap-3 shrink-0">
+  <header class="sticky top-0 z-30 backdrop-blur-md border-b themed-border" style="background-color: color-mix(in srgb, var(--bg-card) 93%, transparent);">
+    <div class="max-w-7xl mx-auto px-3 sm:px-6 h-16 flex items-center justify-between gap-2">
+      <a href="#" onclick="switchMainView('explore', event)" class="flex items-center gap-2.5 shrink-0">
         <div class="w-9 h-9 rounded-lg bg-teal-700 text-white flex items-center justify-center font-serif font-semibold text-xl shadow-xs">P</div>
         <div>
           <span class="font-bold text-base sm:text-lg tracking-tight block leading-none">PustakaKita</span>
-          <span data-i18n="brandSubtitle" class="text-[10px] themed-text-muted tracking-wider uppercase block mt-1">Global Open Library</span>
+          <span id="user-greeting-sub" class="text-[10px] themed-text-muted tracking-wider uppercase block mt-1">Global Studio &amp; Library</span>
         </div>
       </a>
 
-      <nav class="hidden md:flex items-center gap-1 p-1 rounded-xl border themed-subtle text-xs font-semibold">
-        <button type="button" onclick="switchMainView('explore')" id="dnav-explore" data-i18n="navExplore" class="px-3.5 py-1.5 rounded-lg transition">Katalog &amp; Riset</button>
-        <button type="button" onclick="switchMainView('gallery')" id="dnav-gallery" data-i18n="navGallery" class="px-3.5 py-1.5 rounded-lg transition">Galeri Karya</button>
-        <button type="button" onclick="switchMainView('shelves')" id="dnav-shelves" class="px-3.5 py-1.5 rounded-lg transition flex items-center gap-1.5">
-          <span data-i18n="navShelves">Rak Pribadi</span>
-          <span id="shelf-total-badge-desktop" class="px-1.5 py-0.2 text-[10px] rounded-full bg-teal-700/15 text-teal-800 dark:text-teal-300 font-bold">0</span>
+      <!-- Desktop Nav -->
+      <nav class="hidden lg:flex items-center gap-1 p-1 rounded-xl border themed-subtle text-xs font-semibold">
+        <button type="button" onclick="switchMainView('explore')" id="dnav-explore" class="px-3 py-1.5 rounded-lg transition">Katalog &amp; Novel</button>
+        <button type="button" onclick="switchMainView('studio')" id="dnav-studio" class="px-3 py-1.5 rounded-lg transition">Studio Naskah &amp; PPT</button>
+        <button type="button" onclick="switchMainView('coach')" id="dnav-coach" class="px-3 py-1.5 rounded-lg transition">Asisten Sidang &amp; Tanya</button>
+        <button type="button" onclick="switchMainView('shelves')" id="dnav-shelves" class="px-3 py-1.5 rounded-lg transition flex items-center gap-1.5">
+          <span id="nav-shelf-label-d">Rak Pribadi</span>
+          <span id="shelf-total-badge-desktop" class="px-1.5 text-[10px] rounded-full bg-teal-700/15 text-teal-800 dark:text-teal-300 font-bold">0</span>
         </button>
-        <button type="button" onclick="switchMainView('discuss')" id="dnav-discuss" data-i18n="navDiscuss" class="px-3.5 py-1.5 rounded-lg transition">Diskusi Global</button>
+        <button type="button" onclick="switchMainView('discuss')" id="dnav-discuss" class="px-3 py-1.5 rounded-lg transition">Obrolan Global</button>
       </nav>
 
+      <!-- Profile Name, UI Language & Eye-Comfort Theme -->
       <div class="flex items-center gap-1.5">
-        <div class="flex items-center p-0.5 rounded-lg border themed-subtle text-[11px] font-bold">
-          <button type="button" onclick="setUiLanguage('id')" id="btn-lang-id" class="px-2 py-1 rounded-md transition">ID</button>
-          <button type="button" onclick="setUiLanguage('en')" id="btn-lang-en" class="px-2 py-1 rounded-md transition">EN</button>
-        </div>
-        <div class="flex items-center p-0.5 rounded-lg border themed-subtle text-[11px] font-semibold">
-          <button type="button" onclick="setTheme('light')" id="btn-theme-light" class="px-2 py-1 rounded-md transition">Light</button>
-          <button type="button" onclick="setTheme('sepia')" id="btn-theme-sepia" class="px-2 py-1 rounded-md transition">Sepia</button>
-          <button type="button" onclick="setTheme('dark')" id="btn-theme-dark" class="px-2 py-1 rounded-md transition">Dark</button>
+        <button type="button" onclick="openProfileModal()" title="Atur Nama Pengguna & Rak" class="h-8 px-2.5 rounded-lg border themed-subtle text-[11px] font-semibold flex items-center gap-1.5 hover:border-teal-600 transition">
+          <span class="w-2 h-2 rounded-full bg-teal-600"></span>
+          <span id="header-user-name" class="max-w-[72px] sm:max-w-[110px] truncate">Pengguna</span>
+        </button>
+        <select id="ui-lang-select" onchange="setUiLanguage(this.value)" aria-label="Bahasa Antarmuka" class="h-8 px-1.5 rounded-lg border themed-subtle text-[11px] font-bold focus:outline-none">
+          <option value="id">ID</option>
+          <option value="en">EN</option>
+          <option value="ar">AR</option>
+        </select>
+        <div class="flex items-center p-0.5 rounded-lg border themed-subtle text-[10px] sm:text-[11px] font-semibold">
+          <button type="button" onclick="setTheme('light')" id="btn-theme-light" class="px-1.5 sm:px-2 py-1 rounded-md transition">Light</button>
+          <button type="button" onclick="setTheme('sepia')" id="btn-theme-sepia" class="px-1.5 sm:px-2 py-1 rounded-md transition">Sepia</button>
+          <button type="button" onclick="setTheme('dark')" id="btn-theme-dark" class="px-1.5 sm:px-2 py-1 rounded-md transition">Dark</button>
         </div>
       </div>
     </div>
 
-    <nav class="md:hidden max-w-6xl mx-auto px-4 pb-2.5">
-      <div class="grid grid-cols-4 gap-1 p-1 rounded-xl border themed-subtle text-[11px] font-semibold">
-        <button type="button" onclick="switchMainView('explore')" id="mnav-explore" data-i18n="navExplore" class="py-1.5 px-1 rounded-lg transition truncate">Katalog</button>
-        <button type="button" onclick="switchMainView('gallery')" id="mnav-gallery" data-i18n="navGallery" class="py-1.5 px-1 rounded-lg transition truncate">Galeri</button>
+    <!-- Mobile Nav -->
+    <nav class="lg:hidden max-w-7xl mx-auto px-3 pb-2.5">
+      <div class="grid grid-cols-5 gap-1 p-1 rounded-xl border themed-subtle text-[10px] sm:text-[11px] font-semibold">
+        <button type="button" onclick="switchMainView('explore')" id="mnav-explore" class="py-1.5 px-1 rounded-lg transition truncate">Katalog</button>
+        <button type="button" onclick="switchMainView('studio')" id="mnav-studio" class="py-1.5 px-1 rounded-lg transition truncate">Buat File</button>
+        <button type="button" onclick="switchMainView('coach')" id="mnav-coach" class="py-1.5 px-1 rounded-lg transition truncate">Tanya &amp; Sidang</button>
         <button type="button" onclick="switchMainView('shelves')" id="mnav-shelves" class="py-1.5 px-1 rounded-lg transition flex items-center justify-center gap-1 truncate">
-          <span data-i18n="navShelvesShort">Rak</span>
-          <span id="shelf-total-badge-mobile" class="px-1.5 text-[10px] rounded-full bg-teal-700/15 text-teal-800 dark:text-teal-300 font-bold">0</span>
+          <span id="nav-shelf-label-m">Rak</span>
+          <span id="shelf-total-badge-mobile" class="px-1 text-[9px] rounded-full bg-teal-700/15 text-teal-800 dark:text-teal-300 font-bold">0</span>
         </button>
-        <button type="button" onclick="switchMainView('discuss')" id="mnav-discuss" data-i18n="navDiscuss" class="py-1.5 px-1 rounded-lg transition truncate">Diskusi</button>
+        <button type="button" onclick="switchMainView('discuss')" id="mnav-discuss" class="py-1.5 px-1 rounded-lg transition truncate">Obrolan</button>
       </div>
     </nav>
   </header>
 
   <!-- MAIN CONTENT -->
-  <main class="flex-1 max-w-6xl w-full mx-auto px-4 sm:px-6 py-6 sm:py-8">
+  <main class="flex-1 max-w-7xl w-full mx-auto px-3 sm:px-6 py-5 sm:py-7">
 
-    <!-- VIEW 1: EXPLORE & ACADEMIC SEARCH -->
-    <section id="view-explore" class="space-y-6">
-      <div class="themed-card border rounded-2xl p-5 sm:p-7 shadow-xs">
-        <div class="max-w-3xl">
-          <div class="inline-flex items-center gap-2 px-2.5 py-1 rounded-full text-[11px] font-semibold bg-teal-700/10 text-teal-800 dark:text-teal-300 mb-3">
-            <span class="w-1.5 h-1.5 rounded-full bg-teal-600"></span>
-            <span data-i18n="heroBadge">Open Access · Tier 1–4 Indexed · Multi-Language</span>
+    <!-- =================================================================== -->
+    <!-- VIEW 1: LIVE AUTO-UPDATING GLOBAL CATALOG (SCOPUS, SINTA, NOVELS)   -->
+    <!-- =================================================================== -->
+    <section id="view-explore" class="space-y-5">
+      <div class="themed-card border rounded-2xl p-5 sm:p-6 shadow-xs">
+        <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+          <div class="max-w-3xl">
+            <div class="inline-flex items-center gap-2 px-2.5 py-1 rounded-full text-[11px] font-semibold bg-teal-700/10 text-teal-800 dark:text-teal-300 mb-2.5">
+              <span class="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse"></span>
+              <span>Live Global Index · Scopus · SINTA Indonesia · DOAJ · Novel &amp; Buku Klasik</span>
+            </div>
+            <h1 class="font-serif text-xl sm:text-3xl font-semibold tracking-tight leading-snug">
+              Perpustakaan Digital Otomatis &amp; Sumber Riset Terverifikasi
+            </h1>
+            <p class="themed-text-muted text-xs sm:text-sm mt-1.5 leading-relaxed">
+              Otomatis menarik jurnal terbaru Scopus &amp; SINTA, novel dunia, dan buku klasik. Baca langsung di web ini atau kirim langsung ke Studio Makalah/PPT sebagai sumber sitasi sah.
+            </p>
           </div>
-          <h1 data-i18n="heroTitle" class="font-serif text-2xl sm:text-3xl font-semibold tracking-tight leading-snug">
-            Repositori Jurnal Terindeks, Buku Ilmiah &amp; Sastra Dunia
-          </h1>
-          <p data-i18n="heroDesc" class="themed-text-muted text-xs sm:text-sm mt-2 leading-relaxed">
-            Telusuri jutaan artikel ilmiah ber-DOI (OpenAlex &amp; Crossref), buku ber-ISBN (Open Library), dan sastra klasik bebas hak cipta (Project Gutenberg) dengan pembuat sitasi APA 7th, IEEE, dan BibTeX otomatis.
-          </p>
+          <div class="flex flex-wrap gap-2 shrink-0">
+            <button type="button" onclick="switchMainView('studio')" class="px-4 py-2.5 rounded-xl bg-teal-700 hover:bg-teal-800 text-white text-xs font-semibold transition shadow-xs">
+              + Buat Makalah / Skripsi / PPT
+            </button>
+            <button type="button" onclick="openUploadModal()" class="px-4 py-2.5 rounded-xl themed-subtle border themed-border hover:border-teal-600 text-xs font-semibold transition">
+              + Terbitkan Karya
+            </button>
+          </div>
         </div>
 
-        <!-- Search Bar -->
-        <form onsubmit="handleSearchSubmit(event)" class="mt-5 flex flex-col sm:flex-row gap-2.5">
+        <!-- Search Form -->
+        <form onsubmit="handleSearchSubmit(event)" class="mt-4 flex flex-col sm:flex-row gap-2">
           <div class="relative flex-1">
-            <input id="search-input" type="text" required data-i18n-placeholder="searchPlaceholder"
-              placeholder="Cari judul jurnal, topik riset, DOI, penulis, atau buku klasik..."
-              class="w-full h-11 pl-4 pr-10 rounded-xl border themed-border themed-subtle text-sm focus:outline-none focus:ring-2 focus:ring-teal-600" />
-            <button type="button" onclick="clearSearchInput()" id="btn-clear-search" class="hidden absolute right-3 top-1/2 -translate-y-1/2 text-xs themed-text-muted hover:text-teal-700 font-bold">✕</button>
+            <input id="search-input" type="text"
+              placeholder="Ketik judul jurnal Scopus/SINTA, novel, buku klasik, instansi penelitian, atau topik..."
+              class="w-full h-11 pl-4 pr-9 rounded-xl border themed-border themed-subtle text-sm focus:outline-none focus:ring-2 focus:ring-teal-600" />
+            <button type="button" onclick="loadLiveDiscovery('latest')" id="btn-clear-search" class="hidden absolute right-3 top-1/2 -translate-y-1/2 text-xs themed-text-muted hover:text-teal-700 font-bold">✕</button>
           </div>
-          <select id="search-source" class="h-11 px-3.5 rounded-xl border themed-border themed-subtle text-xs sm:text-sm font-medium focus:outline-none focus:ring-2 focus:ring-teal-600">
-            <option value="all" data-i18n="srcAll">Semua Sumber (Tier 1–4)</option>
-            <option value="openalex" data-i18n="srcOpenAlex">Jurnal Ilmiah (OpenAlex DOI)</option>
-            <option value="crossref" data-i18n="srcCrossref">Meta-Jurnal &amp; Prosiding (Crossref)</option>
-            <option value="openlibrary" data-i18n="srcOpenLib">Buku Akademik &amp; ISBN (Open Library)</option>
-            <option value="gutendex" data-i18n="srcGutendex">Novel &amp; Sastra Klasik (Gutenberg)</option>
+          <select id="search-source" onchange="triggerCurrentSearchOrLive()" class="h-11 px-3 rounded-xl border themed-border themed-subtle text-xs sm:text-sm font-medium focus:outline-none">
+            <option value="all">Semua Sumber (Scopus, SINTA, Novel &amp; Buku)</option>
+            <option value="scopus">Jurnal Internasional (Scopus / OpenAlex)</option>
+            <option value="sinta">Jurnal Nasional Indonesia (SINTA / Garuda)</option>
+            <option value="novels">Novel &amp; Sastra Dunia (Baca Langsung)</option>
+            <option value="books">Buku Non-Fiksi &amp; Sejarah (Archive)</option>
+            <option value="community">Karya Baru Komunitas</option>
           </select>
-          <button type="submit" data-i18n="btnSearch" class="h-11 px-6 rounded-xl bg-teal-700 hover:bg-teal-800 text-white text-sm font-semibold transition shrink-0 shadow-xs">
+          <button type="submit" class="h-11 px-6 rounded-xl bg-teal-700 hover:bg-teal-800 text-white text-sm font-semibold transition shrink-0">
             Telusuri
           </button>
         </form>
 
-        <!-- Quick Topic Chips -->
-        <div class="mt-3.5 flex items-center gap-2 overflow-x-auto no-scrollbar pb-1 text-xs">
-          <span data-i18n="quickTopics" class="themed-text-muted font-medium shrink-0">Topik Populer:</span>
-          <button type="button" onclick="quickSearch('Islamic Banking &amp; Finance')" class="px-3 py-1 rounded-full border themed-border themed-subtle hover:border-teal-600 transition shrink-0">Islamic Finance</button>
-          <button type="button" onclick="quickSearch('Artificial Intelligence Ethics')" class="px-3 py-1 rounded-full border themed-border themed-subtle hover:border-teal-600 transition shrink-0">AI Ethics</button>
-          <button type="button" onclick="quickSearch('Sustainable Economic Development')" class="px-3 py-1 rounded-full border themed-border themed-subtle hover:border-teal-600 transition shrink-0">Sustainable Economy</button>
-          <button type="button" onclick="quickSearch('World Literature Classics')" class="px-3 py-1 rounded-full border themed-border themed-subtle hover:border-teal-600 transition shrink-0">World Classics</button>
-          <button type="button" onclick="quickSearch('Quantum Computing')" class="px-3 py-1 rounded-full border themed-border themed-subtle hover:border-teal-600 transition shrink-0">Quantum Computing</button>
+        <!-- Quick Discovery Chips -->
+        <div class="mt-3 flex items-center gap-2 overflow-x-auto no-scrollbar pb-1 text-xs">
+          <button type="button" onclick="loadLiveDiscovery('latest')" class="px-3 py-1 rounded-full border themed-border themed-subtle hover:border-teal-600 font-semibold shrink-0">Terbitan Terbaru</button>
+          <button type="button" onclick="loadLiveDiscovery('oldest')" class="px-3 py-1 rounded-full border themed-border themed-subtle hover:border-teal-600 font-semibold shrink-0">Klasik Terlama</button>
+          <button type="button" onclick="quickSearchWithSource('Perbankan Syariah', 'sinta')" class="px-3 py-1 rounded-full border themed-border themed-subtle hover:border-teal-600 shrink-0">SINTA: Perbankan Syariah</button>
+          <button type="button" onclick="quickSearchWithSource('Islamic Finance', 'scopus')" class="px-3 py-1 rounded-full border themed-border themed-subtle hover:border-teal-600 shrink-0">Scopus: Islamic Finance</button>
+          <button type="button" onclick="quickSearchWithSource('Classic Novel', 'novels')" class="px-3 py-1 rounded-full border themed-border themed-subtle hover:border-teal-600 shrink-0">Novel Dunia</button>
         </div>
       </div>
 
-      <!-- Filter & Results Status -->
-      <div class="flex flex-wrap items-center justify-between gap-3">
-        <div class="flex items-center gap-2 text-xs">
-          <span id="results-status" class="font-semibold">Menampilkan rekomendasi kurasi global</span>
+      <!-- Status & Sort Bar -->
+      <div class="flex flex-wrap items-center justify-between gap-2 text-xs">
+        <div class="flex items-center gap-2">
+          <span id="results-status" class="font-semibold">Menyinkronkan katalog otomatis...</span>
           <span id="results-count" class="px-2 py-0.5 rounded-full themed-subtle border themed-border themed-text-muted font-mono text-[11px]">0</span>
         </div>
-        <div class="flex items-center gap-2 text-xs">
-          <label class="inline-flex items-center gap-1.5 cursor-pointer select-none themed-card border themed-border px-3 py-1.5 rounded-lg">
-            <input type="checkbox" id="filter-oa-only" onchange="applyCurrentFilter()" class="accent-teal-700 rounded" />
-            <span data-i18n="filterOaOnly">Hanya Open Access (Teks Penuh)</span>
+        <div class="flex flex-wrap items-center gap-2">
+          <select id="sort-order" onchange="applyCurrentFilter()" class="px-2.5 py-1.5 rounded-lg themed-card border themed-border font-semibold">
+            <option value="newest">Terbaru Lebih Dulu</option>
+            <option value="oldest">Terlama / Klasik Lebih Dulu</option>
+            <option value="relevance">Relevansi</option>
+          </select>
+          <label class="inline-flex items-center gap-1.5 cursor-pointer themed-card border themed-border px-2.5 py-1.5 rounded-lg">
+            <input type="checkbox" id="filter-oa-only" onchange="applyCurrentFilter()" class="accent-teal-700" />
+            <span>Hanya Teks Penuh / PDF</span>
           </label>
         </div>
       </div>
 
-      <!-- Results Grid -->
       <div id="catalog-grid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4"></div>
     </section>
 
-    <!-- VIEW 2: CREATIVE & ACADEMIC COMMUNITY GALLERY -->
-    <section id="view-gallery" class="hidden space-y-6">
-      <div class="themed-card border rounded-2xl p-5 sm:p-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-        <div>
-          <h2 data-i18n="galleryTitle" class="font-serif text-xl sm:text-2xl font-semibold">Galeri Karya &amp; Repositori Komunitas</h2>
-          <p data-i18n="galleryDesc" class="themed-text-muted text-xs sm:text-sm mt-1">
-            Publikasikan naskah ilmiah, buku indie, atau ilustrasi secara publik maupun privat di perangkat Anda.
-          </p>
+    <!-- =================================================================== -->
+    <!-- VIEW 2: ACADEMIC & PPT PRODUCTION STUDIO (UNLIMITED & MULTI-SCRIPT) -->
+    <!-- =================================================================== -->
+    <section id="view-studio" class="hidden space-y-5">
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
+
+        <!-- LEFT CONTROL PANEL (5 COLS) -->
+        <div class="lg:col-span-5 space-y-4 themed-card border rounded-2xl p-4 sm:p-5">
+          <div>
+            <span class="px-2 py-0.5 rounded text-[10px] font-bold uppercase tracking-wider bg-teal-700/10 text-teal-800 dark:text-teal-300">100% Gratis · Tanpa Batas Lembar</span>
+            <h2 class="font-serif text-xl font-semibold mt-1">Studio Pembuat Dokumen &amp; PPT</h2>
+            <p class="themed-text-muted text-xs mt-0.5">Ketik judul &amp; keinginan Anda, unggah template/Excel/logo dari HP, edit langsung di kertas, lalu unduh file siap pakai.</p>
+          </div>
+
+          <!-- 1. Document Type, Language & Title -->
+          <div class="space-y-3 pt-2 border-t themed-border text-xs">
+            <div class="grid grid-cols-2 gap-2">
+              <div>
+                <label class="block font-semibold mb-1">Jenis Karya</label>
+                <select id="st-doc-type" class="w-full h-9 px-2.5 rounded-lg border themed-border themed-subtle font-medium">
+                  <option value="makalah">Makalah Lengkap</option>
+                  <option value="skripsi">Skripsi Utuh (Bab I–V)</option>
+                  <option value="jurnal">Artikel Jurnal (IMRaD)</option>
+                  <option value="proposal">Proposal Penelitian / Kegiatan</option>
+                  <option value="kerangka">Kerangka Presisi Saja</option>
+                </select>
+              </div>
+              <div>
+                <label class="block font-semibold mb-1">Bahasa &amp; Arah Teks</label>
+                <select id="st-doc-lang" onchange="syncSheetTypography()" class="w-full h-9 px-2.5 rounded-lg border themed-border themed-subtle font-medium">
+                  <option value="id">Bahasa Indonesia (LTR)</option>
+                  <option value="en">English Academic (LTR)</option>
+                  <option value="ar">العربية / Arab (RTL Anti-Putus)</option>
+                  <option value="ja">日本語 / Jepang (UTF-8)</option>
+                  <option value="fr">Français / Prancis (LTR)</option>
+                </select>
+              </div>
+            </div>
+
+            <div>
+              <label class="block font-semibold mb-1">Judul Dokumen / Topik Utama *</label>
+              <input id="st-title" type="text" placeholder="Contoh: Analisis Manajemen Risiko Pembiayaan Murabahah pada Bank Syariah..." class="w-full h-10 px-3 rounded-lg border themed-border themed-subtle text-xs sm:text-sm" />
+            </div>
+
+            <div>
+              <label class="block font-semibold mb-1">Keinginan Khusus / Instruksi Penulisan</label>
+              <textarea id="st-instructions" rows="2" placeholder="Contoh: Kaitkan dengan digitalisasi perbankan syariah, sertakan studi kasus nyata, gaya bahasa alami akademisi tanpa pola AI..." class="w-full p-2.5 rounded-lg border themed-border themed-subtle text-xs"></textarea>
+            </div>
+
+            <div class="grid grid-cols-2 gap-2">
+              <div>
+                <label class="block font-semibold mb-1">Nama Penulis &amp; Identitas</label>
+                <input id="st-author" type="text" placeholder="Nama / NIM / Tim" class="w-full h-9 px-2.5 rounded-lg border themed-border themed-subtle" />
+              </div>
+              <div>
+                <label class="block font-semibold mb-1">Instansi / Kampus / Lokasi Riset</label>
+                <input id="st-institution" type="text" placeholder="Nama Kampus / Lembaga" class="w-full h-9 px-2.5 rounded-lg border themed-border themed-subtle" />
+              </div>
+            </div>
+
+            <div class="grid grid-cols-2 gap-2">
+              <div>
+                <label class="block font-semibold mb-1">Referensi Otomatis</label>
+                <select id="st-ref-mode" class="w-full h-9 px-2.5 rounded-lg border themed-border themed-subtle">
+                  <option value="both">Terbaru (Scopus/SINTA) + Klasik</option>
+                  <option value="latest">Jurnal Terbaru Saja</option>
+                  <option value="classic">Buku &amp; Literatur Klasik</option>
+                </select>
+              </div>
+              <div>
+                <label class="block font-semibold mb-1">Kedalaman Halaman</label>
+                <select id="st-depth" class="w-full h-9 px-2.5 rounded-lg border themed-border themed-subtle">
+                  <option value="standard">Standar Lengkap (5–8 Hal)</option>
+                  <option value="deep">Mendalam Utuh (10–20+ Hal)</option>
+                  <option value="unlimited">Ekspansi Penuh Tanpa Limit</option>
+                </select>
+              </div>
+            </div>
+          </div>
+
+          <!-- 2. Paper Size, Margin, Font & Spacing -->
+          <div class="space-y-2.5 pt-2.5 border-t themed-border text-xs">
+            <span class="font-bold uppercase tracking-wider text-[10px] themed-text-muted block">Ukuran Kertas, Font &amp; Spasi</span>
+            <div class="grid grid-cols-2 gap-2">
+              <div>
+                <label class="block font-semibold mb-1">Model Kertas</label>
+                <select id="st-paper-preset" onchange="applyPaperPreset()" class="w-full h-9 px-2.5 rounded-lg border themed-border themed-subtle">
+                  <option value="a4">A4 (210 × 297 mm)</option>
+                  <option value="b5">B5 (176 × 250 mm)</option>
+                  <option value="f4">F4 / Folio (215 × 330 mm)</option>
+                  <option value="letter">Letter (216 × 279 mm)</option>
+                  <option value="custom">Lebar &amp; Tinggi Kustom (mm)</option>
+                </select>
+              </div>
+              <div>
+                <label class="block font-semibold mb-1">Orientasi &amp; Kolom</label>
+                <select id="st-layout-col" onchange="syncSheetTypography()" class="w-full h-9 px-2.5 rounded-lg border themed-border themed-subtle">
+                  <option value="1col">1 Kolom (Makalah / Skripsi)</option>
+                  <option value="2col">2 Kolom (Jurnal Ilmiah)</option>
+                </select>
+              </div>
+            </div>
+
+            <div id="custom-paper-dims" class="hidden grid grid-cols-2 gap-2">
+              <div>
+                <label class="block font-semibold mb-1">Lebar Kertas (mm)</label>
+                <input id="st-width-mm" type="number" value="210" min="100" max="500" onchange="syncSheetTypography()" class="w-full h-8 px-2.5 rounded-lg border themed-border themed-subtle" />
+              </div>
+              <div>
+                <label class="block font-semibold mb-1">Tinggi Kertas (mm)</label>
+                <input id="st-height-mm" type="number" value="297" min="140" max="600" onchange="syncSheetTypography()" class="w-full h-8 px-2.5 rounded-lg border themed-border themed-subtle" />
+              </div>
+            </div>
+
+            <div class="grid grid-cols-3 gap-2">
+              <div>
+                <label class="block font-semibold mb-1">Jenis Font</label>
+                <select id="st-font-family" onchange="syncSheetTypography()" class="w-full h-8 px-2 rounded-lg border themed-border themed-subtle">
+                  <option value="'Times New Roman', Newsreader, serif">Times New Roman</option>
+                  <option value="'Plus Jakarta Sans', Arial, sans-serif">Arial / Sans</option>
+                  <option value="Georgia, serif">Georgia</option>
+                  <option value="'Amiri', 'Noto Naskh Arabic', serif">Amiri (Arab Klasik)</option>
+                  <option value="'Noto Naskh Arabic', sans-serif">Noto Naskh Arabic</option>
+                </select>
+              </div>
+              <div>
+                <label class="block font-semibold mb-1">Ukuran (pt)</label>
+                <select id="st-font-size" onchange="syncSheetTypography()" class="w-full h-8 px-2 rounded-lg border themed-border themed-subtle">
+                  <option value="11pt">11 pt</option>
+                  <option value="12pt" selected>12 pt</option>
+                  <option value="14pt">14 pt</option>
+                  <option value="16pt">16 pt (Arab)</option>
+                </select>
+              </div>
+              <div>
+                <label class="block font-semibold mb-1">Spasi Baris</label>
+                <select id="st-line-height" onchange="syncSheetTypography()" class="w-full h-8 px-2 rounded-lg border themed-border themed-subtle">
+                  <option value="1.15">1.15</option>
+                  <option value="1.5" selected>1.5</option>
+                  <option value="2.0">2.0</option>
+                </select>
+              </div>
+            </div>
+
+            <div class="grid grid-cols-4 gap-1.5">
+              <div>
+                <label class="block text-[10px] font-semibold">Margin Atas (cm)</label>
+                <input id="st-m-top" type="number" step="0.5" value="3" onchange="syncSheetTypography()" class="w-full h-8 px-2 rounded border themed-border themed-subtle" />
+              </div>
+              <div>
+                <label class="block text-[10px] font-semibold">Bawah (cm)</label>
+                <input id="st-m-bottom" type="number" step="0.5" value="3" onchange="syncSheetTypography()" class="w-full h-8 px-2 rounded border themed-border themed-subtle" />
+              </div>
+              <div>
+                <label class="block text-[10px] font-semibold">Kiri (cm)</label>
+                <input id="st-m-left" type="number" step="0.5" value="4" onchange="syncSheetTypography()" class="w-full h-8 px-2 rounded border themed-border themed-subtle" />
+              </div>
+              <div>
+                <label class="block text-[10px] font-semibold">Kanan (cm)</label>
+                <input id="st-m-right" type="number" step="0.5" value="3" onchange="syncSheetTypography()" class="w-full h-8 px-2 rounded border themed-border themed-subtle" />
+              </div>
+            </div>
+          </div>
+
+          <!-- 3. Upload Logo from Gallery, Campus Template & Excel Data -->
+          <div class="space-y-2.5 pt-2.5 border-t themed-border text-xs">
+            <span class="font-bold uppercase tracking-wider text-[10px] themed-text-muted block">Unggah dari Galeri &amp; Penyimpanan HP</span>
+            <div class="grid grid-cols-1 sm:grid-cols-3 gap-2">
+              <label class="p-2 rounded-lg border themed-border themed-subtle hover:border-teal-600 cursor-pointer text-center">
+                <span class="font-semibold block">+ Logo Galeri</span>
+                <span id="lbl-logo-status" class="text-[10px] themed-text-muted">JPG/PNG</span>
+                <input type="file" accept="image/*" onchange="handleStudioLogoUpload(event)" class="hidden" />
+              </label>
+              <label class="p-2 rounded-lg border themed-border themed-subtle hover:border-teal-600 cursor-pointer text-center">
+                <span class="font-semibold block">+ Template</span>
+                <span id="lbl-tpl-status" class="text-[10px] themed-text-muted">DOCX/PDF</span>
+                <input type="file" accept=".docx,.pdf,.txt" onchange="handleStudioTemplateUpload(event)" class="hidden" />
+              </label>
+              <label class="p-2 rounded-lg border themed-border themed-subtle hover:border-teal-600 cursor-pointer text-center">
+                <span class="font-semibold block">+ Data Excel</span>
+                <span id="lbl-xls-status" class="text-[10px] themed-text-muted">XLSX/CSV</span>
+                <input type="file" accept=".xlsx,.xls,.csv" onchange="handleStudioExcelUpload(event)" class="hidden" />
+              </label>
+            </div>
+          </div>
+
+          <!-- 4. Generate & PPT Theme Controls -->
+          <div class="space-y-2.5 pt-2.5 border-t themed-border text-xs">
+            <div class="grid grid-cols-2 gap-2">
+              <button type="button" onclick="generateAcademicDocument(false)" id="btn-gen-doc" class="h-10 px-3 rounded-xl bg-teal-700 hover:bg-teal-800 text-white font-semibold transition">
+                Buat Naskah Utuh
+              </button>
+              <button type="button" onclick="generateAcademicDocument(true)" class="h-10 px-3 rounded-xl border themed-border themed-subtle hover:border-teal-600 font-semibold transition">
+                ↻ Variasi Baru
+              </button>
+            </div>
+
+            <div class="p-3 rounded-xl themed-subtle border themed-border space-y-2">
+              <div class="flex items-center justify-between">
+                <span class="font-bold">Generator PPT Otomatis + Logo</span>
+                <select id="ppt-theme-select" class="h-7 px-2 rounded border themed-border themed-card text-[11px] font-semibold">
+                  <option value="academic-teal">Tema Akademik Teal</option>
+                  <option value="corporate-navy">Tema Formal Navy</option>
+                  <option value="emerald-syariah">Tema Emerald Syariah</option>
+                  <option value="minimal-slate">Tema Minimalis Terang</option>
+                  <option value="dark-executive">Tema Gelap Elegan</option>
+                </select>
+              </div>
+              <div class="grid grid-cols-2 gap-2">
+                <button type="button" onclick="buildPresentationSlides()" class="h-9 px-3 rounded-lg bg-slate-800 hover:bg-slate-900 text-white font-semibold transition">
+                  Susun &amp; Edit Slide PPT
+                </button>
+                <button type="button" onclick="exportPptxFile()" class="h-9 px-3 rounded-lg bg-amber-600 hover:bg-amber-700 text-white font-semibold transition">
+                  Unduh .PPTX ke HP
+                </button>
+              </div>
+            </div>
+          </div>
         </div>
-        <button type="button" onclick="openUploadModal()" data-i18n="btnPublishWork" class="px-4 py-2.5 rounded-xl bg-teal-700 hover:bg-teal-800 text-white text-xs sm:text-sm font-semibold transition shrink-0">
-          + Unggah Karya
-        </button>
-      </div>
 
-      <div class="flex items-center gap-2 overflow-x-auto no-scrollbar text-xs font-semibold">
-        <button type="button" onclick="filterGallery('all')" id="gfilter-all" class="px-3.5 py-1.5 rounded-lg bg-teal-700 text-white transition">Semua Karya</button>
-        <button type="button" onclick="filterGallery('journal')" id="gfilter-journal" class="px-3.5 py-1.5 rounded-lg themed-card border themed-border transition">Naskah &amp; Riset</button>
-        <button type="button" onclick="filterGallery('book')" id="gfilter-book" class="px-3.5 py-1.5 rounded-lg themed-card border themed-border transition">Buku &amp; Cerita</button>
-        <button type="button" onclick="filterGallery('art')" id="gfilter-art" class="px-3.5 py-1.5 rounded-lg themed-card border themed-border transition">Seni &amp; Visual</button>
-        <button type="button" onclick="filterGallery('mine')" id="gfilter-mine" class="px-3.5 py-1.5 rounded-lg themed-card border themed-border transition">Karya Saya</button>
-      </div>
+        <!-- RIGHT LIVE WYSIWYG PAPER & PPT WORKSPACE (7 COLS) -->
+        <div class="lg:col-span-7 space-y-3">
+          <!-- Workspace Action Bar -->
+          <div class="themed-card border rounded-2xl p-3 flex flex-wrap items-center justify-between gap-2 text-xs">
+            <div class="flex items-center gap-1.5">
+              <button type="button" onclick="switchStudioMode('doc')" id="stmode-doc" class="px-3 py-1.5 rounded-lg bg-teal-700 text-white font-semibold">Lembar Dokumen</button>
+              <button type="button" onclick="switchStudioMode('ppt')" id="stmode-ppt" class="px-3 py-1.5 rounded-lg themed-subtle border themed-border font-semibold">Editor Slide PPT</button>
+              <button type="button" onclick="insertVerifiedReferenceBlock()" class="px-3 py-1.5 rounded-lg themed-subtle border themed-border hover:border-teal-600 font-semibold">+ Sisip Sitasi</button>
+            </div>
+            <div class="flex flex-wrap items-center gap-1.5">
+              <button type="button" onclick="exportPdfFile()" class="px-3 py-1.5 rounded-lg bg-rose-700 hover:bg-rose-800 text-white font-semibold">Unduh .PDF</button>
+              <button type="button" onclick="exportDocxFile()" class="px-3 py-1.5 rounded-lg bg-blue-700 hover:bg-blue-800 text-white font-semibold">Unduh .DOCX</button>
+              <button type="button" onclick="exportXlsxFile()" class="px-3 py-1.5 rounded-lg bg-emerald-700 hover:bg-emerald-800 text-white font-semibold">Unduh .XLSX</button>
+            </div>
+          </div>
 
-      <div id="gallery-grid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4"></div>
+          <!-- MODE A: LIVE EDITABLE DOCUMENT SHEET -->
+          <div id="studio-pane-doc" class="overflow-x-auto pb-4">
+            <div id="doc-paper-sheet" style="width: 210mm; min-height: 297mm; padding: 3cm 3cm 3cm 4cm; font-family: 'Times New Roman', Newsreader, serif; font-size: 12pt; line-height: 1.5;">
+              <div id="doc-editable-body" contenteditable="true" class="min-h-[230mm] space-y-4">
+                <div style="text-align: center; margin-bottom: 24pt;">
+                  <p style="font-weight: bold; font-size: 14pt; text-transform: uppercase;">LEMBAR KERJA AKADEMIK PUSTAKAKITA</p>
+                  <p style="font-size: 11pt; color: #475569;">Ketik judul di panel kiri lalu tekan <strong>Buat Naskah Utuh</strong>, atau langsung ketik dan edit dokumen Anda di lembar kertas ini.</p>
+                </div>
+                <p>Seluruh teks pada kertas ini dapat langsung diketik ulang, ditambah sub-bab tanpa batas halaman, disisipi tabel Excel maupun logo kampus dari galeri HP, dan diunduh langsung menjadi file <strong>.PDF</strong> atau <strong>.DOCX</strong> sesuai ukuran kertas serta bahasa yang Anda pilih.</p>
+              </div>
+            </div>
+          </div>
+
+          <!-- MODE B: INTERACTIVE PPT SLIDE DECK EDITOR -->
+          <div id="studio-pane-ppt" class="hidden space-y-3">
+            <div class="themed-card border rounded-2xl p-4 flex items-center justify-between gap-2 text-xs">
+              <span>Edit judul maupun poin setiap slide di bawah ini sebelum mengunduh <strong>.PPTX</strong>:</span>
+              <button type="button" onclick="addBlankSlide()" class="px-3 py-1.5 rounded-lg bg-teal-700 text-white font-semibold">+ Tambah Slide</button>
+            </div>
+            <div id="ppt-slides-list" class="space-y-3"></div>
+          </div>
+        </div>
+
+      </div>
     </section>
 
-    <!-- VIEW 3: PERSONAL SHELVES & CITATION MANAGER -->
-    <section id="view-shelves" class="hidden space-y-6">
-      <div class="themed-card border rounded-2xl p-5 sm:p-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+    <!-- =================================================================== -->
+    <!-- VIEW 3: PRESENTATION COACH, SCRIPT & Q&A REBUTTAL ASSISTANT         -->
+    <!-- =================================================================== -->
+    <section id="view-coach" class="hidden space-y-5">
+      <div class="themed-card border rounded-2xl p-5 sm:p-6 space-y-4">
         <div>
-          <h2 data-i18n="shelvesTitle" class="font-serif text-xl sm:text-2xl font-semibold">Rak Pustaka Pribadi &amp; Daftar Pustaka</h2>
-          <p data-i18n="shelvesDesc" class="themed-text-muted text-xs sm:text-sm mt-1">
-            Tersimpan otomatis di browser Anda. Ekspor seluruh referensi ke format BibTeX atau teks APA 7th kapan saja.
+          <span class="px-2 py-0.5 rounded text-[10px] font-bold uppercase tracking-wider bg-teal-700/10 text-teal-800 dark:text-teal-300">Asisten Presentasi &amp; Sidang</span>
+          <h2 class="font-serif text-xl sm:text-2xl font-semibold mt-1">Naskah Penyampaian &amp; Pembalas Pertanyaan / Sanggahan</h2>
+          <p class="themed-text-muted text-xs sm:text-sm mt-1">
+            Unggah file presentasi/makalah Anda atau gunakan naskah dari Studio untuk menyusun teks penyampaian mudah dipahami serta menjawab pertanyaan kritis penguji/audiens secara ilmiah maupun bahasa sehari-hari.
           </p>
         </div>
-        <div class="flex items-center gap-2">
-          <button type="button" onclick="exportAllCitations('apa')" class="px-3.5 py-2 rounded-xl border themed-border themed-subtle hover:border-teal-600 text-xs font-semibold transition">Salin Semua APA 7th</button>
-          <button type="button" onclick="exportAllCitations('bibtex')" class="px-3.5 py-2 rounded-xl bg-teal-700 hover:bg-teal-800 text-white text-xs font-semibold transition">Unduh .BIB</button>
+
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-3 text-xs">
+          <label class="p-3 rounded-xl border themed-border themed-subtle hover:border-teal-600 cursor-pointer flex flex-col justify-center">
+            <span class="font-bold">1. Unggah File Materi (.PDF / .DOCX / .TXT)</span>
+            <span id="coach-file-status" class="themed-text-muted mt-0.5">Atau otomatis memakai naskah aktif di Studio</span>
+            <input type="file" accept=".pdf,.docx,.txt" onchange="handleCoachFileUpload(event)" class="hidden" />
+          </label>
+          <div>
+            <label class="block font-bold mb-1">2. Bahasa Penyampaian &amp; Jawaban</label>
+            <select id="coach-lang" class="w-full h-10 px-3 rounded-xl border themed-border themed-subtle font-medium">
+              <option value="id">Bahasa Indonesia</option>
+              <option value="en">English (International)</option>
+              <option value="ar">العربية (Arabic)</option>
+            </select>
+          </div>
+          <div class="flex items-end">
+            <button type="button" onclick="generatePresentationCoach()" class="w-full h-10 px-4 rounded-xl bg-teal-700 hover:bg-teal-800 text-white font-semibold transition">
+              Susun Naskah Presentasi &amp; Prediksi Tanya
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Live Question / Rebuttal Responder -->
+      <div class="themed-card border rounded-2xl p-5 sm:p-6 space-y-3">
+        <h3 class="font-serif text-lg font-semibold">Tanya-Jawab Langsung &amp; Pembalas Sanggahan Penanya</h3>
+        <form onsubmit="answerAudienceQuestion(event)" class="flex flex-col sm:flex-row gap-2">
+          <input id="coach-question-input" type="text" required placeholder="Ketik pertanyaan dosen/penanya atau sanggahan yang muncul saat presentasi..."
+            class="flex-1 h-11 px-4 rounded-xl border themed-border themed-subtle text-xs sm:text-sm focus:outline-none focus:ring-2 focus:ring-teal-600" />
+          <button type="submit" class="h-11 px-5 rounded-xl bg-teal-700 hover:bg-teal-800 text-white text-xs sm:text-sm font-semibold shrink-0">
+            Jawab &amp; Beri Sumber
+          </button>
+        </form>
+        <div id="coach-answer-output" class="hidden space-y-3 pt-2"></div>
+      </div>
+
+      <!-- Generated Speaking Scripts & Predicted Q&A -->
+      <div id="coach-script-output" class="grid grid-cols-1 lg:grid-cols-2 gap-4"></div>
+    </section>
+
+    <!-- =================================================================== -->
+    <!-- VIEW 4: CUSTOMIZABLE PERSONAL SHELVES & CITATION MANAGER            -->
+    <!-- =================================================================== -->
+    <section id="view-shelves" class="hidden space-y-5">
+      <div class="themed-card border rounded-2xl p-5 sm:p-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+        <div class="flex items-center gap-3.5">
+          <div id="shelf-icon-preview" class="w-12 h-12 rounded-xl bg-teal-700/15 text-teal-800 dark:text-teal-300 flex items-center justify-center font-serif font-bold text-xl overflow-hidden shrink-0">
+            R
+          </div>
+          <div>
+            <h2 id="shelf-custom-heading" class="font-serif text-xl sm:text-2xl font-semibold">Rak Pustaka Pribadi</h2>
+            <p class="themed-text-muted text-xs sm:text-sm mt-0.5">Ubah nama rak &amp; foto ikon dari galeri HP Anda, atau ekspor semua daftar pustaka otomatis.</p>
+          </div>
+        </div>
+        <div class="flex flex-wrap items-center gap-2 text-xs">
+          <button type="button" onclick="openProfileModal()" class="px-3 py-2 rounded-xl border themed-border themed-subtle hover:border-teal-600 font-semibold">Ubah Nama &amp; Foto Rak</button>
+          <button type="button" onclick="exportAllCitations('apa')" class="px-3 py-2 rounded-xl border themed-border themed-subtle font-semibold">Salin APA 7th</button>
+          <button type="button" onclick="exportAllCitations('bibtex')" class="px-3 py-2 rounded-xl bg-teal-700 text-white font-semibold">Unduh .BIB</button>
         </div>
       </div>
 
       <div id="shelves-grid" class="grid grid-cols-1 md:grid-cols-2 gap-4"></div>
     </section>
 
-    <!-- VIEW 4: GLOBAL ACADEMIC & READER FORUM -->
-    <section id="view-discuss" class="hidden space-y-6">
+    <!-- =================================================================== -->
+    <!-- VIEW 5: GLOBAL MULTILINGUAL DISCUSSION & INSTANT ANSWER HUB         -->
+    <!-- =================================================================== -->
+    <section id="view-discuss" class="hidden space-y-5">
       <div class="themed-card border rounded-2xl p-5 sm:p-6">
         <div class="flex flex-wrap items-center justify-between gap-2 mb-4">
           <div>
-            <h2 data-i18n="discussTitle" class="font-serif text-xl sm:text-2xl font-semibold">Forum Diskusi &amp; Pertukaran Referensi</h2>
-            <p data-i18n="discussDesc" class="themed-text-muted text-xs sm:text-sm mt-0.5">
-              Ruang diskusi anonim real-time bagi peneliti, mahasiswa, dan pembaca lintas negara.
+            <h2 class="font-serif text-xl sm:text-2xl font-semibold">Obrolan Global &amp; Tanya Jawab Lintas Negara</h2>
+            <p class="themed-text-muted text-xs sm:text-sm mt-0.5">
+              Tanyakan topik apa saja dalam bahasa Anda untuk mendapatkan jawaban cepat berbasis sumber nyata sekaligus berdiskusi dengan pengguna global.
             </p>
           </div>
-          <span id="db-connection-badge" class="px-2.5 py-1 rounded-full text-[11px] font-semibold bg-emerald-500/10 text-emerald-700 dark:text-emerald-300">
-            ● Cloud Connected
-          </span>
+          <span class="px-2.5 py-1 rounded-full text-[11px] font-semibold bg-emerald-500/10 text-emerald-700 dark:text-emerald-300">● Global Live</span>
         </div>
 
         <form onsubmit="submitDiscussion(event)" class="space-y-3 p-4 rounded-xl border themed-border themed-subtle">
           <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
-            <input id="chat-nickname" type="text" maxlength="40" required placeholder="Nama Pena / Peneliti (Anonim)"
-              class="h-10 px-3 rounded-lg border themed-border themed-card text-xs sm:text-sm focus:outline-none focus:ring-2 focus:ring-teal-600" />
-            <select id="chat-topic" class="h-10 px-3 rounded-lg border themed-border themed-card text-xs sm:text-sm focus:outline-none focus:ring-2 focus:ring-teal-600">
-              <option value="research">Diskusi Riset &amp; Metodologi</option>
-              <option value="literature">Ulasan Buku &amp; Sastra</option>
-              <option value="reference">Permintaan Referensi / DOI</option>
-              <option value="general">Umum</option>
+            <input id="chat-nickname" type="text" maxlength="40" required placeholder="Nama Pena Anda"
+              class="h-10 px-3 rounded-lg border themed-border themed-card text-xs sm:text-sm" />
+            <select id="chat-topic" class="h-10 px-3 rounded-lg border themed-border themed-card text-xs sm:text-sm">
+              <option value="ask-ai">Tanya Jawab Cerdas + Kirim ke Forum</option>
+              <option value="research">Diskusi Riset &amp; Jurnal</option>
+              <option value="literature">Novel &amp; Buku</option>
+              <option value="reference">Permintaan Referensi / Situs Instansi</option>
             </select>
-            <input id="chat-ref-url" type="url" placeholder="Tautan DOI / Referensi (Opsional)"
-              class="h-10 px-3 rounded-lg border themed-border themed-card text-xs sm:text-sm focus:outline-none focus:ring-2 focus:ring-teal-600" />
+            <input id="chat-ref-url" type="url" placeholder="Tautan Referensi (Opsional)"
+              class="h-10 px-3 rounded-lg border themed-border themed-card text-xs sm:text-sm" />
           </div>
           <div class="flex gap-2">
-            <input id="chat-message" type="text" maxlength="1000" required placeholder="Tulis catatan diskusi, pertanyaan riset, atau rekomendasi bacaan..."
-              class="flex-1 h-10 px-3 rounded-lg border themed-border themed-card text-xs sm:text-sm focus:outline-none focus:ring-2 focus:ring-teal-600" />
-            <button type="submit" id="btn-send-chat" class="px-5 h-10 rounded-lg bg-teal-700 hover:bg-teal-800 text-white text-xs sm:text-sm font-semibold transition shrink-0">
-              Kirim
+            <input id="chat-message" type="text" maxlength="1000" required placeholder="Tulis pertanyaan apa saja atau pesan diskusi dalam bahasa Anda..."
+              class="flex-1 h-10 px-3 rounded-lg border themed-border themed-card text-xs sm:text-sm" />
+            <button type="submit" id="btn-send-chat" class="px-5 h-10 rounded-lg bg-teal-700 hover:bg-teal-800 text-white text-xs sm:text-sm font-semibold shrink-0">
+              Kirim &amp; Jawab
             </button>
           </div>
         </form>
@@ -277,123 +619,147 @@
   </main>
 
   <!-- FOOTER -->
-  <footer class="border-t themed-border themed-card mt-12">
-    <div class="max-w-6xl mx-auto px-4 sm:px-6 py-6 flex flex-col sm:flex-row items-center justify-between gap-4 text-xs themed-text-muted">
-      <div>
-        <span class="font-semibold text-teal-700 dark:text-teal-400">PustakaKita</span> · Open Access Digital Repository &amp; Citation Workspace
-      </div>
-      <div class="flex items-center gap-4">
-        <span>Data: OpenAlex · Crossref · Open Library · Gutendex</span>
-      </div>
+  <footer class="border-t themed-border themed-card mt-10">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 py-5 flex flex-col sm:flex-row items-center justify-between gap-3 text-xs themed-text-muted">
+      <div><span class="font-semibold text-teal-700 dark:text-teal-400">PustakaKita</span> · Free Global Digital Library &amp; Academic Production Studio</div>
+      <div>Scopus/OpenAlex · SINTA/Garuda · Project Gutenberg · Internet Archive · Multi-Script Export</div>
     </div>
   </footer>
 
-  <!-- READER & CITATION MODAL -->
-  <div id="reader-modal" class="fixed inset-0 z-50 hidden bg-slate-950/60 backdrop-blur-xs flex items-center justify-center p-3 sm:p-6">
-    <div class="themed-card border themed-border rounded-2xl max-w-3xl w-full max-h-[90vh] flex flex-col shadow-2xl overflow-hidden">
-      <div class="px-5 py-4 border-b themed-border flex items-start justify-between gap-4">
+  <!-- IN-APP READER & CITATION MODAL -->
+  <div id="reader-modal" class="fixed inset-0 z-50 hidden bg-slate-950/75 backdrop-blur-xs flex items-center justify-center p-2 sm:p-5">
+    <div class="themed-card border themed-border rounded-2xl max-w-4xl w-full max-h-[92vh] flex flex-col shadow-2xl overflow-hidden">
+      <div class="px-4 py-3 border-b themed-border flex items-start justify-between gap-3">
         <div>
-          <span id="modal-badge" class="inline-block px-2 py-0.5 rounded text-[10px] font-bold uppercase tracking-wider bg-teal-700/10 text-teal-800 dark:text-teal-300 mb-1">SOURCE</span>
-          <h3 id="modal-title" class="font-serif text-lg sm:text-xl font-semibold leading-snug">Judul Publikasi</h3>
-          <p id="modal-meta" class="text-xs themed-text-muted mt-1">Penulis · Tahun · Penerbit</p>
+          <span id="modal-badge" class="inline-block px-2 py-0.5 rounded text-[10px] font-bold uppercase bg-teal-700/10 text-teal-800 dark:text-teal-300 mb-1">SOURCE</span>
+          <h3 id="modal-title" class="font-serif text-base sm:text-lg font-semibold leading-snug">Judul</h3>
+          <p id="modal-meta" class="text-xs themed-text-muted mt-0.5">Penulis · Tahun</p>
         </div>
-        <button type="button" onclick="closeReaderModal()" class="w-8 h-8 rounded-lg themed-subtle flex items-center justify-center text-sm font-bold hover:text-teal-700 shrink-0">✕</button>
+        <button type="button" onclick="closeReaderModal()" class="w-8 h-8 rounded-lg themed-subtle flex items-center justify-center text-sm font-bold">✕</button>
       </div>
-
-      <div class="p-5 overflow-y-auto space-y-5 flex-1">
-        <!-- Translate Toolbar -->
-        <div class="flex flex-wrap items-center justify-between gap-2 p-3 rounded-xl themed-subtle border themed-border text-xs">
-          <span class="font-semibold">Terjemahkan Abstrak / Ringkasan:</span>
-          <div class="flex items-center gap-1.5">
-            <button type="button" onclick="translateModalAbstract('id')" class="px-2.5 py-1 rounded-md themed-card border themed-border hover:border-teal-600 font-semibold">Indonesia</button>
-            <button type="button" onclick="translateModalAbstract('en')" class="px-2.5 py-1 rounded-md themed-card border themed-border hover:border-teal-600 font-semibold">English</button>
-            <button type="button" onclick="translateModalAbstract('ar')" class="px-2.5 py-1 rounded-md themed-card border themed-border hover:border-teal-600 font-semibold">العربية</button>
+      <div class="px-4 py-2 border-b themed-border themed-subtle flex flex-wrap items-center justify-between gap-2 text-xs">
+        <div class="flex items-center gap-1.5">
+          <button type="button" onclick="switchReaderTab('read')" id="rtab-read" class="px-3 py-1 rounded-lg bg-teal-700 text-white font-semibold">Baca Langsung</button>
+          <button type="button" onclick="switchReaderTab('cite')" id="rtab-cite" class="px-3 py-1 rounded-lg themed-card border themed-border font-semibold">Sitasi &amp; Terjemahan</button>
+        </div>
+        <div class="flex items-center gap-1.5">
+          <button type="button" onclick="sendModalItemToStudio()" class="px-3 py-1 rounded-lg bg-slate-800 text-white font-semibold">+ Kutip ke Studio</button>
+          <button type="button" onclick="toggleSaveModalItem()" id="btn-modal-save" class="px-3 py-1 rounded-lg themed-card border themed-border font-semibold">+ Rak</button>
+        </div>
+      </div>
+      <div id="reader-pane-read" class="p-4 overflow-y-auto flex-1 space-y-3">
+        <div id="inapp-reader-status" class="text-xs themed-text-muted font-medium"></div>
+        <div id="inapp-text-viewer" class="hidden p-4 rounded-xl themed-subtle border themed-border font-serif text-sm leading-relaxed whitespace-pre-line max-h-[54vh] overflow-y-auto"></div>
+        <iframe id="inapp-frame-viewer" class="hidden w-full h-[54vh] rounded-xl border themed-border bg-white" title="Reader"></iframe>
+        <div class="p-3 rounded-xl themed-subtle border themed-border flex flex-wrap items-center justify-between gap-2 text-xs">
+          <span class="themed-text-muted">Tautan sumber:</span>
+          <div class="flex flex-wrap gap-2">
+            <a id="modal-pdf-link" href="#" target="_blank" rel="noopener noreferrer" class="hidden px-3 py-1 rounded-lg bg-teal-700 text-white font-semibold">Unduh PDF ↗</a>
+            <a id="modal-scholar-link" href="#" target="_blank" rel="noopener noreferrer" class="px-3 py-1 rounded-lg themed-card border themed-border font-semibold">Google Scholar ↗</a>
+            <a id="modal-external-link" href="#" target="_blank" rel="noopener noreferrer" class="px-3 py-1 rounded-lg themed-card border themed-border font-semibold">Situs Asli ↗</a>
           </div>
         </div>
-
-        <div>
-          <h4 class="text-xs font-bold uppercase tracking-wider themed-text-muted mb-1.5">Abstrak / Deskripsi</h4>
-          <p id="modal-abstract" class="font-serif text-sm sm:text-base leading-relaxed whitespace-pre-line"></p>
+      </div>
+      <div id="reader-pane-cite" class="hidden p-4 overflow-y-auto flex-1 space-y-4">
+        <div class="flex flex-wrap items-center justify-between gap-2 p-3 rounded-xl themed-subtle border themed-border text-xs">
+          <span class="font-semibold">Terjemahkan Ringkasan:</span>
+          <div class="flex gap-1.5">
+            <button type="button" onclick="translateModalAbstract('id')" class="px-2.5 py-1 rounded themed-card border themed-border font-semibold">Indonesia</button>
+            <button type="button" onclick="translateModalAbstract('en')" class="px-2.5 py-1 rounded themed-card border themed-border font-semibold">English</button>
+            <button type="button" onclick="translateModalAbstract('ar')" class="px-2.5 py-1 rounded themed-card border themed-border font-semibold">العربية</button>
+          </div>
         </div>
-
-        <!-- Citation Generator -->
-        <div class="p-4 rounded-xl themed-subtle border themed-border space-y-3">
+        <p id="modal-abstract" class="font-serif text-sm leading-relaxed whitespace-pre-line"></p>
+        <div class="p-3.5 rounded-xl themed-subtle border themed-border space-y-2.5">
           <div class="flex items-center justify-between">
-            <h4 class="text-xs font-bold uppercase tracking-wider">Sitasi Otomatis (Anti-Plagiasi)</h4>
+            <span class="text-xs font-bold uppercase">Sitasi Otomatis</span>
             <div class="flex gap-1 text-[11px] font-semibold">
-              <button type="button" onclick="setCitationFormat('apa')" id="cit-tab-apa" class="px-2.5 py-1 rounded bg-teal-700 text-white">APA 7th</button>
-              <button type="button" onclick="setCitationFormat('ieee')" id="cit-tab-ieee" class="px-2.5 py-1 rounded themed-card border themed-border">IEEE</button>
-              <button type="button" onclick="setCitationFormat('bibtex')" id="cit-tab-bibtex" class="px-2.5 py-1 rounded themed-card border themed-border">BibTeX</button>
+              <button type="button" onclick="setCitationFormat('apa')" id="cit-tab-apa" class="px-2 py-0.5 rounded bg-teal-700 text-white">APA 7th</button>
+              <button type="button" onclick="setCitationFormat('ieee')" id="cit-tab-ieee" class="px-2 py-0.5 rounded themed-card border themed-border">IEEE</button>
+              <button type="button" onclick="setCitationFormat('bibtex')" id="cit-tab-bibtex" class="px-2 py-0.5 rounded themed-card border themed-border">BibTeX</button>
             </div>
           </div>
           <pre id="modal-citation-box" class="p-3 rounded-lg themed-card border themed-border text-xs font-mono whitespace-pre-wrap break-words select-all"></pre>
-          <div class="flex flex-wrap gap-2">
-            <button type="button" onclick="copyCurrentCitation()" class="px-3.5 py-1.5 rounded-lg bg-teal-700 hover:bg-teal-800 text-white text-xs font-semibold transition">Salin Sitasi</button>
-            <button type="button" onclick="toggleSaveModalItem()" id="btn-modal-save" class="px-3.5 py-1.5 rounded-lg themed-card border themed-border hover:border-teal-600 text-xs font-semibold transition">+ Simpan ke Rak</button>
-            <a id="modal-external-link" href="#" target="_blank" rel="noopener noreferrer" class="px-3.5 py-1.5 rounded-lg themed-card border themed-border hover:border-teal-600 text-xs font-semibold transition inline-flex items-center gap-1">
-              Buka Sumber Asli ↗
-            </a>
-          </div>
+          <button type="button" onclick="copyCurrentCitation()" class="px-3.5 py-1.5 rounded-lg bg-teal-700 text-white text-xs font-semibold">Salin Sitasi</button>
         </div>
       </div>
     </div>
   </div>
 
-  <!-- UPLOAD WORK MODAL -->
-  <div id="upload-modal" class="fixed inset-0 z-50 hidden bg-slate-950/60 backdrop-blur-xs flex items-center justify-center p-3 sm:p-6">
+  <!-- PROFILE & CUSTOM SHELF MODAL -->
+  <div id="profile-modal" class="fixed inset-0 z-50 hidden bg-slate-950/60 backdrop-blur-xs flex items-center justify-center p-4">
+    <div class="themed-card border themed-border rounded-2xl max-w-md w-full p-5 space-y-4 shadow-2xl">
+      <div class="flex items-center justify-between border-b themed-border pb-3">
+        <h3 class="font-serif text-lg font-semibold">Profil Pengguna &amp; Kustomisasi Rak</h3>
+        <button type="button" onclick="closeProfileModal()" class="w-8 h-8 rounded-lg themed-subtle font-bold">✕</button>
+      </div>
+      <form onsubmit="saveUserProfile(event)" class="space-y-3 text-xs sm:text-sm">
+        <div>
+          <label class="block text-xs font-semibold mb-1">Nama Anda (Otomatis terisi di Naskah &amp; Obrolan)</label>
+          <input id="prof-user-name" type="text" maxlength="60" placeholder="Masukkan nama Anda" class="w-full h-10 px-3 rounded-lg border themed-border themed-subtle" />
+        </div>
+        <div>
+          <label class="block text-xs font-semibold mb-1">Nama Rak Pribadi Kustom</label>
+          <input id="prof-shelf-name" type="text" maxlength="40" placeholder="Contoh: Skripsi Bab 1-5 / Koleksi Novel" class="w-full h-10 px-3 rounded-lg border themed-border themed-subtle" />
+        </div>
+        <div>
+          <label class="block text-xs font-semibold mb-1">Foto Ikon Rak dari Galeri HP (Opsional)</label>
+          <input type="file" accept="image/*" onchange="handleShelfIconUpload(event)" class="w-full text-xs themed-text-muted file:mr-3 file:py-2 file:px-3 file:rounded-lg file:border-0 file:bg-teal-700 file:text-white file:font-semibold" />
+        </div>
+        <div class="pt-2 flex justify-end gap-2">
+          <button type="button" onclick="closeProfileModal()" class="px-4 py-2 rounded-lg border themed-border text-xs font-semibold">Batal</button>
+          <button type="submit" class="px-5 py-2 rounded-lg bg-teal-700 text-white text-xs font-semibold">Simpan Pengaturan</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- PUBLISH WORK / NOVEL MODAL -->
+  <div id="upload-modal" class="fixed inset-0 z-50 hidden bg-slate-950/60 backdrop-blur-xs flex items-center justify-center p-4">
     <div class="themed-card border themed-border rounded-2xl max-w-lg w-full max-h-[90vh] flex flex-col shadow-2xl overflow-hidden">
       <div class="px-5 py-4 border-b themed-border flex items-center justify-between">
-        <h3 class="font-serif text-lg font-semibold">Publikasikan Karya ke PustakaKita</h3>
-        <button type="button" onclick="closeUploadModal()" class="w-8 h-8 rounded-lg themed-subtle flex items-center justify-center text-sm font-bold">✕</button>
+        <h3 class="font-serif text-lg font-semibold">Terbitkan Novel, Buku, atau Jurnal ke Katalog</h3>
+        <button type="button" onclick="closeUploadModal()" class="w-8 h-8 rounded-lg themed-subtle font-bold">✕</button>
       </div>
-      <form onsubmit="submitWorkUpload(event)" class="p-5 overflow-y-auto space-y-3.5 text-xs sm:text-sm">
-        <div class="grid grid-cols-2 gap-2.5">
+      <form onsubmit="submitWorkUpload(event)" class="p-5 overflow-y-auto space-y-3 text-xs sm:text-sm">
+        <div class="grid grid-cols-2 gap-2">
           <div>
             <label class="block text-xs font-semibold mb-1">Jenis Karya</label>
             <select id="work-type" class="w-full h-10 px-3 rounded-lg border themed-border themed-subtle">
-              <option value="journal">Naskah Riset / Artikel</option>
-              <option value="book">Buku / Cerita / Esai</option>
-              <option value="art">Ilustrasi / Poster Ilmiah</option>
+              <option value="book">Novel / Cerita / Buku</option>
+              <option value="journal">Artikel Jurnal / Makalah</option>
+              <option value="art">Ilustrasi / Sampul</option>
             </select>
           </div>
           <div>
             <label class="block text-xs font-semibold mb-1">Visibilitas</label>
             <select id="work-privacy" class="w-full h-10 px-3 rounded-lg border themed-border themed-subtle">
-              <option value="public">Publik (Semua Pengunjung)</option>
-              <option value="shared">Privat (Hanya Perangkat Ini)</option>
+              <option value="public">Publik (Muncul Otomatis di Katalog)</option>
+              <option value="shared">Privat (Perangkat Ini)</option>
             </select>
           </div>
         </div>
         <div>
           <label class="block text-xs font-semibold mb-1">Judul Karya *</label>
-          <input id="work-title" type="text" required maxlength="180" placeholder="Judul lengkap karya atau naskah" class="w-full h-10 px-3 rounded-lg border themed-border themed-subtle" />
+          <input id="work-title" type="text" required maxlength="180" class="w-full h-10 px-3 rounded-lg border themed-border themed-subtle" />
         </div>
-        <div class="grid grid-cols-2 gap-2.5">
+        <div class="grid grid-cols-2 gap-2">
           <div>
-            <label class="block text-xs font-semibold mb-1">Nama Penulis / Pena *</label>
-            <input id="work-creator" type="text" required maxlength="80" placeholder="Nama penulis atau tim" class="w-full h-10 px-3 rounded-lg border themed-border themed-subtle" />
+            <label class="block text-xs font-semibold mb-1">Nama Penulis *</label>
+            <input id="work-creator" type="text" required maxlength="80" class="w-full h-10 px-3 rounded-lg border themed-border themed-subtle" />
           </div>
           <div>
-            <label class="block text-xs font-semibold mb-1">Bidang / Kategori</label>
-            <input id="work-category" type="text" maxlength="40" value="Akademik" class="w-full h-10 px-3 rounded-lg border themed-border themed-subtle" />
+            <label class="block text-xs font-semibold mb-1">Genre / Kategori</label>
+            <input id="work-category" type="text" maxlength="40" value="Novel" class="w-full h-10 px-3 rounded-lg border themed-border themed-subtle" />
           </div>
         </div>
         <div>
-          <label class="block text-xs font-semibold mb-1">Unggah Berkas (.pdf, .docx, .txt, .png, .jpg — Opsional)</label>
-          <input id="work-file" type="file" accept=".pdf,.docx,.txt,image/png,image/jpeg,image/webp" onchange="handleManuscriptFile(event)" class="w-full text-xs themed-text-muted file:mr-3 file:py-2 file:px-3 file:rounded-lg file:border-0 file:text-xs file:font-semibold file:bg-teal-700 file:text-white" />
-          <p id="file-parse-status" class="text-[11px] themed-text-muted mt-1"></p>
-        </div>
-        <div>
-          <label class="block text-xs font-semibold mb-1">Ringkasan / Isi Naskah *</label>
-          <textarea id="work-description" rows="4" required placeholder="Tulis abstrak, ringkasan, atau isi bacaan di sini..." class="w-full p-3 rounded-lg border themed-border themed-subtle"></textarea>
-        </div>
-        <div>
-          <label class="block text-xs font-semibold mb-1">Tautan Eksternal / DOI (Opsional)</label>
-          <input id="work-url" type="url" placeholder="https://..." class="w-full h-10 px-3 rounded-lg border themed-border themed-subtle" />
+          <label class="block text-xs font-semibold mb-1">Isi Lengkap Naskah / Novel *</label>
+          <textarea id="work-description" rows="5" required class="w-full p-3 rounded-lg border themed-border themed-subtle"></textarea>
         </div>
         <div class="pt-2 flex justify-end gap-2">
           <button type="button" onclick="closeUploadModal()" class="px-4 py-2 rounded-lg border themed-border text-xs font-semibold">Batal</button>
-          <button type="submit" id="btn-submit-work" class="px-5 py-2 rounded-lg bg-teal-700 hover:bg-teal-800 text-white text-xs font-semibold">Publikasikan</button>
+          <button type="submit" id="btn-submit-work" class="px-5 py-2 rounded-lg bg-teal-700 text-white text-xs font-semibold">Terbitkan</button>
         </div>
       </form>
     </div>
@@ -402,747 +768,7 @@
   <!-- TOAST -->
   <div id="toast" class="fixed bottom-5 right-5 z-50 hidden px-4 py-2.5 rounded-xl bg-slate-900 text-white text-xs font-semibold shadow-lg"></div>
 
-  <script>
-    // =========================================================================
-    // SUPABASE CONFIGURATION
-    // =========================================================================
-    const SUPABASE_URL = 'https://fnytxfzkazyaecjypxxr.supabase.co';
-    const SUPABASE_ANON_KEY = 'sb_publishable_hS1bH5nh8NIcngbMxtb7ag_o7w2O1IP';
-    const db = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
-
-    // =========================================================================
-    // STATE & LOCAL STORAGE
-    // =========================================================================
-    let currentLang = localStorage.getItem('pk_lang') || 'id';
-    let currentTheme = localStorage.getItem('pk_theme') || 'light';
-    let savedShelf = JSON.parse(localStorage.getItem('pk_shelf') || '[]');
-    let privateWorks = JSON.parse(localStorage.getItem('pk_private_works') || '[]');
-    let publicWorks = [];
-    let currentGalleryFilter = 'all';
-    let catalogItems = [];
-    let activeModalItem = null;
-    let activeCitationFmt = 'apa';
-    let parsedFilePayload = null;
-
-    let ownerHash = localStorage.getItem('pk_owner_hash');
-    if (!ownerHash) {
-      ownerHash = 'anon_' + Math.random().toString(36).slice(2) + Date.now().toString(36);
-      localStorage.setItem('pk_owner_hash', ownerHash);
-    }
-
-    const CURATED_INITIAL = [
-      {
-        id: 'curated-1',
-        source: 'OpenAlex · Tier 1 Journal',
-        tier: 'Tier 1 · Open Access',
-        title: 'Principles of Islamic Finance and Ethical Risk-Sharing Contracts in Modern Banking',
-        authors: ['M. Umer Chapra', 'Habib Ahmed'],
-        year: 2023,
-        venue: 'Journal of Islamic Economics & Finance',
-        doi: '10.1016/j.jief.2023.10412',
-        url: 'https://openalex.org/',
-        isOA: true,
-        abstract: 'This paper examines profit-and-loss sharing mechanisms (Mudharabah and Musharakah) alongside asset-backed Murabahah structures in contemporary Islamic banking institutions, highlighting systemic stability and ethical governance.'
-      },
-      {
-        id: 'curated-2',
-        source: 'OpenAlex · Tier 1 Journal',
-        tier: 'Tier 1 · Open Access',
-        title: 'Large Language Models in Academic Research: Transparency, Citation Integrity, and Reproducibility',
-        authors: ['Elena Rostova', 'David K. Chen'],
-        year: 2025,
-        venue: 'Nature Human Behaviour Open',
-        doi: '10.1038/s41562-025-01988-4',
-        url: 'https://openalex.org/',
-        isOA: true,
-        abstract: 'A comprehensive evaluation of automated literature synthesis tools, establishing reproducible verification standards and primary-source attribution protocols to prevent citation hallucination.'
-      },
-      {
-        id: 'curated-3',
-        source: 'Project Gutenberg · Classic',
-        tier: 'Tier 4 · Public Domain',
-        title: 'The Republic (Translated by Benjamin Jowett)',
-        authors: ['Plato'],
-        year: 1892,
-        venue: 'Project Gutenberg Digital Archive',
-        doi: '',
-        url: 'https://www.gutenberg.org/ebooks/1497',
-        isOA: true,
-        abstract: 'Plato’s foundational philosophical dialogue concerning justice, the order and character of the just city-state, and the allegory of the cave.'
-      }
-    ];
-
-    // =========================================================================
-    // INITIALIZATION
-    // =========================================================================
-    document.addEventListener('DOMContentLoaded', () => {
-      setTheme(currentTheme);
-      setUiLanguage(currentLang);
-      switchMainView('explore');
-      updateShelfBadges();
-      catalogItems = [...CURATED_INITIAL];
-      renderCatalog(catalogItems);
-      loadGalleryWorks();
-      loadDiscussions();
-    });
-
-    function showToast(msg) {
-      const el = document.getElementById('toast');
-      el.textContent = msg;
-      el.classList.remove('hidden');
-      clearTimeout(window._toastTimer);
-      window._toastTimer = setTimeout(() => el.classList.add('hidden'), 2800);
-    }
-
-    // =========================================================================
-    // THEME & LANGUAGE
-    // =========================================================================
-    function setTheme(theme) {
-      currentTheme = theme;
-      localStorage.setItem('pk_theme', theme);
-      const html = document.documentElement;
-      html.classList.remove('dark', 'theme-sepia', 'theme-dark');
-      if (theme === 'sepia') html.classList.add('theme-sepia');
-      if (theme === 'dark') html.classList.add('dark', 'theme-dark');
-
-      ['light', 'sepia', 'dark'].forEach(t => {
-        const btn = document.getElementById('btn-theme-' + t);
-        if (!btn) return;
-        btn.className = t === theme
-          ? 'px-2 py-1 rounded-md bg-teal-700 text-white transition'
-          : 'px-2 py-1 rounded-md themed-text-muted hover:text-teal-700 transition';
-      });
-    }
-
-    function setUiLanguage(lang) {
-      currentLang = lang;
-      localStorage.setItem('pk_lang', lang);
-      ['id', 'en'].forEach(l => {
-        const btn = document.getElementById('btn-lang-' + l);
-        if (!btn) return;
-        btn.className = l === lang
-          ? 'px-2 py-1 rounded-md bg-teal-700 text-white transition'
-          : 'px-2 py-1 rounded-md themed-text-muted hover:text-teal-700 transition';
-      });
-    }
-
-    // =========================================================================
-    // NAVIGATION
-    // =========================================================================
-    function switchMainView(view, e) {
-      if (e) e.preventDefault();
-      ['explore', 'gallery', 'shelves', 'discuss'].forEach(v => {
-        document.getElementById('view-' + v).classList.toggle('hidden', v !== view);
-        const dBtn = document.getElementById('dnav-' + v);
-        const mBtn = document.getElementById('mnav-' + v);
-        if (dBtn) {
-          dBtn.className = v === view
-            ? 'px-3.5 py-1.5 rounded-lg bg-teal-700 text-white transition flex items-center gap-1.5'
-            : 'px-3.5 py-1.5 rounded-lg themed-text-muted hover:text-teal-700 transition flex items-center gap-1.5';
-        }
-        if (mBtn) {
-          mBtn.className = v === view
-            ? 'py-1.5 px-1 rounded-lg bg-teal-700 text-white transition truncate'
-            : 'py-1.5 px-1 rounded-lg themed-text-muted transition truncate';
-        }
-      });
-      if (view === 'shelves') renderShelves();
-      if (view === 'gallery') renderGallery();
-      if (view === 'discuss') loadDiscussions();
-    }
-
-    // =========================================================================
-    // ACADEMIC & LITERARY MULTI-API SEARCH (OPENALEX, CROSSREF, OPENLIBRARY, GUTENDEX)
-    // =========================================================================
-    function quickSearch(query) {
-      document.getElementById('search-input').value = query;
-      document.getElementById('btn-clear-search').classList.remove('hidden');
-      performGlobalSearch(query, document.getElementById('search-source').value);
-    }
-
-    function clearSearchInput() {
-      document.getElementById('search-input').value = '';
-      document.getElementById('btn-clear-search').classList.add('hidden');
-      catalogItems = [...CURATED_INITIAL];
-      document.getElementById('results-status').textContent = 'Menampilkan rekomendasi kurasi global';
-      applyCurrentFilter();
-    }
-
-    function handleSearchSubmit(e) {
-      e.preventDefault();
-      const q = document.getElementById('search-input').value.trim();
-      if (!q) return;
-      document.getElementById('btn-clear-search').classList.remove('hidden');
-      performGlobalSearch(q, document.getElementById('search-source').value);
-    }
-
-    async function performGlobalSearch(query, source) {
-      const grid = document.getElementById('catalog-grid');
-      const statusEl = document.getElementById('results-status');
-      statusEl.textContent = `Menelusuri "${query}" di repositori global...`;
-      grid.innerHTML = `<div class="col-span-full themed-card border rounded-2xl p-8 text-center text-sm themed-text-muted">Memuat metadata jurnal dan buku...</div>`;
-
-      const enc = encodeURIComponent(query);
-      const tasks = [];
-
-      if (source === 'all' || source === 'openalex') {
-        tasks.push(
-          fetch(`https://api.openalex.org/works?search=${enc}&per-page=8`)
-            .then(r => r.json())
-            .then(d => (d.results || []).map(w => ({
-              id: 'oa-' + w.id,
-              source: 'OpenAlex · Journal',
-              tier: w.open_access?.is_oa ? 'Tier 1 · Open Access' : 'Tier 1 · Indexed',
-              title: w.title || 'Untitled Work',
-              authors: (w.authorships || []).slice(0, 4).map(a => a.author?.display_name).filter(Boolean),
-              year: w.publication_year || 'n.d.',
-              venue: w.primary_location?.source?.display_name || 'Academic Repository',
-              doi: (w.doi || '').replace('https://doi.org/', ''),
-              url: w.open_access?.oa_url || w.doi || w.id,
-              isOA: Boolean(w.open_access?.is_oa),
-              abstract: reconstructInvertedAbstract(w.abstract_inverted_index) || 'Abstrak tersedia melalui tautan DOI sumber utama.'
-            })))
-            .catch(() => [])
-        );
-      }
-
-      if (source === 'all' || source === 'crossref') {
-        tasks.push(
-          fetch(`https://api.crossref.org/works?query=${enc}&rows=6`)
-            .then(r => r.json())
-            .then(d => ((d.message && d.message.items) || []).map(c => ({
-              id: 'cr-' + (c.DOI || Math.random()),
-              source: 'Crossref · DOI',
-              tier: 'Tier 2 · Peer-Reviewed',
-              title: Array.isArray(c.title) ? c.title[0] : (c.title || 'Untitled'),
-              authors: (c.author || []).slice(0, 4).map(a => `${a.given || ''} ${a.family || ''}`.trim()).filter(Boolean),
-              year: c.published?.['date-parts']?.[0]?.[0] || 'n.d.',
-              venue: Array.isArray(c['container-title']) ? c['container-title'][0] : 'Crossref Indexed Publication',
-              doi: c.DOI || '',
-              url: c.URL || (c.DOI ? `https://doi.org/${c.DOI}` : '#'),
-              isOA: Boolean(c.link && c.link.length),
-              abstract: (c.abstract || 'Metadata terverifikasi Crossref. Buka tautan DOI untuk membaca naskah lengkap.').replace(/<[^>]*>?/gm, '')
-            })))
-            .catch(() => [])
-        );
-      }
-
-      if (source === 'all' || source === 'openlibrary') {
-        tasks.push(
-          fetch(`https://openlibrary.org/search.json?q=${enc}&limit=6`)
-            .then(r => r.json())
-            .then(d => (d.docs || []).map(b => ({
-              id: 'ol-' + b.key,
-              source: 'Open Library · Book',
-              tier: b.has_fulltext ? 'Tier 3 · Full Text' : 'Tier 3 · ISBN Catalog',
-              title: b.title || 'Untitled Book',
-              authors: (b.author_name || []).slice(0, 3),
-              year: b.first_publish_year || 'n.d.',
-              venue: (b.publisher && b.publisher[0]) || 'Open Library Archive',
-              doi: (b.isbn && b.isbn[0]) ? `ISBN: ${b.isbn[0]}` : '',
-              url: `https://openlibrary.org${b.key}`,
-              isOA: Boolean(b.has_fulltext),
-              abstract: `Buku katalog Open Library (${b.edition_count || 1} edisi). Subjek: ${(b.subject || []).slice(0, 5).join(', ') || 'Literatur Umum'}.`
-            })))
-            .catch(() => [])
-        );
-      }
-
-      if (source === 'all' || source === 'gutendex') {
-        tasks.push(
-          fetch(`https://gutendex.com/books/?search=${enc}`)
-            .then(r => r.json())
-            .then(d => (d.results || []).slice(0, 6).map(g => ({
-              id: 'gt-' + g.id,
-              source: 'Project Gutenberg',
-              tier: 'Tier 4 · Free E-Book',
-              title: g.title,
-              authors: (g.authors || []).map(a => a.name),
-              year: 'Public Domain',
-              venue: 'Project Gutenberg',
-              doi: '',
-              url: g.formats?.['text/html'] || `https://www.gutenberg.org/ebooks/${g.id}`,
-              isOA: true,
-              abstract: `Karya sastra domain publik bebas hak cipta. Kategori: ${(g.subjects || []).slice(0, 4).join('; ') || 'Sastra Klasik'}.`
-            })))
-            .catch(() => [])
-        );
-      }
-
-      const combined = (await Promise.all(tasks)).flat();
-      catalogItems = combined;
-      statusEl.textContent = `Hasil pencarian untuk "${query}"`;
-      applyCurrentFilter();
-    }
-
-    function reconstructInvertedAbstract(inv) {
-      if (!inv || typeof inv !== 'object') return '';
-      const words = [];
-      for (const [word, positions] of Object.entries(inv)) {
-        positions.forEach(pos => { words[pos] = word; });
-      }
-      return words.join(' ').trim();
-    }
-
-    function applyCurrentFilter() {
-      const oaOnly = document.getElementById('filter-oa-only').checked;
-      const filtered = oaOnly ? catalogItems.filter(i => i.isOA) : catalogItems;
-      document.getElementById('results-count').textContent = filtered.length;
-      renderCatalog(filtered);
-    }
-
-    function renderCatalog(list) {
-      const grid = document.getElementById('catalog-grid');
-      if (!list.length) {
-        grid.innerHTML = `<div class="col-span-full themed-card border rounded-2xl p-8 text-center text-sm themed-text-muted">Tidak ditemukan publikasi yang sesuai filter. Coba kata kunci bahasa Inggris atau matikan filter Open Access.</div>`;
-        return;
-      }
-
-      grid.innerHTML = list.map((item, idx) => {
-        const isSaved = savedShelf.some(s => s.id === item.id);
-        const authorText = item.authors && item.authors.length ? item.authors.join(', ') : 'Penulis Tidak Tercantum';
-        return `
-          <article class="themed-card border rounded-2xl p-5 flex flex-col justify-between gap-4 hover:border-teal-600/60 transition shadow-2xs">
-            <div>
-              <div class="flex items-center justify-between gap-2 mb-2.5">
-                <span class="px-2 py-0.5 rounded-md text-[10px] font-bold uppercase tracking-wider bg-teal-700/10 text-teal-800 dark:text-teal-300">${escapeHtml(item.tier)}</span>
-                <span class="text-[11px] font-mono themed-text-muted">${escapeHtml(String(item.year))}</span>
-              </div>
-              <h3 class="font-serif font-semibold text-base leading-snug line-clamp-2">${escapeHtml(item.title)}</h3>
-              <p class="text-xs themed-text-muted mt-1.5 line-clamp-1">${escapeHtml(authorText)}</p>
-              <p class="text-[11px] text-teal-700 dark:text-teal-400 font-medium mt-0.5 line-clamp-1">${escapeHtml(item.venue)}</p>
-              <p class="text-xs themed-text-muted mt-2.5 line-clamp-3 leading-relaxed">${escapeHtml(item.abstract)}</p>
-            </div>
-            <div class="pt-3 border-t themed-border flex items-center justify-between gap-2">
-              <button type="button" onclick="openCatalogItem(${idx})" class="px-3 py-1.5 rounded-lg bg-teal-700 hover:bg-teal-800 text-white text-xs font-semibold transition">
-                Baca &amp; Sitasi
-              </button>
-              <button type="button" onclick="toggleSaveItemByIndex(${idx})" class="px-3 py-1.5 rounded-lg border themed-border themed-subtle hover:border-teal-600 text-xs font-semibold transition">
-                ${isSaved ? '✓ Tersimpan' : '+ Rak'}
-              </button>
-            </div>
-          </article>
-        `;
-      }).join('');
-    }
-
-    function openCatalogItem(idx) {
-      const oaOnly = document.getElementById('filter-oa-only').checked;
-      const list = oaOnly ? catalogItems.filter(i => i.isOA) : catalogItems;
-      const item = list[idx];
-      if (!item) return;
-      openReaderModal(item);
-    }
-
-    // =========================================================================
-    // READER MODAL, TRANSLATION & CITATION GENERATOR
-    // =========================================================================
-    function openReaderModal(item) {
-      activeModalItem = item;
-      document.getElementById('modal-badge').textContent = item.tier || item.source || 'PUBLICATION';
-      document.getElementById('modal-title').textContent = item.title;
-      const authors = (item.authors && item.authors.length) ? item.authors.join(', ') : 'Anonim';
-      document.getElementById('modal-meta').textContent = `${authors} · ${item.year || ''} · ${item.venue || ''}`;
-      document.getElementById('modal-abstract').textContent = item.abstract || '';
-      document.getElementById('modal-external-link').href = item.url || '#';
-      updateModalSaveButton();
-      setCitationFormat('apa');
-      document.getElementById('reader-modal').classList.remove('hidden');
-    }
-
-    function closeReaderModal() {
-      document.getElementById('reader-modal').classList.add('hidden');
-    }
-
-    async function translateModalAbstract(targetLang) {
-      if (!activeModalItem || !activeModalItem.abstract) return;
-      const box = document.getElementById('modal-abstract');
-      const original = activeModalItem.abstract;
-      box.textContent = 'Menerjemahkan...';
-      try {
-        const res = await fetch(`https://translate.googleapis.com/translate_a/single?client=gtx&sl=auto&tl=${targetLang}&dt=t&q=${encodeURIComponent(original)}`);
-        const data = await res.json();
-        const translated = (data[0] || []).map(part => part[0]).join('');
-        box.textContent = translated || original;
-      } catch {
-        box.textContent = original;
-        showToast('Gagal menerjemahkan otomatis.');
-      }
-    }
-
-    function formatCitation(item, fmt) {
-      const authors = (item.authors && item.authors.length) ? item.authors.join(', ') : 'Anonymous';
-      const year = item.year || 'n.d.';
-      const title = item.title || 'Untitled';
-      const venue = item.venue || 'Digital Repository';
-      const doiStr = item.doi && !item.doi.startsWith('ISBN') ? `https://doi.org/${item.doi}` : (item.url || '');
-
-      if (fmt === 'ieee') {
-        return `${authors}, "${title}," ${venue}, ${year}. [Online]. Available: ${doiStr}`;
-      }
-      if (fmt === 'bibtex') {
-        const key = (authors.split(' ')[0] || 'ref').replace(/[^a-zA-Z]/g, '').toLowerCase() + year;
-        return `@article{${key},\n  title={${title}},\n  author={${authors}},\n  journal={${venue}},\n  year={${year}},\n  url={${doiStr}}\n}`;
-      }
-      return `${authors} (${year}). ${title}. ${venue}. ${doiStr}`.trim();
-    }
-
-    function setCitationFormat(fmt) {
-      activeCitationFmt = fmt;
-      ['apa', 'ieee', 'bibtex'].forEach(f => {
-        const btn = document.getElementById('cit-tab-' + f);
-        if (!btn) return;
-        btn.className = f === fmt
-          ? 'px-2.5 py-1 rounded bg-teal-700 text-white'
-          : 'px-2.5 py-1 rounded themed-card border themed-border';
-      });
-      if (activeModalItem) {
-        document.getElementById('modal-citation-box').textContent = formatCitation(activeModalItem, fmt);
-      }
-    }
-
-    function copyCurrentCitation() {
-      const text = document.getElementById('modal-citation-box').textContent;
-      navigator.clipboard.writeText(text).then(() => showToast('Sitasi disalin ke papan klip'));
-    }
-
-    // =========================================================================
-    // PERSONAL SHELVES
-    // =========================================================================
-    function toggleSaveItemByIndex(idx) {
-      const oaOnly = document.getElementById('filter-oa-only').checked;
-      const list = oaOnly ? catalogItems.filter(i => i.isOA) : catalogItems;
-      const item = list[idx];
-      if (!item) return;
-      toggleSaveItem(item);
-      renderCatalog(list);
-    }
-
-    function toggleSaveModalItem() {
-      if (!activeModalItem) return;
-      toggleSaveItem(activeModalItem);
-      updateModalSaveButton();
-    }
-
-    function updateModalSaveButton() {
-      if (!activeModalItem) return;
-      const exists = savedShelf.some(s => s.id === activeModalItem.id);
-      document.getElementById('btn-modal-save').textContent = exists ? '✓ Tersimpan di Rak' : '+ Simpan ke Rak';
-    }
-
-    function toggleSaveItem(item) {
-      const idx = savedShelf.findIndex(s => s.id === item.id);
-      if (idx >= 0) {
-        savedShelf.splice(idx, 1);
-        showToast('Dihapus dari Rak Pribadi');
-      } else {
-        savedShelf.unshift(item);
-        showToast('Disimpan ke Rak Pribadi');
-      }
-      localStorage.setItem('pk_shelf', JSON.stringify(savedShelf));
-      updateShelfBadges();
-    }
-
-    function updateShelfBadges() {
-      const count = savedShelf.length;
-      document.getElementById('shelf-total-badge-desktop').textContent = count;
-      document.getElementById('shelf-total-badge-mobile').textContent = count;
-    }
-
-    function renderShelves() {
-      const grid = document.getElementById('shelves-grid');
-      if (!savedShelf.length) {
-        grid.innerHTML = `<div class="col-span-full themed-card border rounded-2xl p-8 text-center text-sm themed-text-muted">Rak Pribadi Anda masih kosong. Simpan jurnal atau buku dari menu Katalog untuk membuat daftar pustaka otomatis.</div>`;
-        return;
-      }
-      grid.innerHTML = savedShelf.map((item, idx) => `
-        <div class="themed-card border rounded-2xl p-5 flex flex-col justify-between gap-3">
-          <div>
-            <span class="text-[10px] font-bold uppercase tracking-wider text-teal-700 dark:text-teal-400">${escapeHtml(item.tier || item.source)}</span>
-            <h3 class="font-serif font-semibold text-base mt-1">${escapeHtml(item.title)}</h3>
-            <p class="text-xs themed-text-muted mt-1 font-mono bg-slate-500/5 p-2.5 rounded-lg select-all">${escapeHtml(formatCitation(item, 'apa'))}</p>
-          </div>
-          <div class="flex items-center justify-between pt-2 border-t themed-border">
-            <button type="button" onclick='openReaderModal(savedShelf[${idx}])' class="text-xs font-semibold text-teal-700 dark:text-teal-400">Detail &amp; Format Lain</button>
-            <button type="button" onclick="removeShelfIndex(${idx})" class="text-xs font-semibold text-rose-600">Hapus</button>
-          </div>
-        </div>
-      `).join('');
-    }
-
-    function removeShelfIndex(idx) {
-      savedShelf.splice(idx, 1);
-      localStorage.setItem('pk_shelf', JSON.stringify(savedShelf));
-      updateShelfBadges();
-      renderShelves();
-    }
-
-    function exportAllCitations(fmt) {
-      if (!savedShelf.length) {
-        showToast('Rak Pribadi masih kosong');
-        return;
-      }
-      const output = savedShelf.map(item => formatCitation(item, fmt)).join('\n\n');
-      if (fmt === 'bibtex') {
-        const blob = new Blob([output], { type: 'text/plain;charset=utf-8' });
-        const a = document.createElement('a');
-        a.href = URL.createObjectURL(blob);
-        a.download = 'pustakakita-references.bib';
-        a.click();
-        showToast('File .BIB berhasil diunduh');
-      } else {
-        navigator.clipboard.writeText(output).then(() => showToast('Seluruh daftar pustaka APA 7th disalin'));
-      }
-    }
-
-    // =========================================================================
-    // COMMUNITY GALLERY & FILE PARSER (.PDF / .DOCX / IMAGE)
-    // =========================================================================
-    function openUploadModal() {
-      parsedFilePayload = null;
-      document.getElementById('file-parse-status').textContent = '';
-      document.getElementById('upload-modal').classList.remove('hidden');
-    }
-
-    function closeUploadModal() {
-      document.getElementById('upload-modal').classList.add('hidden');
-    }
-
-    async function handleManuscriptFile(e) {
-      const file = e.target.files[0];
-      if (!file) return;
-      const statusEl = document.getElementById('file-parse-status');
-      const descBox = document.getElementById('work-description');
-      statusEl.textContent = 'Memproses berkas di perangkat Anda...';
-
-      try {
-        if (file.type.startsWith('image/')) {
-          if (file.size > 1.5 * 1024 * 1024) {
-            statusEl.textContent = 'Ukuran gambar maksimal 1.5 MB.';
-            return;
-          }
-          const reader = new FileReader();
-          reader.onload = () => {
-            parsedFilePayload = reader.result;
-            statusEl.textContent = 'Gambar siap diunggah.';
-          };
-          reader.readAsDataURL(file);
-        } else if (file.name.endsWith('.txt')) {
-          const text = await file.text();
-          descBox.value = text.slice(0, 6000);
-          statusEl.textContent = 'Teks berhasil diekstrak ke ringkasan.';
-        } else if (file.name.endsWith('.docx') && window.mammoth) {
-          const buf = await file.arrayBuffer();
-          const res = await window.mammoth.extractRawText({ arrayBuffer: buf });
-          descBox.value = (res.value || '').slice(0, 6000);
-          statusEl.textContent = 'Naskah Word (.docx) berhasil diekstrak.';
-        } else if (file.name.endsWith('.pdf') && window.pdfjsLib) {
-          window.pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
-          const buf = await file.arrayBuffer();
-          const pdf = await window.pdfjsLib.getDocument({ data: buf }).promise;
-          let fullText = '';
-          const maxPages = Math.min(pdf.numPages, 5);
-          for (let p = 1; p <= maxPages; p++) {
-            const page = await pdf.getPage(p);
-            const content = await page.getTextContent();
-            fullText += content.items.map(it => it.str).join(' ') + '\n\n';
-          }
-          descBox.value = fullText.trim().slice(0, 6000);
-          statusEl.textContent = `Teks PDF (${maxPages} halaman pertama) berhasil diekstrak.`;
-        }
-      } catch {
-        statusEl.textContent = 'Berkas dibaca sebagai lampiran.';
-      }
-    }
-
-    async function submitWorkUpload(e) {
-      e.preventDefault();
-      const btn = document.getElementById('btn-submit-work');
-      btn.disabled = true;
-
-      const payload = {
-        work_type: document.getElementById('work-type').value,
-        privacy: document.getElementById('work-privacy').value,
-        title: document.getElementById('work-title').value.trim(),
-        creator: document.getElementById('work-creator').value.trim(),
-        category_tag: document.getElementById('work-category').value.trim() || 'Umum',
-        description: document.getElementById('work-description').value.trim(),
-        file_data: parsedFilePayload,
-        external_url: document.getElementById('work-url').value.trim() || null,
-        owner_hash: ownerHash
-      };
-
-      if (payload.privacy === 'shared') {
-        privateWorks.unshift({ ...payload, id: 'local-' + Date.now(), created_at: new Date().toISOString() });
-        localStorage.setItem('pk_private_works', JSON.stringify(privateWorks));
-        closeUploadModal();
-        renderGallery();
-        showToast('Karya privat disimpan di perangkat Anda');
-        btn.disabled = false;
-        return;
-      }
-
-      const { error } = await db.from('pustaka_works').insert([payload]);
-      btn.disabled = false;
-      if (error) {
-        showToast('Gagal mengunggah: ' + error.message);
-        return;
-      }
-      e.target.reset();
-      closeUploadModal();
-      showToast('Karya berhasil dipublikasikan!');
-      loadGalleryWorks();
-    }
-
-    async function loadGalleryWorks() {
-      const { data } = await db
-        .from('pustaka_works')
-        .select('*')
-        .eq('privacy', 'public')
-        .order('created_at', { ascending: false })
-        .limit(40);
-      publicWorks = data || [];
-      renderGallery();
-    }
-
-    function filterGallery(filter) {
-      currentGalleryFilter = filter;
-      ['all', 'journal', 'book', 'art', 'mine'].forEach(f => {
-        const btn = document.getElementById('gfilter-' + f);
-        if (!btn) return;
-        btn.className = f === filter
-          ? 'px-3.5 py-1.5 rounded-lg bg-teal-700 text-white transition'
-          : 'px-3.5 py-1.5 rounded-lg themed-card border themed-border transition';
-      });
-      renderGallery();
-    }
-
-    function renderGallery() {
-      const grid = document.getElementById('gallery-grid');
-      let all = [...privateWorks, ...publicWorks];
-      if (currentGalleryFilter === 'mine') {
-        all = all.filter(w => w.owner_hash === ownerHash);
-      } else if (currentGalleryFilter !== 'all') {
-        all = all.filter(w => w.work_type === currentGalleryFilter);
-      }
-
-      if (!all.length) {
-        grid.innerHTML = `<div class="col-span-full themed-card border rounded-2xl p-8 text-center text-sm themed-text-muted">Belum ada karya pada kategori ini. Jadilah kontributor pertama!</div>`;
-        return;
-      }
-
-      grid.innerHTML = all.map(w => `
-        <article class="themed-card border rounded-2xl overflow-hidden flex flex-col justify-between">
-          ${w.file_data && w.file_data.startsWith('data:image/') ? `<img src="${w.file_data}" alt="${escapeHtml(w.title)}" class="w-full h-44 object-cover border-b themed-border" />` : ''}
-          <div class="p-5 flex-1 flex flex-col justify-between gap-3">
-            <div>
-              <div class="flex items-center justify-between gap-2 mb-2">
-                <span class="px-2 py-0.5 rounded text-[10px] font-bold uppercase bg-teal-700/10 text-teal-800 dark:text-teal-300">${escapeHtml(w.category_tag)}</span>
-                <span class="text-[10px] themed-text-muted">${w.privacy === 'shared' ? 'Privat' : 'Publik'}</span>
-              </div>
-              <h3 class="font-serif font-semibold text-base leading-snug">${escapeHtml(w.title)}</h3>
-              <p class="text-xs themed-text-muted mt-1">Oleh ${escapeHtml(w.creator)}</p>
-              <p class="text-xs themed-text-muted mt-2.5 line-clamp-3 leading-relaxed">${escapeHtml(w.description || '')}</p>
-            </div>
-            <div class="pt-3 border-t themed-border flex items-center justify-between">
-              <button type="button" onclick='openReaderModal(${JSON.stringify({
-                title: w.title,
-                authors: [w.creator],
-                year: new Date(w.created_at).getFullYear(),
-                venue: "PustakaKita Community Repository",
-                tier: w.category_tag,
-                abstract: w.description || "",
-                url: w.external_url || window.location.href
-              }).replace(/'/g, "&#39;")})' class="text-xs font-semibold text-teal-700 dark:text-teal-400">
-                Baca Lengkap &amp; Sitasi
-              </button>
-              ${w.owner_hash === ownerHash ? `<button type="button" onclick="deleteWork('${w.id}', '${w.privacy}')" class="text-xs font-semibold text-rose-600">Hapus</button>` : ''}
-            </div>
-          </div>
-        </article>
-      `).join('');
-    }
-
-    async function deleteWork(id, privacy) {
-      if (privacy === 'shared') {
-        privateWorks = privateWorks.filter(w => w.id !== id);
-        localStorage.setItem('pk_private_works', JSON.stringify(privateWorks));
-        renderGallery();
-        showToast('Karya dihapus');
-        return;
-      }
-      await db.from('pustaka_works').delete().eq('id', id);
-      showToast('Karya dihapus');
-      loadGalleryWorks();
-    }
-
-    // =========================================================================
-    // GLOBAL DISCUSSION BOARD (SUPABASE REALTIME)
-    // =========================================================================
-    async function loadDiscussions() {
-      const { data, error } = await db
-        .from('pustaka_discussions')
-        .select('*')
-        .order('created_at', { ascending: false })
-        .limit(40);
-
-      const listEl = document.getElementById('discussion-list');
-      if (error) {
-        listEl.innerHTML = `<div class="themed-card border rounded-2xl p-6 text-center text-xs themed-text-muted">Gagal memuat diskusi: ${escapeHtml(error.message)}</div>`;
-        return;
-      }
-      if (!data || !data.length) {
-        listEl.innerHTML = `<div class="themed-card border rounded-2xl p-8 text-center text-sm themed-text-muted">Belum ada catatan diskusi. Mulai percakapan akademik pertama di atas.</div>`;
-        return;
-      }
-
-      listEl.innerHTML = data.map(row => `
-        <div class="themed-card border rounded-2xl p-4 sm:p-5 space-y-2">
-          <div class="flex items-center justify-between gap-2 text-xs">
-            <div class="flex items-center gap-2">
-              <span class="font-bold text-teal-700 dark:text-teal-400">${escapeHtml(row.nickname)}</span>
-              <span class="px-2 py-0.5 rounded themed-subtle text-[10px] uppercase font-semibold">${escapeHtml(row.topic)}</span>
-            </div>
-            <span class="text-[11px] themed-text-muted">${new Date(row.created_at).toLocaleDateString('id-ID', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })}</span>
-          </div>
-          <p class="text-xs sm:text-sm leading-relaxed whitespace-pre-line">${escapeHtml(row.message)}</p>
-          ${row.ref_url ? `<a href="${escapeHtml(row.ref_url)}" target="_blank" rel="noopener noreferrer" class="inline-block text-xs text-teal-700 dark:text-teal-400 underline break-all">Referensi: ${escapeHtml(row.ref_url)}</a>` : ''}
-        </div>
-      `).join('');
-    }
-
-    async function submitDiscussion(e) {
-      e.preventDefault();
-      const btn = document.getElementById('btn-send-chat');
-      btn.disabled = true;
-
-      const payload = {
-        nickname: document.getElementById('chat-nickname').value.trim(),
-        topic: document.getElementById('chat-topic').value,
-        message: document.getElementById('chat-message').value.trim(),
-        ref_url: document.getElementById('chat-ref-url').value.trim() || null
-      };
-
-      const { error } = await db.from('pustaka_discussions').insert([payload]);
-      btn.disabled = false;
-      if (error) {
-        showToast('Gagal mengirim: ' + error.message);
-        return;
-      }
-      document.getElementById('chat-message').value = '';
-      document.getElementById('chat-ref-url').value = '';
-      showToast('Pesan terkirim');
-      loadDiscussions();
-    }
-
-    function escapeHtml(str) {
-      return String(str || '')
-        .replace(/&/g, '&amp;')
-        .replace(/</g, '&lt;')
-        .replace(/>/g, '&gt;')
-        .replace(/"/g, '&quot;')
-        .replace(/'/g, '&#39;');
-    }
-  </script>
+  <!-- APPLICATION LOGIC -->
+  <script src="studio.js"></script>
 </body>
 </html>

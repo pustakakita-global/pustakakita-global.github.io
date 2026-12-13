@@ -1,6 +1,6 @@
 // =========================================================================
-// PUSTAKAKITA — STUDIO.JS (DIRECT ZERO-TEMPLATE PROMPT, GLOBAL CAMPUS LOGO
-// RESOLVER, GROUNDED NON-HALLUCINATED ACADEMIC ENGINE & LINE-SAFE LAYOUT)
+// PUSTAKAKITA — STUDIO.JS (GLOBAL COUNTRY & WORLD BANK DATA ENGINE,
+// GROUNDED ACADEMIC WRITER, AUTO PAPER/MARGIN CALIBRATOR & VISUAL STUDIO)
 // =========================================================================
 
 const SUPABASE_URL = 'https://fnytxfzkazyaecjypxxr.supabase.co';
@@ -17,6 +17,7 @@ let uploadedContextFiles = [];
 let studioLogoDataUrl = '';
 let manualLogoLocked = false;
 let activeTemplateMode = false;
+let activePaperZoomMode = 'fit';
 let uploadedTemplateProfile = {
   fileName: '',
   docType: 'makalah',
@@ -28,6 +29,7 @@ let uploadedTemplateProfile = {
 };
 let studioExcelTables = [];
 let studioVerifiedRefs = [];
+let studioCountryDataCache = null;
 let pptSlidesData = [];
 let lastPromptCommand = '';
 let lastGeneratedConfig = null;
@@ -35,9 +37,11 @@ let variationCounter = 0;
 let activeAiTopicContext = '';
 
 let lastParsedMeta = {
-  title: '', topicCore: '', topicKeywords: [], extraTopics: [], docType: 'makalah', docLang: 'id',
-  targetPages: 12, citationMode: 'both', author: '', nim: '', institution: '',
-  course: '', lecturer: '', wantsTable: false, hideTable: false, compactMode: false, visualTemplate: false
+  title: '', topicCore: '', topicKeywords: [], extraTopics: [], customDataNotes: [],
+  docType: 'makalah', docLang: 'id', targetPages: 13, citationMode: 'both',
+  author: '', nim: '', institution: '', course: '', lecturer: '',
+  wantsTable: false, hideTable: false, compactMode: false, visualTemplate: false,
+  countryData: null
 };
 
 let ownerHash = localStorage.getItem('pk_owner_hash');
@@ -52,7 +56,7 @@ function showToast(msg) {
   el.textContent = msg;
   el.classList.remove('hidden');
   clearTimeout(window._toastTimer);
-  window._toastTimer = setTimeout(() => el.classList.add('hidden'), 3000);
+  window._toastTimer = setTimeout(() => el.classList.add('hidden'), 3200);
 }
 
 function escapeHtml(str) {
@@ -65,8 +69,81 @@ function escapeHtml(str) {
 }
 
 // =========================================================================
-// 1. GLOBAL CAMPUS / INSTITUTION LOGO RESOLVER (DIRECT FROM PROMPT)
+// 1. GLOBAL COUNTRY DATA & INSTITUTION LOGO RESOLVER (REAL WORLD DATA)
 // =========================================================================
+const COUNTRY_ISO_MAP = {
+  'indonesia': 'IDN', 'malaysia': 'MYS', 'singapura': 'SGP', 'singapore': 'SGP',
+  'thailand': 'THA', 'vietnam': 'VNM', 'filipina': 'PHL', 'philippines': 'PHL',
+  'brunei': 'BRN', 'arab saudi': 'SAU', 'saudi arabia': 'SAU', 'uni emirat arab': 'ARE',
+  'uae': 'ARE', 'qatar': 'QAT', 'kuwait': 'KWT', 'turki': 'TUR', 'turkey': 'TUR',
+  'mesir': 'EGY', 'egypt': 'EGY', 'jepang': 'JPN', 'japan': 'JPN', 'korea selatan': 'KOR',
+  'south korea': 'KOR', 'china': 'CHN', 'tiongkok': 'CHN', 'india': 'IND',
+  'amerika serikat': 'USA', 'usa': 'USA', 'united states': 'USA', 'inggris': 'GBR',
+  'united kingdom': 'GBR', 'uk': 'GBR', 'jerman': 'DEU', 'germany': 'DEU',
+  'prancis': 'FRA', 'france': 'FRA', 'belanda': 'NLD', 'netherlands': 'NLD',
+  'australia': 'AUS', 'kanada': 'CAN', 'canada': 'CAN', 'brasil': 'BRA', 'brazil': 'BRA',
+  'afrika selatan': 'ZAF', 'south africa': 'ZAF', 'nigeria': 'NGA', 'maroko': 'MAR',
+  'pakistan': 'PAK', 'bangladesh': 'BGD', 'rusia': 'RUS', 'russia': 'RUS', 'swiss': 'CHE'
+};
+
+function detectCountryIsoFromText(text) {
+  const lower = (text || '').toLowerCase();
+  for (const [name, iso] of Object.entries(COUNTRY_ISO_MAP)) {
+    const regex = new RegExp(`\\b${name}\\b`, 'i');
+    if (regex.test(lower)) {
+      return { name: name.replace(/\b\w/g, c => c.toUpperCase()), iso };
+    }
+  }
+  return null;
+}
+
+async function fetchGlobalCountryRealData(queryText) {
+  const detected = detectCountryIsoFromText(queryText);
+  if (!detected) return null;
+
+  try {
+    const indicators = [
+      { code: 'NY.GDP.MKTP.CD', label: 'PDB Nominal (USD)', fmt: v => `$${(v / 1e9).toFixed(2)} Miliar` },
+      { code: 'NY.GDP.PCAP.CD', label: 'PDB per Kapita (USD)', fmt: v => `$${Number(v).toLocaleString('en-US', { maximumFractionDigits: 0 })}` },
+      { code: 'NY.GDP.MKTP.KD.ZG', label: 'Pertumbuhan Ekonomi (%)', fmt: v => `${Number(v).toFixed(2)}%` },
+      { code: 'SP.POP.TOTL', label: 'Total Populasi', fmt: v => `${(v / 1e6).toFixed(2)} Juta Jiwa` },
+      { code: 'IT.NET.USER.ZS', label: 'Penetrasi Internet (%)', fmt: v => `${Number(v).toFixed(1)}% Populasi` },
+      { code: 'FP.CPI.TOTL.ZG', label: 'Inflasi Tahunan (%)', fmt: v => `${Number(v).toFixed(2)}%` }
+    ];
+
+    const results = await Promise.all(indicators.map(async ind => {
+      try {
+        const res = await fetch(`https://api.worldbank.org/v2/country/${detected.iso}/indicator/${ind.code}?format=json&mrnev=1`);
+        if (!res.ok) return null;
+        const json = await res.json();
+        const entry = Array.isArray(json) && Array.isArray(json[1]) ? json[1].find(r => r && r.value !== null) : null;
+        if (!entry) return null;
+        return {
+          indicator: ind.label,
+          value: ind.fmt(entry.value),
+          year: entry.date,
+          source: 'World Bank Open Data'
+        };
+      } catch {
+        return null;
+      }
+    }));
+
+    const validMetrics = results.filter(Boolean);
+    if (!validMetrics.length) return null;
+
+    const payload = {
+      countryName: detected.name,
+      iso: detected.iso,
+      metrics: validMetrics
+    };
+    studioCountryDataCache = payload;
+    return payload;
+  } catch {
+    return null;
+  }
+}
+
 async function resolveInstitutionLogoFromWeb(institutionName) {
   if (!institutionName || institutionName.trim().length < 4) return '';
   if (manualLogoLocked && studioLogoDataUrl) return studioLogoDataUrl;
@@ -78,7 +155,6 @@ async function resolveInstitutionLogoFromWeb(institutionName) {
   if (!cleanInst) return '';
 
   try {
-    // 1. Wikimedia Commons File Search (Logo / Lambang / Emblem / Seal)
     const commonsQuery = encodeURIComponent(`Logo ${cleanInst}`);
     const commonsUrl = `https://commons.wikimedia.org/w/api.php?action=query&generator=search&gsrsearch=${commonsQuery}&gsrnamespace=6&gsrlimit=5&prop=imageinfo&iiprop=url&iiurlwidth=360&format=json&origin=*`;
     const cRes = await fetch(commonsUrl);
@@ -93,7 +169,6 @@ async function resolveInstitutionLogoFromWeb(institutionName) {
       if (imgUrl) return imgUrl;
     }
 
-    // 2. Wikipedia PageImages Fallback (ID & EN)
     for (const langCode of ['id', 'en']) {
       const wpUrl = `https://${langCode}.wikipedia.org/w/api.php?action=query&generator=search&gsrsearch=${encodeURIComponent(cleanInst)}&gsrlimit=2&prop=pageimages&pithumbsize=360&format=json&origin=*`;
       const wRes = await fetch(wpUrl);
@@ -105,7 +180,7 @@ async function resolveInstitutionLogoFromWeb(institutionName) {
       }
     }
   } catch {
-    // Fallback bersih ke emblem akademis monogram jika offline
+    // Fallback emblem resmi monogram
   }
   return '';
 }
@@ -127,7 +202,7 @@ function buildCleanAcademicSealSvg(institutionName) {
 }
 
 // =========================================================================
-// 2. UNIFIED AI INTERFACE (ZERO-TEMPLATE PROMPT READY)
+// 2. UNIFIED AI INTERFACE & CANVA-STYLE VISUAL TOOLBAR
 // =========================================================================
 function initUnifiedAiInterface() {
   const thread = document.getElementById('conversation-thread');
@@ -139,33 +214,57 @@ function initUnifiedAiInterface() {
       <div id="pk-ai-status-banner" class="flex flex-wrap items-center justify-between gap-2 px-3 py-2 rounded-xl bg-gradient-to-r from-slate-900 via-slate-800 to-teal-900 text-white text-[11px] mb-2 shadow-sm">
         <div class="flex items-center gap-2">
           <span class="inline-block w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span>
-          <span class="font-bold tracking-wide">AI Karya Ilmiah Standar (Tanpa Template · Logo Kampus Global · Anti-Halusinasi)</span>
+          <span class="font-bold tracking-wide">AI Global &amp; Data Negara Dunia · Tanpa Template · Anti-Halusinasi</span>
         </div>
         <div class="flex items-center gap-1.5">
-          <button type="button" onclick="triggerQuickAiSuggestion('Jelaskan perkembangan riset terbaru dan teori klasik tentang topik ini')" class="px-2 py-0.5 rounded-md bg-white/15 hover:bg-white/25 font-semibold">✨ Riset Terindeks</button>
+          <button type="button" onclick="triggerQuickAiSuggestion('Tampilkan data ekonomi dan digitalisasi Indonesia dibanding Malaysia dan Singapura')" class="px-2 py-0.5 rounded-md bg-white/15 hover:bg-white/25 font-semibold">🌍 Data Negara</button>
           <button type="button" onclick="resetWorkspaceClean(false)" class="px-2 py-0.5 rounded-md bg-rose-500/80 hover:bg-rose-600 font-semibold">Reset Lembar</button>
         </div>
       </div>
     `);
   }
 
+  injectCanvaStudioQuickToolbar();
+
   if (!thread.children.length) {
     addConversationBubble(
-      'Asisten AI PustakaKita',
-      `<p>Langsung ketik keinginan karya ilmiah Anda tanpa perlu mengunggah template. Sistem otomatis menyusun kerangka standar akademik, memasang logo kampus global yang Anda sebutkan, serta mengambil referensi ilmiah terindeks asli:</p>
+      'Asisten AI Global PustakaKita',
+      `<p>Semua akses ilmu pengetahuan, data makroekonomi &amp; digitalisasi tiap negara (<strong>World Bank Open Data</strong>), literatur terindeks internasional (<strong>OpenAlex &amp; Crossref</strong>), serta studio dokumen &amp; visual modern siap digunakan langsung tanpa template:</p>
        <ul class="list-disc pl-4 space-y-0.5 text-[11px] mt-1">
-         <li><strong>Kerangka Standar Otomatis:</strong> Makalah (BAB I–III), Skripsi/Tesis (BAB I–V), Proposal (BAB I–III), Jurnal (IMRAD), Laporan, dan Kartu Visual Modern.</li>
-         <li><strong>Logo Kampus Global:</strong> Cukup tulis nama universitas/institut di dalam prompt (misalnya <em>"logo Institut Binamadani Indonesia"</em>), logo otomatis terpasang rapi di sampul &amp; slide.</li>
-         <li><strong>Revisi &amp; Edit Bebas:</strong> Ubah bab, tambah pembahasan, ganti ukuran kertas (B5/A4/F4), perbaiki baris/tabel, atau ketik langsung di lembar kerja.</li>
+         <li><strong>Akses Data Setiap Negara:</strong> Sebutkan nama negara mana pun (misalnya <em>Indonesia, Malaysia, Arab Saudi, Jepang, Amerika Serikat</em>), data PDB, populasi, inflasi, dan penetrasi digital resminya otomatis ditarik ke naskah.</li>
+         <li><strong>Kalibrasi Kertas &amp; Margin Otomatis:</strong> Ubah ukuran ke <strong>B5, A4, atau F4</strong> kapan saja; margin, ukuran huruf, dan tinggi halaman dirakit ulang otomatis tanpa baris terpotong.</li>
+         <li><strong>Edit Bebas &amp; Logo Kampus Global:</strong> Cukup ketik nama universitas/institut atau masukkan data Anda langsung ke lembar kerja.</li>
        </ul>`,
       true,
       [
-        'Buatkan makalah 13 halaman kertas B5 tentang Digitalisasi Perbankan Syariah dengan logo Institut Binamadani Indonesia',
-        'Buatkan skripsi 20 halaman BAB I-V tentang Manajemen SDM Syariah logo Universitas Indonesia',
-        'Buatkan jurnal IMRAD 10 halaman tentang Keuangan Berkelanjutan logo Universitas Gadjah Mada'
+        'Buatkan makalah 13 halaman kertas B5 tentang Digitalisasi Perbankan Syariah di Indonesia dengan logo Institut Binamadani Indonesia',
+        'Tampilkan data ekonomi dan penetrasi digital negara Jepang dan Korea Selatan',
+        'Buatkan skripsi 20 halaman BAB I-V tentang Manajemen SDM Syariah logo Universitas Indonesia'
       ]
     );
   }
+}
+
+function injectCanvaStudioQuickToolbar() {
+  const paneDoc = document.getElementById('studio-pane-doc');
+  if (!paneDoc || document.getElementById('pk-canva-studio-bar')) return;
+  const editableBody = document.getElementById('doc-editable-body');
+  if (!editableBody) return;
+
+  editableBody.insertAdjacentHTML('beforebegin', `
+    <div id="pk-canva-studio-bar" class="flex flex-wrap items-center justify-between gap-1.5 p-2 mb-2 rounded-xl themed-subtle border themed-border text-[11px]">
+      <div class="flex flex-wrap items-center gap-1">
+        <button type="button" onclick="insertCanvaCalloutCard()" class="px-2 py-1 rounded-lg themed-card border themed-border hover:border-teal-600 font-semibold">+ Kartu Sorotan</button>
+        <button type="button" onclick="insertCanvaTwoColGrid()" class="px-2 py-1 rounded-lg themed-card border themed-border hover:border-teal-600 font-semibold">+ Kolom Ganda</button>
+        <button type="button" onclick="insertCustomTableIntoPaper()" class="px-2 py-1 rounded-lg themed-card border themed-border hover:border-teal-600 font-semibold">+ Tabel</button>
+        <button type="button" onclick="insertUserDataBlockPrompt()" class="px-2 py-1 rounded-lg bg-teal-700 text-white font-semibold">+ Input Data Saya</button>
+      </div>
+      <div class="flex items-center gap-1">
+        <button type="button" onclick="autoCleanAndReassembleLayout()" class="px-2 py-1 rounded-lg bg-slate-800 text-white font-semibold" title="Rakit ulang batas baris & margin sesuai ukuran kertas">📐 Rakit Baris &amp; Kertas</button>
+        <button type="button" onclick="toggleResponsivePaperZoom()" id="btn-paper-zoom" class="px-2 py-1 rounded-lg themed-card border themed-border font-semibold">🔍 Fit Layar</button>
+      </div>
+    </div>
+  `);
 }
 
 function triggerQuickAiSuggestion(text) {
@@ -186,7 +285,7 @@ function addConversationBubble(sender, htmlContent, isAssistant, suggestions = [
 
   const sugHtml = (isAssistant && suggestions && suggestions.length)
     ? `<div class="pt-1.5 border-t border-teal-700/15 flex flex-wrap gap-1.5">
-         <span class="text-[10px] font-bold text-teal-800 dark:text-teal-300 w-full">💡 Perintah Lanjutan Cepat:</span>
+         <span class="text-[10px] font-bold text-teal-800 dark:text-teal-300 w-full">💡 Perintah Cepat:</span>
          ${suggestions.map(s => `<button type="button" onclick="triggerQuickAiSuggestion('${escapeHtml(s).replace(/'/g, "\\'")}')" class="text-left px-2.5 py-1 rounded-lg themed-card border themed-border hover:border-teal-600 text-[10.5px] font-medium transition">${escapeHtml(s)}</button>`).join('')}
        </div>`
     : '';
@@ -203,46 +302,60 @@ function addConversationBubble(sender, htmlContent, isAssistant, suggestions = [
 }
 
 // =========================================================================
-// 3. PRECISION LINE & PAGE GEOMETRY (ZERO OVERLAP / ZERO BROKEN LINES)
+// 3. INTELLIGENT PAPER & MARGIN CALIBRATION ENGINE (A4 / B5 / F4 / CUSTOM)
 // =========================================================================
+function getStandardMarginsForPaper(wMm, hMm) {
+  if (wMm <= 185 && hMm <= 260) {
+    // Ukuran B5 (176 x 250 mm): margin standar 2.5 cm atas, 3.0 cm kiri, 2.5 cm bawah, 2.5 cm kanan
+    return { top: 2.5, bottom: 2.5, left: 3.0, right: 2.5, fontPt: 11.0, lineHeight: 1.45 };
+  }
+  if (hMm >= 320) {
+    // Ukuran F4 / Folio (215 x 330 mm): margin 3.0 cm atas, 4.0 cm kiri, 3.0 cm bawah, 3.0 cm kanan
+    return { top: 3.0, bottom: 3.0, left: 4.0, right: 3.0, fontPt: 12.0, lineHeight: 1.5 };
+  }
+  // Ukuran A4 (210 x 297 mm): margin standar skripsi/makalah 3-4-3-3 cm, 12pt
+  return { top: 3.0, bottom: 3.0, left: 4.0, right: 3.0, fontPt: 12.0, lineHeight: 1.5 };
+}
+
 function getPaperGeometry() {
   const wMm = Number(document.getElementById('st-width-mm')?.value) || 210;
   const hMm = Number(document.getElementById('st-height-mm')?.value) || 297;
   const font = document.getElementById('st-font-family')?.value || "'Times New Roman', Newsreader, serif";
-  const mTop = Number(document.getElementById('st-m-top')?.value) || 3;
-  const mBottom = Number(document.getElementById('st-m-bottom')?.value) || 3;
-  const mLeft = Number(document.getElementById('st-m-left')?.value) || 4;
-  const mRight = Number(document.getElementById('st-m-right')?.value) || 3;
+  const std = getStandardMarginsForPaper(wMm, hMm);
+
+  const mTop = Number(document.getElementById('st-m-top')?.value) || std.top;
+  const mBottom = Number(document.getElementById('st-m-bottom')?.value) || std.bottom;
+  const mLeft = Number(document.getElementById('st-m-left')?.value) || std.left;
+  const mRight = Number(document.getElementById('st-m-right')?.value) || std.right;
   const isAr = (document.getElementById('st-doc-lang')?.value || 'auto') === 'ar';
   const colMode = document.getElementById('st-layout-col')?.value || '1col';
 
-  const scaleRatio = Math.min(Math.max(wMm / 210, 0.74), 1.25);
-  const autoFontPt = +(11.5 * scaleRatio).toFixed(1);
-  const effTop = +(mTop * scaleRatio).toFixed(2);
-  const effBottom = +(mBottom * scaleRatio).toFixed(2);
-  const effLeft = +(mLeft * scaleRatio).toFixed(2);
-  const effRight = +(mRight * scaleRatio).toFixed(2);
+  const scaleRatio = Math.min(Math.max(wMm / 210, 0.78), 1.15);
+  const autoFontPt = std.fontPt;
+  const lineHeight = std.lineHeight;
 
-  // Buffer 24mm memastikan footer & catatan kaki tidak pernah bertabrakan dengan baris terakhir paragraf
-  const usableHeightMm = Math.max(106, hMm - ((effTop + effBottom) * 10) - 24);
-  const usableWidthMm = Math.max(92, wMm - ((effLeft + effRight) * 10));
+  const usableHeightMm = Math.max(115, hMm - ((mTop + mBottom) * 10) - 26);
+  const usableWidthMm = Math.max(100, wMm - ((mLeft + mRight) * 10));
 
   return {
     wMm, hMm, font,
-    mTop: effTop, mBottom: effBottom, mLeft: effLeft, mRight: effRight,
-    isAr, colMode, scaleRatio, autoFontPt, usableHeightMm, usableWidthMm
+    mTop, mBottom, mLeft, mRight,
+    isAr, colMode, scaleRatio, autoFontPt, lineHeight,
+    usableHeightMm, usableWidthMm
   };
 }
 
 function estimateBlockHeightMm(htmlSnippet, g, hasFootnotes = false) {
   const textOnly = htmlSnippet.replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim();
-  const charsPerLine = Math.max(36, Math.floor((g.usableWidthMm / 2.2) * (g.colMode === '2col' ? 0.48 : 1)));
+  const avgCharWidthMm = (g.autoFontPt * 0.3527) * 0.48;
+  const charsPerLine = Math.max(38, Math.floor((g.usableWidthMm / avgCharWidthMm) * (g.colMode === '2col' ? 0.47 : 1)));
   const lines = Math.max(1, Math.ceil(textOnly.length / charsPerLine));
-  const lineHeightMm = (g.autoFontPt * 0.3527) * 1.56;
-  const headingExtra = /<h[1-3]/i.test(htmlSnippet) ? 10 : 0;
-  const tableExtra = /<table/i.test(htmlSnippet) ? 52 : 0;
-  const fnExtra = hasFootnotes ? 9.5 : 0;
-  return (lines * lineHeightMm) + headingExtra + tableExtra + fnExtra + 5;
+  const lineHeightMm = (g.autoFontPt * 0.3527) * g.lineHeight;
+  const headingExtra = /<h[1-3]/i.test(htmlSnippet) ? 11 : 0;
+  const tableExtra = /<table/i.test(htmlSnippet) ? 62 : 0;
+  const cardExtra = /pk-callout-box/i.test(htmlSnippet) ? 14 : 0;
+  const fnExtra = hasFootnotes ? 10.5 : 0;
+  return (lines * lineHeightMm) + headingExtra + tableExtra + cardExtra + fnExtra + 4.5;
 }
 
 function createPhysicalPageHtml(innerContentHtml, pageNumberLabel, isCover = false, footnotesHtml = '') {
@@ -252,17 +365,17 @@ function createPhysicalPageHtml(innerContentHtml, pageNumberLabel, isCover = fal
   const padCss = isCover && isVisualDeck ? '0' : `${g.mTop}cm ${g.mRight}cm ${g.mBottom}cm ${g.mLeft}cm`;
 
   const footnoteBlock = (!isCover && footnotesHtml)
-    ? `<div class="pk-page-footnotes" style="border-top: 0.75pt solid #1e293b; margin-top: 5pt; padding-top: 3.5pt; font-size: ${(8.0 * g.scaleRatio).toFixed(1)}pt; line-height: 1.28; font-weight: normal; color: #1e293b; text-align: left;">${footnotesHtml}</div>`
+    ? `<div class="pk-page-footnotes" style="border-top: 0.75pt solid #1e293b; margin-top: 5pt; padding-top: 3.5pt; font-size: ${(g.autoFontPt - 3.0).toFixed(1)}pt; line-height: 1.3; font-weight: normal; color: #1e293b; text-align: left;">${footnotesHtml}</div>`
     : '';
 
   return `
     <div class="pk-page-card" style="
       width: ${g.wMm}mm; min-height: ${g.hMm}mm; height: ${g.hMm}mm;
       padding: ${padCss};
-      font-family: ${fontFam}; font-size: ${g.autoFontPt}pt; line-height: 1.5; font-weight: normal;
+      font-family: ${fontFam}; font-size: ${g.autoFontPt}pt; line-height: ${g.lineHeight}; font-weight: normal;
       background: #ffffff; color: #090d16; box-sizing: border-box;
       display: flex; flex-direction: column; justify-content: space-between;
-      margin: 0 auto 14px auto; box-shadow: 0 2px 10px rgba(0,0,0,0.08);
+      margin: 0 auto 14px auto; box-shadow: 0 2px 12px rgba(0,0,0,0.09);
       overflow: hidden; page-break-after: always; break-after: page; position: relative;
     " dir="${g.isAr ? 'rtl' : 'ltr'}">
       <div class="pk-page-inner" style="flex: 1; overflow: hidden; font-weight: normal; ${g.colMode === '2col' && !isCover && !isVisualDeck ? 'column-count: 2; column-gap: 0.7cm;' : ''}">
@@ -271,13 +384,49 @@ function createPhysicalPageHtml(innerContentHtml, pageNumberLabel, isCover = fal
       ${isCover && isVisualDeck ? '' : `
         <div style="flex-shrink: 0; padding: ${isVisualDeck ? '0 1.2cm 0.5cm 1.2cm' : '0'};">
           ${footnoteBlock}
-          <div class="pk-page-footer" style="text-align: ${isVisualDeck ? 'right' : 'center'}; font-size: ${(9.5 * g.scaleRatio).toFixed(1)}pt; font-weight: normal; color: #475569; padding-top: 3pt;">
+          <div class="pk-page-footer" style="text-align: ${isVisualDeck ? 'right' : 'center'}; font-size: ${(g.autoFontPt - 1.5).toFixed(1)}pt; font-weight: normal; color: #475569; padding-top: 3pt;">
             ${isCover ? '' : escapeHtml(pageNumberLabel)}
           </div>
         </div>
       `}
     </div>
   `;
+}
+
+function applyResponsiveViewportScale() {
+  const body = document.getElementById('doc-editable-body');
+  if (!body) return;
+  const g = getPaperGeometry();
+  const containerW = body.parentElement ? body.parentElement.clientWidth - 16 : window.innerWidth - 24;
+  const pagePxW = g.wMm * 3.7795;
+
+  if (activePaperZoomMode === 'fit' && containerW > 120 && pagePxW > containerW) {
+    const ratio = +(containerW / pagePxW).toFixed(3);
+    body.style.transform = `scale(${ratio})`;
+    body.style.transformOrigin = 'top left';
+    body.style.width = `${pagePxW}px`;
+  } else {
+    body.style.transform = 'none';
+    body.style.width = '100%';
+  }
+}
+
+function toggleResponsivePaperZoom() {
+  activePaperZoomMode = activePaperZoomMode === 'fit' ? '100%' : 'fit';
+  const btn = document.getElementById('btn-paper-zoom');
+  if (btn) btn.textContent = activePaperZoomMode === 'fit' ? '🔍 Fit Layar' : '🔍 100% Asli';
+  applyResponsiveViewportScale();
+}
+
+function autoCleanAndReassembleLayout() {
+  if (lastGeneratedConfig) {
+    renderDocumentFromConfig(lastGeneratedConfig);
+    applyResponsiveViewportScale();
+    showToast('Seluruh baris, margin & ukuran kertas dirakit ulang presisi');
+    return;
+  }
+  syncSheetTypography(true);
+  applyResponsiveViewportScale();
 }
 
 function ensureVisualLayoutOptionExists() {
@@ -296,11 +445,12 @@ function resetWorkspaceClean(isBoot = false) {
   const body = document.getElementById('doc-editable-body');
   if (body) {
     body.innerHTML = createPhysicalPageHtml(`
-      <div style="text-align:center; padding-top: 62mm; color: #64748b; font-size: 11pt;">
-        <p style="font-weight:bold; color:#0f172a; margin-bottom:6pt;">RUANG PENYUSUNAN KARYA ILMIAH STANDAR (TANPA TEMPLATE)</p>
-        <p>Langsung ketik keinginan Anda di kotak AI: jenis karya (<strong>Makalah, Skripsi, Tesis, Proposal, Jurnal, atau Kartu Visual</strong>), topik pembahasan, serta nama kampus/logo yang diinginkan.</p>
+      <div style="text-align:center; padding-top: 58mm; color: #64748b; font-size: 11pt;">
+        <p style="font-weight:bold; color:#0f172a; margin-bottom:6pt;">RUANG ILMU PENGETAHUAN GLOBAL &amp; STUDIO KARYA ILMIAH</p>
+        <p>Ketik judul, nama negara untuk menarik data resmi dunia, ukuran kertas (<strong>A4 / B5 / F4</strong>), serta nama kampus/logo yang diinginkan.</p>
       </div>
     `, '', true, '');
+    applyResponsiveViewportScale();
   }
   pptSlidesData = [];
   const pptList = document.getElementById('ppt-slides-list');
@@ -312,6 +462,7 @@ function resetWorkspaceClean(isBoot = false) {
     activeAiTopicContext = '';
     manualLogoLocked = false;
     studioLogoDataUrl = '';
+    studioCountryDataCache = null;
     if (document.getElementById('lbl-logo-status')) document.getElementById('lbl-logo-status').textContent = 'Logo Kampus';
     if (document.getElementById('lbl-tpl-status')) document.getElementById('lbl-tpl-status').textContent = '.DOCX / .PDF';
     uploadedTemplateProfile = { fileName: '', docType: 'makalah', layoutStyle: 'cover-center', isVisualCardTemplate: false, detectedCourse: '', detectedLecturer: '', detectedInstitution: '' };
@@ -321,7 +472,50 @@ function resetWorkspaceClean(isBoot = false) {
 }
 
 // =========================================================================
-// 4. OPTIONAL CONTEXT FILES, OPTIONAL TEMPLATE & MANUAL LOGO OVERRIDE
+// 4. CANVA-STYLE VISUAL INSERTION & DIRECT USER DATA INPUT
+// =========================================================================
+function insertCanvaCalloutCard() {
+  const inners = document.querySelectorAll('.pk-page-inner');
+  const target = inners[Math.min(2, inners.length - 1)];
+  if (!target) return;
+  target.insertAdjacentHTML('beforeend', `
+    <div class="pk-callout-box" style="margin: 8pt 0; padding: 9pt 11pt; background: #f8fafc; border: 1px solid #cbd5e1; border-left: 4pt solid #0d9488; border-radius: 6pt; break-inside: avoid;">
+      <p style="font-weight: bold; color: #0f172a; margin: 0 0 3pt 0;">Sorotan Analisis &amp; Temuan Utama</p>
+      <p style="margin: 0; text-align: justify;">Ketik atau tempel ringkasan temuan penting, kutipan pakar, maupun data lapangan Anda di dalam kotak sorotan ini.</p>
+    </div>
+  `);
+  showToast('Kartu sorotan ditambahkan');
+}
+
+function insertCanvaTwoColGrid() {
+  const inners = document.querySelectorAll('.pk-page-inner');
+  const target = inners[Math.min(2, inners.length - 1)];
+  if (!target) return;
+  target.insertAdjacentHTML('beforeend', `
+    <div class="pk-callout-box" style="display: grid; grid-template-columns: 1fr 1fr; gap: 8pt; margin: 8pt 0; break-inside: avoid;">
+      <div style="background: #f8fafc; border: 1px solid #cbd5e1; border-top: 3pt solid #0d9488; border-radius: 6pt; padding: 8pt;">
+        <p style="font-weight: bold; margin: 0 0 3pt 0;">Aspek Pertama</p>
+        <p style="margin: 0;">Uraian perbandingan atau indikator pertama.</p>
+      </div>
+      <div style="background: #f8fafc; border: 1px solid #cbd5e1; border-top: 3pt solid #eab308; border-radius: 6pt; padding: 8pt;">
+        <p style="font-weight: bold; margin: 0 0 3pt 0;">Aspek Kedua</p>
+        <p style="margin: 0;">Uraian perbandingan atau indikator kedua.</p>
+      </div>
+    </div>
+  `);
+  showToast('Blok 2 kolom ditambahkan');
+}
+
+function insertUserDataBlockPrompt() {
+  const input = document.getElementById('universal-input');
+  if (!input) return;
+  input.value = 'Masukkan data berikut ke dalam naskah: ';
+  input.focus();
+  showToast('Ketik atau tempel data Anda lalu tekan Kirim AI');
+}
+
+// =========================================================================
+// 5. CONTEXT FILES, OPTIONAL TEMPLATE & MANUAL LOGO OVERRIDE
 // =========================================================================
 async function handleContextFilesUpload(e) {
   const files = Array.from(e.target.files || []);
@@ -376,7 +570,7 @@ async function handleContextFilesUpload(e) {
     const latest = uploadedContextFiles[uploadedContextFiles.length - 1];
     addConversationBubble(
       'Asisten AI PustakaKita',
-      `<p>Dokumen pendukung <strong>"${escapeHtml(latest.name)}" (${latest.sentences.length} poin data)</strong> siap dijadikan rujukan faktual.</p>`,
+      `<p>Data dari file <strong>"${escapeHtml(latest.name)}" (${latest.sentences.length} poin data)</strong> siap diolah ke dalam naskah atau slide Anda.</p>`,
       true,
       [
         `Buatkan makalah lengkap berdasarkan data file ${latest.name}`,
@@ -398,7 +592,7 @@ function renderContextFilesBar() {
 function clearContextFiles() { uploadedContextFiles = []; renderContextFilesBar(); }
 
 function extractTopKeywords(text, limit = 10) {
-  const stopWords = new Set(['yang', 'dan', 'di', 'ke', 'dari', 'untuk', 'pada', 'dengan', 'adalah', 'ini', 'itu', 'atau', 'dalam', 'sebagai', 'oleh', 'tidak', 'akan', 'juga', 'dapat', 'karena', 'bahwa', 'tentang', 'mengenai', 'makalah', 'jurnal', 'skripsi', 'tesis', 'proposal', 'halaman', 'buatkan', 'buat', 'susunkan', 'berjudul', 'judul', 'tambahkan', 'kurangi', 'revisi', 'ubah', 'ganti', 'jelaskan', 'apa', 'bagaimana', 'logo', 'lambang', 'kampus', 'the', 'and', 'of', 'to', 'in', 'is', 'for', 'that', 'with', 'on', 'as', 'are']);
+  const stopWords = new Set(['yang', 'dan', 'di', 'ke', 'dari', 'untuk', 'pada', 'dengan', 'adalah', 'ini', 'itu', 'atau', 'dalam', 'sebagai', 'oleh', 'tidak', 'akan', 'juga', 'dapat', 'karena', 'bahwa', 'tentang', 'mengenai', 'makalah', 'jurnal', 'skripsi', 'tesis', 'proposal', 'halaman', 'buatkan', 'buat', 'susunkan', 'berjudul', 'judul', 'tambahkan', 'kurangi', 'revisi', 'ubah', 'ganti', 'jelaskan', 'apa', 'bagaimana', 'logo', 'lambang', 'kampus', 'masukkan', 'data', 'negara', 'the', 'and', 'of', 'to', 'in', 'is', 'for', 'that', 'with', 'on', 'as', 'are']);
   const freq = {};
   (text.toLowerCase().match(/[a-zA-Z\u0600-\u06FF]{3,}/g) || []).forEach(w => { if (!stopWords.has(w)) freq[w] = (freq[w] || 0) + 1; });
   return Object.entries(freq).sort((a, b) => b[1] - a[1]).slice(0, limit).map(e => e[0]);
@@ -526,7 +720,7 @@ function handleStudioLogoUpload(e) {
 }
 
 // =========================================================================
-// 5. INTELLIGENT INTENT ROUTER & GROUNDED ACADEMIC QA
+// 6. GLOBAL KNOWLEDGE, COUNTRY DATA & GROUNDED ACADEMIC QA
 // =========================================================================
 function handleSmartSubmit(e) {
   e.preventDefault();
@@ -534,8 +728,8 @@ function handleSmartSubmit(e) {
   if (!val) return;
   if (/^(cari buku|cari novel|cari jurnal|katalog)\b/i.test(val)) return runAsCatalogSearch();
 
-  const isDocVerb = /\b(buatkan|buat|susunkan|susun|tuliskan|tulis|revisi|perbaiki|ubah|ganti|tambahkan|tambah|masukkan|sisipkan|perluas|perpanjang|kurangi|hapus|hilangkan|potong|ringkas|persingkat|padatkan|jadikan|jadi\s+\d+|kertas\s+(a4|b5|f4)|model\s+(kartu|visual|makalah|jurnal|skripsi|proposal)|logo|lambang|slide|ppt|presentasi)\b/i.test(val);
-  const isPureQuestion = /^(apa|siapa|kapan|dimana|di mana|mengapa|kenapa|bagaimana|jelaskan|bedah|bandingkan|analisis|perkembangan|sejarah|teori|what|how|why|explain|compare)\b/i.test(val) || val.endsWith('?');
+  const isDocVerb = /\b(buatkan|buat|susunkan|susun|tuliskan|tulis|revisi|perbaiki|ubah|ganti|tambahkan|tambah|masukkan|sisipkan|perluas|perpanjang|kurangi|hapus|hilangkan|potong|ringkas|persingkat|padatkan|jadikan|jadi\s+\d+|rapikan|rakit|kertas\s+(a4|b5|f4)|margin|model\s+(kartu|visual|makalah|jurnal|skripsi|proposal)|logo|lambang|slide|ppt|presentasi|hubungkan pembahasan)\b/i.test(val);
+  const isPureQuestion = /^(apa|siapa|kapan|dimana|di mana|mengapa|kenapa|bagaimana|jelaskan|bedah|bandingkan|analisis|tampilkan data|cek data|data negara|perkembangan|sejarah|teori|what|how|why|explain|compare)\b/i.test(val) || val.endsWith('?');
 
   if (isPureQuestion && !isDocVerb) {
     runUnifiedAiQuestionAnswer(val);
@@ -554,7 +748,11 @@ async function runUnifiedAiQuestionAnswer(question) {
     : question;
   activeAiTopicContext = topicQuery.slice(0, 90);
 
-  const { refs } = await fetchGroundedSourcesAndInstitution(topicQuery, lastParsedMeta.institution || '', 'both');
+  const [sourceRes, countryData] = await Promise.all([
+    fetchGroundedSourcesAndInstitution(topicQuery, lastParsedMeta.institution || '', 'both'),
+    fetchGlobalCountryRealData(topicQuery)
+  ]);
+  const refs = sourceRes?.refs || [];
   if (refs.length) studioVerifiedRefs = refs;
   const fileFacts = findRelevantFactsFromFiles(topicQuery, 4);
 
@@ -564,38 +762,39 @@ async function runUnifiedAiQuestionAnswer(question) {
   const kws = extractTopKeywords(topicQuery, 5);
   const kwMain = escapeHtml(kws.slice(0, 3).join(', ') || topicQuery);
 
-  let answerHtml = `<p>Berdasarkan sumber literatur akademik terindeks mengenai <strong>${escapeHtml(topicQuery)}</strong>:</p><ul class="list-disc pl-4 space-y-1 text-[11.5px] mt-1">`;
+  let answerHtml = `<p>Hasil penelusuran <strong>Pangkalan Data Global &amp; Literatur Terindeks</strong> untuk <strong>${escapeHtml(topicQuery)}</strong>:</p><ul class="list-disc pl-4 space-y-1 text-[11.5px] mt-1">`;
 
+  if (countryData && countryData.metrics.length) {
+    const metricLines = countryData.metrics.map(m => `${escapeHtml(m.indicator)}: <strong>${escapeHtml(m.value)}</strong> (${escapeHtml(m.year)})`).join(' · ');
+    answerHtml += `<li><strong>Data Resmi Negara ${escapeHtml(countryData.countryName)} (World Bank Open Data):</strong> ${metricLines}.</li>`;
+  }
   if (fileFacts.length) {
     answerHtml += `<li><strong>Data Dokumen (${escapeHtml(fileFacts[0].fileName)}):</strong> ${escapeHtml(fileFacts[0].sentence)}</li>`;
   }
   if (newestRef) {
-    answerHtml += `<li><strong>Riset Terkini (${newestRef.year || new Date().getFullYear()}):</strong> Publikasi <em>"${escapeHtml(newestRef.title)}"</em> (${escapeHtml((newestRef.authors && newestRef.authors[0]) || 'Peneliti')}) membahas penguatan kerangka empiris dan implementasi modern terkait <em>${kwMain}</em>.</li>`;
+    answerHtml += `<li><strong>Riset Terkini (${newestRef.year || new Date().getFullYear()}):</strong> Studi <em>"${escapeHtml(newestRef.title)}"</em> (${escapeHtml((newestRef.authors && newestRef.authors[0]) || 'Peneliti')}) membahas penguatan tata kelola dan inovasi digital pada <em>${kwMain}</em>.</li>`;
   }
   if (classicRef && classicRef !== newestRef) {
-    answerHtml += `<li><strong>Landasan Teori Terdahulu (${classicRef.year || 'Dasar'}):</strong> Kajian <em>"${escapeHtml(classicRef.title)}"</em> menjadi rujukan konseptual dasar pada bidang ini.</li>`;
-  }
-  if (!newestRef && !fileFacts.length) {
-    answerHtml += `<li><strong>Kerangka Konseptual Standar:</strong> Pembahasan mengenai <em>${kwMain}</em> bertumpu pada kejelasan definisi normatif, validitas metodologi, serta evaluasi kinerja yang terukur.</li>`;
+    answerHtml += `<li><strong>Landasan Teori Terdahulu (${classicRef.year || 'Dasar'}):</strong> Publikasi <em>"${escapeHtml(classicRef.title)}"</em> menjadi pijakan konseptual di tingkat internasional.</li>`;
   }
   answerHtml += `</ul>`;
 
-  const cleanTopic = topicQuery.replace(/^(apa itu|jelaskan|bedah|bagaimana|perkembangan)\s+/i, '').slice(0, 55);
+  const cleanTopic = topicQuery.replace(/^(apa itu|jelaskan|bedah|bagaimana|tampilkan data|cek data|perkembangan)\s+/i, '').slice(0, 55);
   const suggestions = lastGeneratedConfig
     ? [
-        `Tambahkan hasil analisis ${cleanTopic} ke dalam naskah aktif`,
+        countryData ? `Masukkan data resmi negara ${countryData.countryName} ke dalam naskah aktif` : `Hubungkan pembahasan dengan tren digitalisasi global dan standar internasional terbaru`,
         `Buatkan slide presentasi khusus membahas ${cleanTopic}`
       ]
     : [
-        `Buatkan makalah 12 halaman lengkap tentang ${cleanTopic}`,
+        `Buatkan makalah 13 halaman lengkap tentang ${cleanTopic}`,
         `Buatkan skripsi BAB I-V tentang ${cleanTopic}`
       ];
 
-  addConversationBubble('Asisten AI PustakaKita', answerHtml, true, suggestions);
+  addConversationBubble('Asisten AI Global PustakaKita', answerHtml, true, suggestions);
 }
 
 // =========================================================================
-// 6. CONVERSATIONAL REVISION DETECTOR & MULTI-TURN EDITOR
+// 7. CONVERSATIONAL REVISION & USER DATA INJECTION ENGINE
 // =========================================================================
 function isExplicitNewDocumentRequest(prompt) {
   return /^(tolong\s+)?(buatkan|buat|susunkan|susun|tuliskan|tulis)\s+(makalah|jurnal|skripsi|tesis|proposal|laporan|esai|tugas|kartu|handout)(\s+baru)?\s+(berjudul|judul|tentang|mengenai)/i.test(prompt.trim());
@@ -604,7 +803,7 @@ function isExplicitNewDocumentRequest(prompt) {
 function isConversationalRevision(prompt) {
   if (!lastGeneratedConfig) return false;
   if (isExplicitNewDocumentRequest(prompt)) return false;
-  return /\b(revisi|perbaiki|ubah|ganti|tambahkan|tambah|masukkan|sisipkan|perluas|perpanjang|kurangi|hapus|hilangkan|potong|ringkas|persingkat|padatkan|jadikan|jadi\s+\d+|kertas\s+(a4|b5|f4)|model\s+(kartu|visual|makalah|jurnal|skripsi|proposal)|logo|lambang|dosen|pembimbing|mata kuliah|matkul|nama|nim|kampus|institut|universitas|judulnya|judul|pembahasan|bab|metodologi|tabel|footnote|bodynote|slide|ppt|presentasi)\b/i.test(prompt);
+  return /\b(revisi|perbaiki|ubah|ganti|tambahkan|tambah|masukkan|sisipkan|perluas|perpanjang|kurangi|hapus|hilangkan|potong|ringkas|persingkat|padatkan|jadikan|jadi\s+\d+|rapikan|rakit|kertas\s+(a4|b5|f4)|margin|model\s+(kartu|visual|makalah|jurnal|skripsi|proposal)|logo|lambang|dosen|pembimbing|mata kuliah|matkul|nama|nim|kampus|institut|universitas|judulnya|judul|pembahasan|bab|metodologi|tabel|footnote|bodynote|slide|ppt|presentasi|data\s+berikut|data\s+resmi|hubungkan pembahasan)\b/i.test(prompt);
 }
 
 async function applyConversationalRevision(prompt) {
@@ -612,92 +811,98 @@ async function applyConversationalRevision(prompt) {
   const cfg = { ...lastGeneratedConfig };
   const changesApplied = [];
 
+  // 1. Cek jika pengguna meminta penyisipan data negara dunia
+  const cData = await fetchGlobalCountryRealData(prompt);
+  if (cData) {
+    cfg.countryData = cData;
+    changesApplied.push(`Menyisipkan data makroekonomi & digitalisasi resmi negara ${cData.countryName} (World Bank Open Data)`);
+  }
+
+  // 2. Input Data Pengguna Langsung ke Naskah
+  const userDataMatch = prompt.match(/(?:masukkan|tambahkan|sisipkan)\s+data(?:\s+berikut|\s+saya|\s+ini)?\s*[:\-]\s*(.+)/is);
+  if (userDataMatch && userDataMatch[1] && userDataMatch[1].trim().length > 4) {
+    const rawUserData = userDataMatch[1].trim();
+    cfg.customDataNotes = [...(cfg.customDataNotes || []), rawUserData];
+    changesApplied.push('Memasukkan data pengguna langsung ke dalam pembahasan & analisis');
+  }
+
+  // 3. Pengaturan Halaman
   const exactPage = lower.match(/(?:jadi|menjadi|ubah ke|set ke|kurangi jadi|tambah jadi|perpanjang jadi)?\s*(\d+)\s*(halaman|lembar|hal)/i);
   const deltaPlus = lower.match(/(?:tambah|tambahkan|perpanjang)\s+(\d+)\s*(halaman|lembar|hal)/i);
   const deltaMinus = lower.match(/(?:kurangi|potong|hapus)\s+(\d+)\s*(halaman|lembar|hal)/i);
 
   if (deltaPlus) {
-    cfg.targetPages = Math.min(60, (cfg.targetPages || 12) + parseInt(deltaPlus[1], 10));
+    cfg.targetPages = Math.min(60, (cfg.targetPages || 13) + parseInt(deltaPlus[1], 10));
     changesApplied.push(`Menambah +${deltaPlus[1]} halaman (target ${cfg.targetPages} halaman)`);
   } else if (deltaMinus) {
-    cfg.targetPages = Math.max(4, (cfg.targetPages || 12) - parseInt(deltaMinus[1], 10));
+    cfg.targetPages = Math.max(4, (cfg.targetPages || 13) - parseInt(deltaMinus[1], 10));
     changesApplied.push(`Mengurangi -${deltaMinus[1]} halaman (target ${cfg.targetPages} halaman)`);
   } else if (exactPage) {
     cfg.targetPages = Math.min(60, Math.max(4, parseInt(exactPage[1], 10)));
     changesApplied.push(`Mengatur panjang naskah menjadi ${cfg.targetPages} halaman`);
   } else if (/\b(perpanjang|perluas|lebih panjang|lebih mendalam)\b/.test(lower)) {
-    cfg.targetPages = Math.min(60, (cfg.targetPages || 12) + 4);
+    cfg.targetPages = Math.min(60, (cfg.targetPages || 13) + 4);
     cfg.compactMode = false;
     changesApplied.push(`Memperluas pembahasan menjadi ${cfg.targetPages} halaman`);
   } else if (/\b(kurangi|persingkat|ringkas|padatkan|lebih singkat|lebih pendek)\b/.test(lower)) {
-    cfg.targetPages = Math.max(4, (cfg.targetPages || 12) - 3);
+    cfg.targetPages = Math.max(4, (cfg.targetPages || 13) - 3);
     cfg.compactMode = true;
     changesApplied.push(`Meringkas naskah menjadi ${cfg.targetPages} halaman padat`);
   }
 
-  const addTopicMatch = prompt.match(/(?:tambahkan|tambah|masukkan|sisipkan|perluas)\s+(?:hasil\s+analisis\s+|pembahasan\s+(?:tentang|mengenai)?|materi\s+(?:tentang|mengenai)?|subbab\s+|bab\s+)?["“]?([^"”\n.;]+)["”]?/i);
-  if (addTopicMatch && addTopicMatch[1] && !/^\d+\s*(halaman|hal|lembar)|tabel|footnote|bodynote|slide|logo|lambang/i.test(addTopicMatch[1].trim())) {
-    const newTopic = addTopicMatch[1].replace(/\s+(ke dalam|pada|di)\s+(makalah|jurnal|skripsi|proposal|naskah|bab).*$/i, '').trim();
-    if (newTopic.length > 2) {
-      cfg.extraTopics = [...(cfg.extraTopics || []), newTopic];
-      cfg.topicCore = `${cfg.topicCore} serta ${newTopic}`;
-      cfg.topicKeywords = Array.from(new Set([...cfg.topicKeywords, ...extractTopKeywords(newTopic, 4)]));
-      const { refs } = await fetchGroundedSourcesAndInstitution(`${cfg.title} ${newTopic}`, cfg.institution, 'both');
-      if (refs.length) cfg.refs = [...refs.slice(0, 4), ...(cfg.refs || [])];
-      changesApplied.push(`Menambahkan subbab pembahasan: "${newTopic}"`);
+  // 4. Penambahan Topik / Tren Digital Global
+  if (!userDataMatch && !cData) {
+    const addTopicMatch = prompt.match(/(?:tambahkan|tambah|masukkan|sisipkan|perluas|hubungkan)\s+(?:pembahasan\s+(?:dengan|tentang|mengenai)?|hasil\s+analisis\s+|materi\s+(?:tentang|mengenai)?|subbab\s+|bab\s+)?["“]?([^"”\n.;]+)["”]?/i);
+    if (addTopicMatch && addTopicMatch[1] && !/^\d+\s*(halaman|hal|lembar)|tabel|footnote|bodynote|slide|logo|lambang/i.test(addTopicMatch[1].trim())) {
+      const newTopic = addTopicMatch[1].replace(/\s+(ke dalam|pada|di)\s+(makalah|jurnal|skripsi|proposal|naskah|bab).*$/i, '').trim();
+      if (newTopic.length > 2) {
+        cfg.extraTopics = [...(cfg.extraTopics || []), newTopic];
+        cfg.topicCore = `${cfg.topicCore} serta ${newTopic}`;
+        cfg.topicKeywords = Array.from(new Set([...cfg.topicKeywords, ...extractTopKeywords(newTopic, 4)]));
+        const { refs } = await fetchGroundedSourcesAndInstitution(`${cfg.title} ${newTopic}`, cfg.institution, 'both');
+        if (refs.length) cfg.refs = [...refs.slice(0, 4), ...(cfg.refs || [])];
+        changesApplied.push(`Menambahkan subbab analisis: "${newTopic}"`);
+      }
     }
   }
 
-  if (/\b(hapus|hilangkan|tanpa)\s+(tabel|matriks)\b/i.test(lower)) {
-    cfg.wantsTable = false;
-    cfg.hideTable = true;
-    changesApplied.push('Menghapus tabel dari naskah');
-  } else if (/\b(tambahkan|tambah|sisipkan|buatkan|pakai)\s+(tabel|matriks)\b/i.test(lower)) {
-    cfg.wantsTable = true;
-    cfg.hideTable = false;
-    changesApplied.push('Menambahkan tabel analisis terstruktur');
+  // 5. Perubahan Ukuran Kertas & Kalibrasi Margin Standar
+  if (/\bb5\b/i.test(lower)) {
+    document.getElementById('st-paper-preset').value = 'b5';
+    applyPaperPreset(true);
+    changesApplied.push('Ukuran kertas diubah ke B5 (176×250mm) dengan margin & font terkalibrasi otomatis');
+  } else if (/\ba4\b/i.test(lower)) {
+    document.getElementById('st-paper-preset').value = 'a4';
+    applyPaperPreset(true);
+    changesApplied.push('Ukuran kertas diubah ke A4 (210×297mm) dengan margin standar 3-4-3-3 cm');
+  } else if (/\bf4\b/i.test(lower)) {
+    document.getElementById('st-paper-preset').value = 'f4';
+    applyPaperPreset(true);
+    changesApplied.push('Ukuran kertas diubah ke F4 (215×330mm) dengan margin terkalibrasi otomatis');
   }
 
-  if (/\b(hapus|hilangkan|tanpa)\s+(footnote|catatan kaki)\b/i.test(lower)) {
-    cfg.citationMode = 'bodynote';
-    changesApplied.push('Menggunakan bodynote saja');
-  } else if (/\b(hapus|hilangkan|tanpa)\s+(bodynote)\b/i.test(lower)) {
-    cfg.citationMode = 'footnote';
-    changesApplied.push('Menggunakan footnote saja');
-  } else if (/\b(tambahkan|pakai|dengan)\s+(footnote|catatan kaki)\b/i.test(lower)) {
-    cfg.citationMode = 'both';
-    changesApplied.push('Mengaktifkan footnote & bodynote');
-  }
+  // 6. Tabel, Sitasi, Identitas & Logo Kampus Global
+  if (/\b(hapus|hilangkan|tanpa)\s+(tabel|matriks)\b/i.test(lower)) { cfg.wantsTable = false; cfg.hideTable = true; changesApplied.push('Menghapus tabel'); }
+  else if (/\b(tambahkan|tambah|sisipkan|buatkan|pakai)\s+(tabel|matriks)\b/i.test(lower)) { cfg.wantsTable = true; cfg.hideTable = false; changesApplied.push('Menambahkan tabel analisis'); }
+
+  if (/\b(hapus|hilangkan|tanpa)\s+(footnote|catatan kaki)\b/i.test(lower)) { cfg.citationMode = 'bodynote'; changesApplied.push('Menggunakan bodynote'); }
+  else if (/\b(hapus|hilangkan|tanpa)\s+(bodynote)\b/i.test(lower)) { cfg.citationMode = 'footnote'; changesApplied.push('Menggunakan footnote'); }
+  else if (/\b(tambahkan|pakai|dengan)\s+(footnote|catatan kaki)\b/i.test(lower)) { cfg.citationMode = 'both'; changesApplied.push('Mengaktifkan footnote & bodynote'); }
 
   const titleRev = prompt.match(/(?:ganti|ubah)\s+judul(?:nya)?\s+(?:jadi|menjadi|ke)?\s*["“]?([^"”\n.;]+)["”]?/i);
-  if (titleRev && titleRev[1]) {
-    cfg.title = titleRev[1].trim();
-    changesApplied.push(`Judul diperbarui menjadi "${cfg.title}"`);
-  }
+  if (titleRev && titleRev[1]) { cfg.title = titleRev[1].trim(); changesApplied.push(`Judul diperbarui menjadi "${cfg.title}"`); }
 
   const authorRev = prompt.match(/(?:ganti|ubah|nama(?:\s+penulis|\s+mahasiswa)?)\s*(?:jadi|menjadi|:)?\s*([A-Za-z\s.'-]+?)(?=\s*nim|\s*dosen|\s*pembimbing|\s*mata kuliah|\s*matkul|\s*kampus|\s*logo|,|$)/i);
-  if (authorRev && authorRev[1] && !/\b(judul|kertas|model|halaman|tabel|skripsi|jurnal|makalah|slide|tema|logo)\b/i.test(authorRev[1])) {
-    cfg.author = authorRev[1].trim();
-    changesApplied.push(`Nama penyusun: ${cfg.author}`);
-  }
+  if (authorRev && authorRev[1] && !/\b(judul|kertas|model|halaman|tabel|skripsi|jurnal|makalah|slide|tema|logo)\b/i.test(authorRev[1])) { cfg.author = authorRev[1].trim(); changesApplied.push(`Nama penyusun: ${cfg.author}`); }
 
   const nimRev = prompt.match(/nim\s*(?:jadi|menjadi|:)?\s*([0-9A-Za-z]+)/i);
-  if (nimRev && nimRev[1]) {
-    cfg.nim = nimRev[1].trim();
-    changesApplied.push(`NIM: ${cfg.nim}`);
-  }
+  if (nimRev && nimRev[1]) { cfg.nim = nimRev[1].trim(); changesApplied.push(`NIM: ${cfg.nim}`); }
 
   const lecturerRev = prompt.match(/(?:dosen(?:\s+pengampu)?|pembimbing)\s*(?:jadi|menjadi|:)?\s*([A-Za-z\s.,'-]+?)(?=,|\.|mata kuliah|matkul|kampus|institut|universitas|logo|$)/i);
-  if (lecturerRev && lecturerRev[1]) {
-    cfg.lecturer = lecturerRev[1].trim();
-    changesApplied.push(`Dosen / Pembimbing: ${cfg.lecturer}`);
-  }
+  if (lecturerRev && lecturerRev[1]) { cfg.lecturer = lecturerRev[1].trim(); changesApplied.push(`Dosen / Pembimbing: ${cfg.lecturer}`); }
 
   const courseRev = prompt.match(/(?:mata kuliah|matkul|prodi)\s*(?:jadi|menjadi|:)?\s*([A-Za-z0-9\s.,'-]+?)(?=,|\.|dosen|pembimbing|kampus|institut|universitas|logo|$)/i);
-  if (courseRev && courseRev[1]) {
-    cfg.course = courseRev[1].trim();
-    changesApplied.push(`Mata Kuliah / Prodi: ${cfg.course}`);
-  }
+  if (courseRev && courseRev[1]) { cfg.course = courseRev[1].trim(); changesApplied.push(`Mata Kuliah / Prodi: ${cfg.course}`); }
 
   const instRev = prompt.match(/((?:institut|universitas|sekolah tinggi|politeknik|university|institute|college)\s+[A-Za-z0-9\s.,'-]+)/i);
   if (instRev && instRev[1]) {
@@ -710,43 +915,14 @@ async function applyConversationalRevision(prompt) {
     changesApplied.push(`Institusi & Logo dipasang: ${cfg.institution}`);
   }
 
-  if (/\bb5\b/i.test(lower)) { document.getElementById('st-paper-preset').value = 'b5'; applyPaperPreset(true); changesApplied.push('Ukuran kertas diubah ke B5'); }
-  else if (/\ba4\b/i.test(lower)) { document.getElementById('st-paper-preset').value = 'a4'; applyPaperPreset(true); changesApplied.push('Ukuran kertas diubah ke A4'); }
-  else if (/\bf4\b/i.test(lower)) { document.getElementById('st-paper-preset').value = 'f4'; applyPaperPreset(true); changesApplied.push('Ukuran kertas diubah ke F4'); }
-
-  if (/\b(skripsi|tesis|bab v|5 bab)\b/i.test(lower)) {
-    document.getElementById('st-identity-layout').value = 'cover-center';
-    cfg.visualTemplate = false;
-    cfg.docType = 'skripsi';
-    if (cfg.targetPages < 15) cfg.targetPages = 18;
-    changesApplied.push('Format diubah ke Skripsi Lengkap (BAB I–V)');
-  } else if (/\b(proposal)\b/i.test(lower)) {
-    document.getElementById('st-identity-layout').value = 'cover-center';
-    cfg.visualTemplate = false;
-    cfg.docType = 'proposal';
-    changesApplied.push('Format diubah ke Proposal Penelitian (BAB I–III)');
-  } else if (/\b(jurnal|imrad)\b/i.test(lower)) {
-    document.getElementById('st-identity-layout').value = 'journal-header';
-    cfg.visualTemplate = false;
-    cfg.docType = 'jurnal';
-    changesApplied.push('Format diubah ke Artikel Jurnal Ilmiah (IMRAD)');
-  } else if (/\b(model kartu|kartu visual|visual|handout)\b/i.test(lower)) {
-    ensureVisualLayoutOptionExists();
-    document.getElementById('st-identity-layout').value = 'visual-modern-deck';
-    cfg.visualTemplate = true;
-    cfg.docType = 'visual';
-    changesApplied.push('Format diubah ke Desain Kartu Visual Modern');
-  } else if (/\b(model makalah|makalah formal)\b/i.test(lower)) {
-    document.getElementById('st-identity-layout').value = 'cover-center';
-    cfg.visualTemplate = false;
-    cfg.docType = 'makalah';
-    changesApplied.push('Format diubah ke Makalah Akademik Formal');
-  }
+  if (/\b(skripsi|tesis|bab v|5 bab)\b/i.test(lower)) { document.getElementById('st-identity-layout').value = 'cover-center'; cfg.visualTemplate = false; cfg.docType = 'skripsi'; if (cfg.targetPages < 15) cfg.targetPages = 18; changesApplied.push('Format diubah ke Skripsi (BAB I–V)'); }
+  else if (/\b(proposal)\b/i.test(lower)) { document.getElementById('st-identity-layout').value = 'cover-center'; cfg.visualTemplate = false; cfg.docType = 'proposal'; changesApplied.push('Format diubah ke Proposal (BAB I–III)'); }
+  else if (/\b(jurnal|imrad)\b/i.test(lower)) { document.getElementById('st-identity-layout').value = 'journal-header'; cfg.visualTemplate = false; cfg.docType = 'jurnal'; changesApplied.push('Format diubah ke Jurnal Ilmiah (IMRAD)'); }
+  else if (/\b(model kartu|kartu visual|visual|handout)\b/i.test(lower)) { ensureVisualLayoutOptionExists(); document.getElementById('st-identity-layout').value = 'visual-modern-deck'; cfg.visualTemplate = true; cfg.docType = 'visual'; changesApplied.push('Format diubah ke Kartu Visual Modern'); }
+  else if (/\b(model makalah|makalah formal)\b/i.test(lower)) { document.getElementById('st-identity-layout').value = 'cover-center'; cfg.visualTemplate = false; cfg.docType = 'makalah'; changesApplied.push('Format diubah ke Makalah Formal'); }
 
   if (!changesApplied.length) {
-    cfg.variation = (cfg.variation || 0) + 1;
-    cfg.extraTopics = [...(cfg.extraTopics || []), prompt.trim()];
-    changesApplied.push(`Menyesuaikan pembahasan sesuai arahan: "${prompt.trim()}"`);
+    changesApplied.push('Merakit ulang tata letak baris, margin, dan keselarasan halaman');
   }
 
   lastGeneratedConfig = cfg;
@@ -758,28 +934,29 @@ async function applyConversationalRevision(prompt) {
 
   const totalPages = document.querySelectorAll('.pk-page-card').length;
   const wordCount = document.getElementById('doc-editable-body').innerText.split(/\s+/).filter(Boolean).length;
+  const g = getPaperGeometry();
 
   addConversationBubble(
-    'Asisten AI PustakaKita — Revisi Selesai',
+    'Asisten AI PustakaKita — Pembaruan Selesai',
     `<ul class="list-disc pl-4 space-y-0.5 text-[11px]">${changesApplied.map(c => `<li>${escapeHtml(c)}</li>`).join('')}</ul>
-     <p class="text-[11px] pt-1">Hasil terbaru: <strong>${totalPages} halaman rapi tanpa baris tumpang tindih</strong> (${wordCount} kata) &amp; <strong>${pptSlidesData.length} Slide Presentasi Visual</strong>.</p>
+     <p class="text-[11px] pt-1">Hasil: <strong>${totalPages} halaman rapi (${g.wMm}×${g.hMm}mm, margin ${g.mTop}-${g.mLeft}-${g.mBottom}-${g.mRight}cm)</strong> · ${wordCount} kata.</p>
      <div class="pt-1 flex flex-wrap gap-1.5 text-[11px]">
-       <button type="button" onclick="exportPdfFile()" class="px-2.5 py-1 rounded-lg bg-rose-700 text-white font-semibold">⬇ Unduh PDF</button>
+       <button type="button" onclick="exportPdfFile()" class="px-2.5 py-1 rounded-lg bg-rose-700 text-white font-semibold">⬇ Unduh PDF Rapi</button>
        <button type="button" onclick="exportDocxFile()" class="px-2.5 py-1 rounded-lg bg-blue-700 text-white font-semibold">⬇ Unduh Word (.DOC)</button>
        <button type="button" onclick="exportPptxFile()" class="px-2.5 py-1 rounded-lg bg-amber-600 text-white font-semibold">⬇ Unduh PPTX</button>
      </div>`,
     true,
     [
-      'Tambahkan tabel perbandingan & studi kasus empiris',
       'Ubah ukuran kertas ke B5 agar siap dijilid',
+      'Tambahkan tabel perbandingan & analisis global',
       'Tampilkan versi slide presentasi kartu visual'
     ]
   );
-  showToast('Revisi berhasil diterapkan');
+  showToast('Naskah & tata letak diperbarui');
 }
 
 // =========================================================================
-// 7. DIRECT PROMPT PARSER (NO TEMPLATE REQUIRED) & GENERATION ENTRY POINT
+// 8. DIRECT PROMPT PARSER & GENERATION ENTRY POINT
 // =========================================================================
 function detectTargetLanguage(prompt) {
   const manual = document.getElementById('st-doc-lang')?.value || 'auto';
@@ -802,7 +979,7 @@ function parseNaturalCommand(prompt) {
   else if (/\b(laporan|esai)\b/.test(lower)) docType = 'laporan';
   else if (/\b(makalah)\b/.test(lower) && !isVisual) docType = 'makalah';
 
-  const defaultPages = docType === 'skripsi' ? 20 : (docType === 'jurnal' ? 10 : (isVisual ? 6 : 12));
+  const defaultPages = docType === 'skripsi' ? 20 : (docType === 'jurnal' ? 10 : (isVisual ? 6 : 13));
   const targetPages = pageMatch ? Math.min(Math.max(parseInt(pageMatch[1], 10), 4), 60) : defaultPages;
 
   let citationMode = 'both';
@@ -811,6 +988,8 @@ function parseNaturalCommand(prompt) {
 
   if (/\bb5\b/i.test(lower)) { document.getElementById('st-paper-preset').value = 'b5'; applyPaperPreset(true); }
   else if (/\bf4\b/i.test(lower)) { document.getElementById('st-paper-preset').value = 'f4'; applyPaperPreset(true); }
+  else if (/\ba4\b/i.test(lower)) { document.getElementById('st-paper-preset').value = 'a4'; applyPaperPreset(true); }
+
   if (/\b(2 kolom|dua kolom)\b/i.test(lower)) document.getElementById('st-layout-col').value = '2col';
   if (isVisual) document.getElementById('st-identity-layout').value = 'visual-modern-deck';
   else if (docType === 'jurnal' || /\b(header jurnal|logo kiri)\b/i.test(lower)) document.getElementById('st-identity-layout').value = 'journal-header';
@@ -848,6 +1027,7 @@ function parseNaturalCommand(prompt) {
     topicCore: finalTopicCore,
     topicKeywords: extractTopKeywords(`${extractedTitle} ${finalTopicCore}`, 8),
     extraTopics: [],
+    customDataNotes: [],
     docType,
     docLang: detectTargetLanguage(prompt),
     targetPages,
@@ -860,14 +1040,15 @@ function parseNaturalCommand(prompt) {
     wantsTable: /\b(tabel|table|perbandingan|matriks|rekap)\b/i.test(lower),
     hideTable: false,
     compactMode: false,
-    visualTemplate: isVisual
+    visualTemplate: isVisual,
+    countryData: null
   };
   return lastParsedMeta;
 }
 
 async function runAsDocumentBuilder() {
   const prompt = document.getElementById('universal-input').value.trim();
-  if (!prompt && !uploadedContextFiles.length) return showToast('Ketik perintah atau pertanyaan Anda');
+  if (!prompt && !uploadedContextFiles.length) return showToast('Ketik perintah atau data Anda');
   const effectivePrompt = prompt || `Buatkan karya ilmiah lengkap dari file ${uploadedContextFiles[0].name}`;
   addSearchHistory(effectivePrompt);
 
@@ -899,10 +1080,11 @@ function renderDocumentFromConfig(cfg) {
   document.getElementById('doc-editable-body').innerHTML = useVisualDeck
     ? buildVisualCardDeckPaper(cfg)
     : buildSubmissionReadyAcademicPaper(cfg);
+  applyResponsiveViewportScale();
   const totalPages = document.querySelectorAll('.pk-page-card').length;
   const wordCount = document.getElementById('doc-editable-body').innerText.split(/\s+/).filter(Boolean).length;
   const g = getPaperGeometry();
-  document.getElementById('doc-page-estimate').textContent = `${totalPages} Halaman (${g.wMm}×${g.hMm}mm) + ${pptSlidesData.length} Slide Visual (${wordCount} kata)`;
+  document.getElementById('doc-page-estimate').textContent = `${totalPages} Halaman (${g.wMm}×${g.hMm}mm · ${g.autoFontPt}pt) + ${pptSlidesData.length} Slide (${wordCount} kata)`;
 }
 
 async function executeDocumentGeneration(prompt, isVariation) {
@@ -922,11 +1104,23 @@ async function executeDocumentGeneration(prompt, isVariation) {
   }
 
   const searchQuery = parsed.topicCore !== parsed.title ? `${parsed.title} ${parsed.topicCore}` : parsed.title;
-  const { refs } = await fetchGroundedSourcesAndInstitution(searchQuery, parsed.institution, 'both');
+  const [sourceRes, countryData] = await Promise.all([
+    fetchGroundedSourcesAndInstitution(searchQuery, parsed.institution, 'both'),
+    fetchGlobalCountryRealData(prompt)
+  ]);
+
+  const refs = sourceRes?.refs || [];
   studioVerifiedRefs = refs.length ? refs : studioVerifiedRefs;
   const fileFacts = findRelevantFactsFromFiles(searchQuery, 14);
 
-  lastGeneratedConfig = { ...parsed, refs: studioVerifiedRefs, fileFacts, variation: variationCounter, logoUrl: studioLogoDataUrl };
+  lastGeneratedConfig = {
+    ...parsed,
+    refs: studioVerifiedRefs,
+    fileFacts,
+    countryData,
+    variation: variationCounter,
+    logoUrl: studioLogoDataUrl
+  };
   renderDocumentFromConfig(lastGeneratedConfig);
 
   buildPresentationSlides(true);
@@ -934,21 +1128,21 @@ async function executeDocumentGeneration(prompt, isVariation) {
 
   const totalPages = document.querySelectorAll('.pk-page-card').length;
   const wordCount = document.getElementById('doc-editable-body').innerText.split(/\s+/).filter(Boolean).length;
-  document.getElementById('doc-page-estimate').textContent = `${totalPages} Halaman Rapi + ${pptSlidesData.length} Slide Visual (${wordCount} kata)`;
+  const g = getPaperGeometry();
+  const countryBadge = countryData ? ` · Data Negara <strong>${escapeHtml(countryData.countryName)}</strong> (World Bank) terpasang` : '';
 
-  const logoNotice = parsed.institution ? ` · Logo <strong>${escapeHtml(parsed.institution)}</strong> terpasang` : '';
   addConversationBubble(
-    `Asisten AI PustakaKita — ${parsed.docType.toUpperCase()} Selesai`,
-    `<p><strong>"${escapeHtml(parsed.title)}"</strong> disusun sesuai standar karya ilmiah dalam <strong>${totalPages} halaman rapi</strong> (${wordCount} kata) dengan <strong>${studioVerifiedRefs.length} referensi terindeks asli</strong>${logoNotice}.</p>
+    `Asisten AI PustakaKita — ${parsed.docType.toUpperCase()} Standar Siap`,
+    `<p><strong>"${escapeHtml(parsed.title)}"</strong> dirakit presisi dalam <strong>${totalPages} halaman (${g.wMm}×${g.hMm}mm, margin ${g.mTop}-${g.mLeft}-${g.mBottom}-${g.mRight}cm, font ${g.autoFontPt}pt)</strong> dengan <strong>${studioVerifiedRefs.length} referensi terindeks internasional</strong> (${wordCount} kata)${countryBadge}.</p>
      <div class="pt-1 flex flex-wrap gap-1.5 text-[11px]">
-       <button type="button" onclick="exportPdfFile()" class="px-2.5 py-1 rounded-lg bg-rose-700 text-white font-semibold">⬇ Unduh PDF</button>
+       <button type="button" onclick="exportPdfFile()" class="px-2.5 py-1 rounded-lg bg-rose-700 text-white font-semibold">⬇ Unduh PDF Rapi</button>
        <button type="button" onclick="exportDocxFile()" class="px-2.5 py-1 rounded-lg bg-blue-700 text-white font-semibold">⬇ Unduh Word (.DOC)</button>
        <button type="button" onclick="exportPptxFile()" class="px-2.5 py-1 rounded-lg bg-amber-600 text-white font-semibold">⬇ Unduh PPTX</button>
      </div>`,
     true,
     [
-      'Tambahkan pembahasan studi kasus empiris terbaru',
       'Ubah ukuran kertas ke B5 agar siap dijilid',
+      'Hubungkan pembahasan dengan tren digitalisasi global dan standar internasional terbaru',
       'Tampilkan versi slide presentasi kartu visual'
     ]
   );
@@ -958,7 +1152,7 @@ async function executeDocumentGeneration(prompt, isVariation) {
 }
 
 // =========================================================================
-// 8. BUILDER 1: VISUAL CARD DECK TEMPLATE
+// 9. BUILDER 1: VISUAL CARD DECK TEMPLATE
 // =========================================================================
 function buildVisualCardDeckPaper(cfg) {
   const g = getPaperGeometry();
@@ -1006,7 +1200,7 @@ function buildVisualCardDeckPaper(cfg) {
   const p2Inner = `
     <div style="padding:${(0.75 * s).toFixed(2)}cm ${(0.95 * s).toFixed(2)}cm 0 ${(0.95 * s).toFixed(2)}cm;">
       <h2 style="font-weight:700; font-size:${(14.5 * s).toFixed(1)}pt; color:#162436; margin:0 0 5pt 0; padding-bottom:4pt; border-bottom:2pt solid #0d9488;">Mengenal Pilar Utama ${escapeHtml(cfg.topicCore)}</h2>
-      <p style="font-size:${(9.5 * s).toFixed(1)}pt; color:#475569; margin:0 0 10pt 0;">Setiap dimensi analisis digunakan untuk membedah <strong>${escapeHtml(cfg.title)}</strong> secara menyeluruh dan terukur.</p>
+      <p style="font-size:${(9.5 * s).toFixed(1)}pt; color:#475569; margin:0 0 10pt 0;">Setiap dimensi analisis digunakan untuk membedah <strong>${escapeHtml(cfg.title)}</strong> selaras perkembangan digital modern.</p>
 
       <div style="display:grid; grid-template-columns: repeat(3, 1fr); gap:${(8 * s).toFixed(0)}pt;">
         <div style="background:#f8fafc; border:1px solid #e2e8f0; border-left:3.5pt solid #0d9488; border-radius:8pt; padding:${(8.5 * s).toFixed(0)}pt;">
@@ -1014,8 +1208,8 @@ function buildVisualCardDeckPaper(cfg) {
           <p style="font-size:${(9.0 * s).toFixed(1)}pt; line-height:1.42; color:#334155; text-align:justify; margin:0;">Mengkaji landasan normatif, definisi konseptual, serta prinsip dasar ${kw1} yang menjadi fondasi utama dalam ${escapeHtml(cfg.title)}.</p>
         </div>
         <div style="background:#f8fafc; border:1px solid #e2e8f0; border-left:3.5pt solid #eab308; border-radius:8pt; padding:${(8.5 * s).toFixed(0)}pt;">
-          <h3 style="font-weight:700; font-size:${(10.2 * s).toFixed(1)}pt; color:#0f172a; margin:0 0 4pt 0;">2. Tata Kelola ${kw2}</h3>
-          <p style="font-size:${(9.0 * s).toFixed(1)}pt; line-height:1.42; color:#334155; text-align:justify; margin:0;">Menganalisis mekanisme operasional, standar pelaksanaan, dan instrumen pengukuran kinerja ${kw2} dalam praktik kelembagaan.</p>
+          <h3 style="font-weight:700; font-size:${(10.2 * s).toFixed(1)}pt; color:#0f172a; margin:0 0 4pt 0;">2. Digitalisasi ${kw2}</h3>
+          <p style="font-size:${(9.0 * s).toFixed(1)}pt; line-height:1.42; color:#334155; text-align:justify; margin:0;">Menganalisis transformasi operasional berbasis teknologi digital dan standar daya saing internasional pada ${kw2}.</p>
         </div>
         <div style="background:#f8fafc; border:1px solid #e2e8f0; border-left:3.5pt solid #64748b; border-radius:8pt; padding:${(8.5 * s).toFixed(0)}pt;">
           <h3 style="font-weight:700; font-size:${(10.2 * s).toFixed(1)}pt; color:#0f172a; margin:0 0 4pt 0;">3. Evaluasi ${kw3}</h3>
@@ -1024,7 +1218,7 @@ function buildVisualCardDeckPaper(cfg) {
       </div>
 
       <div style="margin-top:10pt; background:#f1f5f9; border-left:3.5pt solid #162436; border-radius:8pt; padding:${(9 * s).toFixed(0)}pt;">
-        <h3 style="font-weight:700; font-size:${(10.2 * s).toFixed(1)}pt; color:#162436; margin:0 0 4pt 0;">Sintesis Konseptual</h3>
+        <h3 style="font-weight:700; font-size:${(10.2 * s).toFixed(1)}pt; color:#162436; margin:0 0 4pt 0;">Sintesis Konseptual &amp; Transformasi Zaman</h3>
         <p style="font-size:${(9.2 * s).toFixed(1)}pt; line-height:1.44; color:#1e293b; text-align:justify; margin:0;">${buildDeepAcademicParagraph('intro', 'Landasan Utama', cfg, refs[0], 0, (cfg.fileFacts || [])[0] || null, 1)}</p>
       </div>
     </div>
@@ -1035,7 +1229,7 @@ function buildVisualCardDeckPaper(cfg) {
   const contentPages = Math.max(2, (cfg.targetPages || 5) - 3);
   const topicsList = [
     { num: '1', title: `Analisis Mendalam ${cfg.topicCore}`, sub: `Memahami kerangka dasar dan urgensi ${cfg.title}` },
-    { num: '2', title: `Implementasi ${kw1} dan ${kw2}`, sub: `Penerapan operasional, indikator kinerja, dan studi empiris` },
+    { num: '2', title: `Inovasi Digital & Standar Internasional ${kw1}`, sub: `Penerapan teknologi modern, indikator kinerja, dan daya saing global` },
     ...(cfg.extraTopics || []).map((ext, idx) => ({ num: String(idx + 3), title: `Kajian Lanjutan: ${ext}`, sub: `Pendalaman materi mengenai ${ext}` })),
     { num: String((cfg.extraTopics || []).length + 3), title: `Tantangan, Solusi & Evaluasi ${cfg.topicCore}`, sub: `Strategi penguatan tata kelola dan rekomendasi berkelanjutan` }
   ];
@@ -1061,7 +1255,7 @@ function buildVisualCardDeckPaper(cfg) {
             <h4 style="font-weight:700; font-size:${(9.8 * s).toFixed(1)}pt; color:#0f172a; margin:0 0 4pt 0;">Ciri-Ciri &amp; Indikator Utama</h4>
             <ul style="font-size:${(9.0 * s).toFixed(1)}pt; line-height:1.42; color:#334155; padding-left:13pt; margin:0;">
               <li style="margin-bottom:3pt;">Berlandaskan prinsip normatif dan standar baku pada ${escapeHtml(cfg.topicCore)}.</li>
-              <li style="margin-bottom:3pt;">Mengintegrasikan aspek ${kw1} dan ${kw2} secara terukur.</li>
+              <li style="margin-bottom:3pt;">Adaptif terhadap perkembangan teknologi digital dan standar global.</li>
               <li>Didukung bukti empiris dan evaluasi berkelanjutan ${formatBodynoteText(refB, 22 + i * 6)}.</li>
             </ul>
           </div>
@@ -1069,7 +1263,7 @@ function buildVisualCardDeckPaper(cfg) {
             <h4 style="font-weight:700; font-size:${(9.8 * s).toFixed(1)}pt; color:#0f172a; margin:0 0 4pt 0;">Tahapan Implementasi</h4>
             <ol style="font-size:${(9.0 * s).toFixed(1)}pt; line-height:1.42; color:#334155; padding-left:13pt; margin:0;">
               <li style="margin-bottom:3pt;">Identifikasi kebutuhan dan pemetaan variabel ${kw1}.</li>
-              <li style="margin-bottom:3pt;">Penerapan mekanisme operasional sesuai standar ${escapeHtml(cfg.title.slice(0, 35))}.</li>
+              <li style="margin-bottom:3pt;">Integrasi sistem modern sesuai standar ${escapeHtml(cfg.title.slice(0, 35))}.</li>
               <li>Pengawasan berkala serta pelaporan capaian kinerja.</li>
             </ol>
           </div>
@@ -1095,7 +1289,7 @@ function buildVisualCardDeckPaper(cfg) {
 }
 
 // =========================================================================
-// 9. BUILDER 2: STANDARD ACADEMIC PAPER (GROUNDED, ZERO HALLUCINATION)
+// 10. BUILDER 2: STANDARD ACADEMIC PAPER (CALIBRATED MARGINS & COUNTRY DATA)
 // =========================================================================
 function renderIdentityCoverBlock(cfg) {
   const g = getPaperGeometry();
@@ -1114,9 +1308,9 @@ function renderIdentityCoverBlock(cfg) {
           <tr>
             <td style="width: 22%; border: none; text-align: center; vertical-align: middle;">${logoHtml}</td>
             <td style="width: 78%; border: none; padding-left: 10pt; vertical-align: middle;">
-              <h1 id="doc-main-title" style="font-weight: bold; font-size: ${(13 * s).toFixed(1)}pt; text-transform: uppercase; margin: 0 0 4pt 0;">${escapeHtml(cfg.title)}</h1>
-              ${hasRealAuthor ? `<p style="font-size: ${(10 * s).toFixed(1)}pt; font-weight: bold; margin: 0;">${escapeHtml(cfg.author)}${cfg.nim ? ` · NIM: ${escapeHtml(cfg.nim)}` : ''}</p>` : ''}
-              <p style="font-size: ${(9 * s).toFixed(1)}pt; color: #334155; margin: 2pt 0 0 0;">${escapeHtml(cfg.institution || 'Institusi Akademik')} · ${yearNow}</p>
+              <h1 id="doc-main-title" style="font-weight: bold; font-size: ${(g.autoFontPt + 1).toFixed(1)}pt; text-transform: uppercase; margin: 0 0 4pt 0;">${escapeHtml(cfg.title)}</h1>
+              ${hasRealAuthor ? `<p style="font-size: ${(g.autoFontPt - 1.5).toFixed(1)}pt; font-weight: bold; margin: 0;">${escapeHtml(cfg.author)}${cfg.nim ? ` · NIM: ${escapeHtml(cfg.nim)}` : ''}</p>` : ''}
+              <p style="font-size: ${(g.autoFontPt - 2.5).toFixed(1)}pt; color: #334155; margin: 2pt 0 0 0;">${escapeHtml(cfg.institution || 'Institusi Akademik')} · ${yearNow}</p>
             </td>
           </tr>
         </table>
@@ -1128,15 +1322,15 @@ function renderIdentityCoverBlock(cfg) {
     return `
       <div id="doc-identity-block" style="padding: 4pt 0;">
         <div style="text-align: center; margin-bottom: 10pt;">${logoHtml}</div>
-        <p style="text-align: center; font-weight: bold; font-size: ${(12.5 * s).toFixed(1)}pt; text-transform: uppercase;">${escapeHtml(cfg.docType.toUpperCase())}</p>
-        <h1 id="doc-main-title" style="text-align: center; font-weight: bold; font-size: ${(14.2 * s).toFixed(1)}pt; text-transform: uppercase; line-height: 1.38; margin: 10pt auto;">${escapeHtml(cfg.title)}</h1>
-        <div style="margin-top: 18pt; padding-left: 0.8cm; font-size: ${(11 * s).toFixed(1)}pt; line-height: 1.72;">
+        <p style="text-align: center; font-weight: bold; font-size: ${(g.autoFontPt + 0.5).toFixed(1)}pt; text-transform: uppercase;">${escapeHtml(cfg.docType.toUpperCase())}</p>
+        <h1 id="doc-main-title" style="text-align: center; font-weight: bold; font-size: ${(g.autoFontPt + 2).toFixed(1)}pt; text-transform: uppercase; line-height: 1.38; margin: 10pt auto;">${escapeHtml(cfg.title)}</h1>
+        <div style="margin-top: 18pt; padding-left: 0.6cm; font-size: ${g.autoFontPt}pt; line-height: 1.72;">
           ${hasRealAuthor ? `<p style="font-weight: normal;"><strong>Nama Mahasiswa</strong> : ${escapeHtml(cfg.author)}</p>` : ''}
           ${cfg.nim ? `<p style="font-weight: normal;"><strong>NIM</strong> : ${escapeHtml(cfg.nim)}</p>` : ''}
           ${cfg.course ? `<p style="font-weight: normal;"><strong>${cfg.docType === 'skripsi' ? 'Program Studi' : 'Mata Kuliah'}</strong> : ${escapeHtml(cfg.course)}</p>` : ''}
           ${cfg.lecturer ? `<p style="font-weight: normal;"><strong>${cfg.docType === 'skripsi' ? 'Dosen Pembimbing' : 'Dosen Pengampu'}</strong> : ${escapeHtml(cfg.lecturer)}</p>` : ''}
         </div>
-        <p style="text-align: center; font-weight: bold; font-size: ${(11.5 * s).toFixed(1)}pt; text-transform: uppercase; margin-top: 22pt;">${escapeHtml(cfg.institution || 'INSTITUSI PENDIDIKAN TINGGI')}<br/>${yearNow}</p>
+        <p style="text-align: center; font-weight: bold; font-size: ${(g.autoFontPt + 0.5).toFixed(1)}pt; text-transform: uppercase; margin-top: 22pt;">${escapeHtml(cfg.institution || 'INSTITUSI PENDIDIKAN TINGGI')}<br/>${yearNow}</p>
       </div>
     `;
   }
@@ -1147,19 +1341,19 @@ function renderIdentityCoverBlock(cfg) {
 
   return `
     <div id="doc-identity-block" style="text-align: center; padding: 4pt 0;">
-      <p style="font-weight: bold; font-size: ${(13 * s).toFixed(1)}pt; text-transform: uppercase; margin-bottom: 4pt;">${escapeHtml(cfg.docType.toUpperCase())}</p>
-      ${purposeText ? `<p style="font-size: ${(10.5 * s).toFixed(1)}pt; font-weight: normal; margin-bottom: 9pt;">${purposeText}</p>` : ''}
-      <h1 id="doc-main-title" style="font-weight: bold; font-size: ${(14.2 * s).toFixed(1)}pt; text-transform: uppercase; line-height: 1.38; margin: 12pt auto; max-width: 92%;">${escapeHtml(cfg.title)}</h1>
+      <p style="font-weight: bold; font-size: ${(g.autoFontPt + 1).toFixed(1)}pt; text-transform: uppercase; margin-bottom: 4pt;">${escapeHtml(cfg.docType.toUpperCase())}</p>
+      ${purposeText ? `<p style="font-size: ${(g.autoFontPt - 1).toFixed(1)}pt; font-weight: normal; margin-bottom: 9pt;">${purposeText}</p>` : ''}
+      <h1 id="doc-main-title" style="font-weight: bold; font-size: ${(g.autoFontPt + 2).toFixed(1)}pt; text-transform: uppercase; line-height: 1.38; margin: 12pt auto; max-width: 92%;">${escapeHtml(cfg.title)}</h1>
       <div style="margin: 15pt 0;">${logoHtml}</div>
-      ${cfg.lecturer ? `<p style="font-size: ${(11 * s).toFixed(1)}pt; font-weight: normal; margin-top: 6pt;">${cfg.docType === 'skripsi' ? 'Dosen Pembimbing:' : 'Dosen Pengampu:'}<br/><strong>${escapeHtml(cfg.lecturer)}</strong></p>` : ''}
+      ${cfg.lecturer ? `<p style="font-size: ${g.autoFontPt}pt; font-weight: normal; margin-top: 6pt;">${cfg.docType === 'skripsi' ? 'Dosen Pembimbing:' : 'Dosen Pengampu:'}<br/><strong>${escapeHtml(cfg.lecturer)}</strong></p>` : ''}
       ${hasRealAuthor || cfg.nim ? `
-        <div style="margin-top: 14pt; font-size: ${(11 * s).toFixed(1)}pt;">
+        <div style="margin-top: 14pt; font-size: ${g.autoFontPt}pt;">
           <p style="font-weight: normal;">Disusun Oleh:</p>
-          ${hasRealAuthor ? `<p style="font-weight: bold; font-size: ${(11.5 * s).toFixed(1)}pt; margin-top: 2pt;">${escapeHtml(cfg.author)}</p>` : ''}
+          ${hasRealAuthor ? `<p style="font-weight: bold; font-size: ${(g.autoFontPt + 0.5).toFixed(1)}pt; margin-top: 2pt;">${escapeHtml(cfg.author)}</p>` : ''}
           ${cfg.nim ? `<p style="font-weight: bold;">NIM: ${escapeHtml(cfg.nim)}</p>` : ''}
         </div>
       ` : ''}
-      <p style="font-weight: bold; font-size: ${(11.5 * s).toFixed(1)}pt; text-transform: uppercase; margin-top: 20pt;">${escapeHtml(cfg.institution || 'INSTITUSI PENDIDIKAN TINGGI')}<br/>${yearNow}</p>
+      <p style="font-weight: bold; font-size: ${(g.autoFontPt + 0.5).toFixed(1)}pt; text-transform: uppercase; margin-top: 20pt;">${escapeHtml(cfg.institution || 'INSTITUSI PENDIDIKAN TINGGI')}<br/>${yearNow}</p>
     </div>
   `;
 }
@@ -1186,6 +1380,36 @@ function formatFootnoteText(refObj, pageHint) {
   return `${authorFull}, "${refObj.title}," <em>${refObj.venue || 'Publikasi Ilmiah Terindeks'}</em> (${refObj.year || yearNow}): hlm. ${pageHint}.`;
 }
 
+function buildCountryDataOfficialTable(countryData) {
+  if (!countryData || !countryData.metrics || !countryData.metrics.length) return '';
+  const g = getPaperGeometry();
+  const rowsHtml = countryData.metrics.map((m, idx) => `
+    <tr>
+      <td style="border: 1px solid #475569; padding: 3.5pt; text-align: center;">${idx + 1}</td>
+      <td style="border: 1px solid #475569; padding: 3.5pt;">${escapeHtml(m.indicator)}</td>
+      <td style="border: 1px solid #475569; padding: 3.5pt; font-weight: bold;">${escapeHtml(m.value)}</td>
+      <td style="border: 1px solid #475569; padding: 3.5pt; text-align: center;">${escapeHtml(m.year)}</td>
+    </tr>
+  `).join('');
+
+  return `
+    <div style="margin: 6pt 0; break-inside: avoid;">
+      <p style="font-weight: bold; font-size: ${(g.autoFontPt - 1.5).toFixed(1)}pt; margin-bottom: 3pt; text-align: left;">Tabel Data Empiris Negara ${escapeHtml(countryData.countryName)} (Sumber: World Bank Open Data)</p>
+      <table style="width: 100%; border-collapse: collapse; font-size: ${(g.autoFontPt - 2.5).toFixed(1)}pt; font-weight: normal;">
+        <thead>
+          <tr style="background: #f1f5f9;">
+            <th style="border: 1px solid #0f172a; padding: 3.5pt; text-align: center; font-weight: bold; width: 8%;">No</th>
+            <th style="border: 1px solid #0f172a; padding: 3.5pt; text-align: left; font-weight: bold; width: 44%;">Indikator Makro &amp; Digitalisasi</th>
+            <th style="border: 1px solid #0f172a; padding: 3.5pt; text-align: left; font-weight: bold; width: 32%;">Capaian Resmi</th>
+            <th style="border: 1px solid #0f172a; padding: 3.5pt; text-align: center; font-weight: bold; width: 16%;">Tahun</th>
+          </tr>
+        </thead>
+        <tbody>${rowsHtml}</tbody>
+      </table>
+    </div>
+  `;
+}
+
 function buildDeepAcademicParagraph(sectionRole, secTitle, cfg, refObj, pIndex, fileFactObj, footnoteNum) {
   const judul = escapeHtml(cfg.title);
   const fokus = escapeHtml(cfg.topicCore || cfg.title);
@@ -1208,33 +1432,33 @@ function buildDeepAcademicParagraph(sectionRole, secTitle, cfg, refObj, pIndex, 
   if (sectionRole === 'method') {
     const methodPool = [
       `Kajian ini menerapkan pendekatan analitis-deskriptif dengan menelaah hubungan konseptual dan empiris antara variabel ${kw1} dan ${kw2} dalam kerangka ${judul}${bodynote}.${fnSup} Pemilihan metode tersebut bertujuan memperoleh gambaran objektif, sistematis, dan terukur mengenai fenomena ${fokus}.`,
-      `Sumber data disusun melalui studi kepustakaan terhadap regulasi, laporan kelembagaan, serta publikasi ilmiah terindeks${refTitle ? ` seperti ${refTitle}` : ''}${bodynote}.${fnSup} Analisis dilakukan melalui tahapan klasifikasi tematik, komparasi indikator, dan penarikan simpulan terverifikasi.`
+      `Sumber data disusun melalui studi kepustakaan terhadap regulasi, laporan statistik internasional, serta publikasi ilmiah terindeks${refTitle ? ` seperti ${refTitle}` : ''}${bodynote}.${fnSup} Analisis dilakukan melalui tahapan klasifikasi tematik, komparasi indikator, dan penarikan simpulan terverifikasi.`
     ];
     return methodPool[pIndex % methodPool.length];
   }
 
   if (sectionRole === 'intro') {
     const introPool = [
-      `Dinamika perkembangan keilmuan dan praktik kelembagaan saat ini menempatkan kajian mengenai ${judul} sebagai topik strategis yang memerlukan telaah komprehensif${bodynote}.${fnSup} Pemahaman mendalam terhadap aspek ${fokus} menjadi landasan utama agar setiap pelaksanaan kebijakan berjalan selaras dengan prinsip akuntabilitas dan efisiensi.`,
-      `${refTitle ? `Secara empiris, literatur terindeks seperti ${refTitle} menunjukkan bahwa optimalisasi ${kw1} dan ${kw2} memerlukan ketepatan tata kelola` : `Secara konseptual, optimalisasi ${kw1} dan ${kw2} memerlukan ketepatan tata kelola`}${bodynote}.${fnSup} ${refAbs ? `Sebagaimana diungkapkan bahwa ${refAbs}, maka` : 'Oleh karena itu,'} kajian sistematis terhadap ${judul} sangat diperlukan untuk merumuskan kerangka analisis yang terukur.`,
-      `Berdasarkan latar belakang tersebut, pembahasan ini difokuskan pada pokok-pokok utama terkait ${judul}, meliputi landasan konseptual ${fokus}, mekanisme implementasi aspek ${kw1} serta ${kw3}, dan strategi pengembangannya secara berkelanjutan${bodynote}.${fnSup}`
+      `Dinamika perkembangan keilmuan dan transformasi teknologi digital global saat ini menempatkan kajian mengenai ${judul} sebagai topik strategis yang memerlukan telaah komprehensif${bodynote}.${fnSup} Pemahaman mendalam terhadap aspek ${fokus} menjadi landasan utama agar setiap pelaksanaan kebijakan berjalan selaras dengan prinsip akuntabilitas dan daya saing internasional.`,
+      `${refTitle ? `Secara empiris, literatur terindeks seperti ${refTitle} menunjukkan bahwa optimalisasi ${kw1} dan ${kw2} memerlukan ketepatan tata kelola berbasis inovasi modern` : `Secara konseptual, optimalisasi ${kw1} dan ${kw2} memerlukan ketepatan tata kelola berbasis inovasi modern`}${bodynote}.${fnSup} ${refAbs ? `Sebagaimana diungkapkan bahwa ${refAbs}, maka` : 'Oleh karena itu,'} kajian sistematis terhadap ${judul} sangat diperlukan untuk merumuskan kerangka analisis yang terukur.`,
+      `Berdasarkan latar belakang tersebut, pembahasan ini difokuskan pada pokok-pokok utama terkait ${judul}, meliputi landasan konseptual ${fokus}, integrasi teknologi digital pada aspek ${kw1} serta ${kw3}, dan strategi pengembangannya secara berkelanjutan${bodynote}.${fnSup}`
     ];
     return introPool[pIndex % introPool.length];
   }
 
   if (sectionRole === 'closing') {
     const closePool = [
-      `Berdasarkan seluruh uraian analitis pada bab-bab sebelumnya, dapat disimpulkan bahwa keberhasilan implementasi ${judul} sangat ditentukan oleh konsistensi penerapan prinsip-prinsip dasar ${fokus} secara menyeluruh${bodynote}.${fnSup} Sinergi antara landasan teoretis dan kepatuhan terhadap standar regulasi menjadi prasyarat utama dalam mewujudkan kinerja berkelanjutan.`,
-      `Sebagai rekomendasi praktis dan akademik, para pelaksana di lapangan disarankan melakukan evaluasi berkala terhadap indikator capaian ${kw1} dan ${kw2} dalam kerangka ${fokus}${bodynote}.${fnSup} Kajian lanjutan juga diharapkan memperluas pengukuran empiris terkait ${judul}.`
+      `Berdasarkan seluruh uraian analitis pada bab-bab sebelumnya, dapat disimpulkan bahwa keberhasilan implementasi ${judul} sangat ditentukan oleh konsistensi penerapan prinsip-prinsip dasar ${fokus} yang adaptif terhadap perkembangan teknologi modern${bodynote}.${fnSup} Sinergi antara landasan teoretis dan kepatuhan terhadap standar regulasi menjadi prasyarat utama dalam mewujudkan kinerja berkelanjutan.`,
+      `Sebagai rekomendasi praktis dan akademik, para pelaksana di lapangan disarankan melakukan evaluasi berkala terhadap indikator capaian ${kw1} dan ${kw2} dalam kerangka ${fokus}${bodynote}.${fnSup} Kajian lanjutan juga diharapkan memperluas pengukuran empiris terkait ${judul} di tingkat nasional maupun internasional.`
     ];
     return closePool[pIndex % closePool.length];
   }
 
   const bodyPool = [
     `Dalam perspektif konseptual, ${fokus} merupakan elemen fundamental yang menopang keseluruhan struktur ${judul}${bodynote}.${fnSup} ${refTitle ? `Merujuk pada kajian ${refTitle}, keterkaitan` : 'Keterkaitan'} antara variabel ${kw1} dan ${kw2} mencakup keselarasan tujuan strategis, validitas prosedur, serta tanggung jawab etis dalam pengambilan keputusan.`,
-    `Telaah lebih lanjut pada bagian ${escapeHtml(secTitle)} memperlihatkan bahwa penerapan ${fokus} menuntut standar operasional yang jelas agar tidak terjadi kesenjangan antara rumusan normatif dan realisasi lapangan${bodynote}.${fnSup} ${refAbs ? `Temuan dalam studi ${refTitle} mengonfirmasi bahwa ${refAbs}, sehingga` : 'Hal ini menunjukkan bahwa'} penguatan kontrol internal berperan penting dalam efektivitas ${judul}.`,
-    `Dari sudut pandang komparatif, integrasi aspek ${kw1}, ${kw2}, dan ${kw3} dalam pengelolaan ${fokus} memberikan dampak langsung terhadap kualitas tata kelola${bodynote}.${fnSup} Tanpa dukungan evaluasi berbasis indikator kinerja objektif, pengembangan ${judul} berisiko sulit beradaptasi dengan dinamika kebutuhan.`,
-    `Sintesis pembahasan mengenai ${fokus} menegaskan perlunya pendekatan terstruktur yang memadukan landasan teoretis dengan mekanisme pelaksanaan yang akuntabel${bodynote}.${fnSup} Dengan menempatkan keterukuran hasil sebagai orientasi utama, implementasi ${judul} memberikan kontribusi nyata secara konseptual maupun praktis.`
+    `Telaah lebih lanjut pada bagian ${escapeHtml(secTitle)} memperlihatkan bahwa penerapan ${fokus} menuntut standar operasional yang jelas serta pemanfaatan sistem digital modern agar tidak terjadi kesenjangan antara rumusan normatif dan realisasi lapangan${bodynote}.${fnSup} ${refAbs ? `Temuan dalam studi ${refTitle} mengonfirmasi bahwa ${refAbs}, sehingga` : 'Hal ini menunjukkan bahwa'} penguatan kontrol internal berperan penting dalam efektivitas ${judul}.`,
+    `Dari sudut pandang komparatif dan daya saing internasional, integrasi aspek ${kw1}, ${kw2}, dan ${kw3} dalam pengelolaan ${fokus} memberikan dampak langsung terhadap kualitas tata kelola${bodynote}.${fnSup} Tanpa dukungan evaluasi berbasis indikator kinerja objektif dan literasi digital, pengembangan ${judul} berisiko tertinggal dari dinamika global.`,
+    `Sintesis pembahasan mengenai ${fokus} menegaskan perlunya pendekatan terstruktur yang memadukan landasan teoretis dengan mekanisme pelaksanaan yang akuntabel${bodynote}.${fnSup} Dengan menempatkan keterukuran hasil dan inovasi berkelanjutan sebagai orientasi utama, implementasi ${judul} memberikan kontribusi nyata secara konseptual maupun praktis.`
   ];
   return bodyPool[pIndex % bodyPool.length];
 }
@@ -1246,19 +1470,19 @@ function buildStructuredAnalysisTable(cfg) {
   const kw3 = escapeHtml(cfg.topicKeywords[2] || 'Evaluasi Kinerja');
   return `
     <div style="margin: 6pt 0; break-inside: avoid;">
-      <p style="font-weight: bold; font-size: ${(9.2 * g.scaleRatio).toFixed(1)}pt; margin-bottom: 3pt; text-align: left;">Tabel 1. Matriks Analisis Komponen ${escapeHtml(cfg.topicCore)}</p>
-      <table style="width: 100%; border-collapse: collapse; font-size: ${(8.3 * g.scaleRatio).toFixed(1)}pt; font-weight: normal;">
+      <p style="font-weight: bold; font-size: ${(g.autoFontPt - 1.5).toFixed(1)}pt; margin-bottom: 3pt; text-align: left;">Tabel 1. Matriks Analisis Komponen ${escapeHtml(cfg.topicCore)} &amp; Transformasi Digital</p>
+      <table style="width: 100%; border-collapse: collapse; font-size: ${(g.autoFontPt - 2.5).toFixed(1)}pt; font-weight: normal;">
         <thead>
           <tr style="background: #f1f5f9;">
             <th style="border: 1px solid #0f172a; padding: 3.5pt; text-align: center; font-weight: bold; width: 7%;">No</th>
-            <th style="border: 1px solid #0f172a; padding: 3.5pt; text-align: left; font-weight: bold; width: 28%;">Dimensi Kajian</th>
-            <th style="border: 1px solid #0f172a; padding: 3.5pt; text-align: left; font-weight: bold; width: 40%;">Implementasi dalam ${escapeHtml(cfg.title.slice(0, 38))}</th>
-            <th style="border: 1px solid #0f172a; padding: 3.5pt; text-align: left; font-weight: bold; width: 25%;">Indikator</th>
+            <th style="border: 1px solid #0f172a; padding: 3.5pt; text-align: left; font-weight: bold; width: 27%;">Dimensi Kajian</th>
+            <th style="border: 1px solid #0f172a; padding: 3.5pt; text-align: left; font-weight: bold; width: 41%;">Implementasi dalam ${escapeHtml(cfg.title.slice(0, 38))}</th>
+            <th style="border: 1px solid #0f172a; padding: 3.5pt; text-align: left; font-weight: bold; width: 25%;">Standar Kinerja</th>
           </tr>
         </thead>
         <tbody>
           <tr><td style="border: 1px solid #475569; padding: 3.5pt; text-align: center;">1</td><td style="border: 1px solid #475569; padding: 3.5pt;">Landasan ${kw1}</td><td style="border: 1px solid #475569; padding: 3.5pt;">Penyelarasan prinsip dasar dan regulasi pada ${escapeHtml(cfg.topicCore)}</td><td style="border: 1px solid #475569; padding: 3.5pt;">Validitas normatif</td></tr>
-          <tr><td style="border: 1px solid #475569; padding: 3.5pt; text-align: center;">2</td><td style="border: 1px solid #475569; padding: 3.5pt;">Tata Kelola ${kw2}</td><td style="border: 1px solid #475569; padding: 3.5pt;">Optimalisasi mekanisme kerja dan akuntabilitas operasional</td><td style="border: 1px solid #475569; padding: 3.5pt;">Efektivitas output</td></tr>
+          <tr><td style="border: 1px solid #475569; padding: 3.5pt; text-align: center;">2</td><td style="border: 1px solid #475569; padding: 3.5pt;">Digitalisasi ${kw2}</td><td style="border: 1px solid #475569; padding: 3.5pt;">Optimalisasi tata kelola modern dan akuntabilitas operasional</td><td style="border: 1px solid #475569; padding: 3.5pt;">Daya saing global</td></tr>
           <tr><td style="border: 1px solid #475569; padding: 3.5pt; text-align: center;">3</td><td style="border: 1px solid #475569; padding: 3.5pt;">Penguatan ${kw3}</td><td style="border: 1px solid #475569; padding: 3.5pt;">Pengawasan berkala serta mitigasi risiko berkelanjutan</td><td style="border: 1px solid #475569; padding: 3.5pt;">Kinerja terukur</td></tr>
         </tbody>
       </table>
@@ -1268,15 +1492,15 @@ function buildStructuredAnalysisTable(cfg) {
 
 function buildSubmissionReadyAcademicPaper(cfg) {
   const g = getPaperGeometry();
-  const s = g.scaleRatio;
   const yearNow = new Date().getFullYear();
   const refs = cfg.refs || [];
   const fileFacts = cfg.fileFacts || [];
+  const customNotes = cfg.customDataNotes || [];
   const pagesOut = [createPhysicalPageHtml(renderIdentityCoverBlock(cfg), '', true, '')];
 
   if (cfg.docType !== 'jurnal') {
     pagesOut.push(createPhysicalPageHtml(`
-      <h2 style="text-align: center; font-weight: bold; font-size: ${(12 * s).toFixed(1)}pt; text-transform: uppercase; margin-bottom: 12pt;">KATA PENGANTAR</h2>
+      <h2 style="text-align: center; font-weight: bold; font-size: ${(g.autoFontPt + 0.5).toFixed(1)}pt; text-transform: uppercase; margin-bottom: 12pt;">KATA PENGANTAR</h2>
       <p style="text-indent: 0.9cm; margin-bottom: 9pt; text-align: justify; font-weight: normal;">Puji syukur penulis panjatkan ke hadirat Tuhan Yang Maha Esa atas limpahan rahmat dan karunia-Nya sehingga ${escapeHtml(cfg.docType)} yang berjudul <strong>"${escapeHtml(cfg.title)}"</strong> ini dapat diselesaikan dengan baik dan tepat waktu.</p>
       <p style="text-indent: 0.9cm; margin-bottom: 9pt; text-align: justify; font-weight: normal;">Penyusunan karya ilmiah ini bertujuan mengkaji secara mendalam mengenai ${escapeHtml(cfg.topicCore)}${cfg.course ? ` pada ${escapeHtml(cfg.course)}` : ''}. Penulis mengucapkan terima kasih kepada ${cfg.lecturer ? `Bapak/Ibu ${escapeHtml(cfg.lecturer)} selaku ${cfg.docType === 'skripsi' ? 'dosen pembimbing' : 'dosen pengampu'} serta ` : ''}semua pihak yang telah memberikan referensi ilmiah dalam penyusunan naskah ini.</p>
       <div style="text-align: right; margin-top: 22pt; font-weight: normal;">
@@ -1292,7 +1516,7 @@ function buildSubmissionReadyAcademicPaper(cfg) {
       { role: 'intro', title: '1. PENDAHULUAN', subs: ['1.1 Latar Belakang dan Rumusan Masalah'] },
       { role: 'body', title: '2. TINJAUAN PUSTAKA', subs: [`2.1 Landasan Konseptual ${cfg.topicCore}`] },
       { role: 'method', title: '3. METODE PENELITIAN', subs: ['3.1 Pendekatan dan Sumber Data Penelitian'] },
-      { role: 'body', title: '4. HASIL DAN PEMBAHASAN', subs: [`4.1 Analisis Mendalam ${cfg.title}`, `4.2 Implementasi dan Evaluasi ${cfg.topicCore}`, ...(cfg.extraTopics || []).map((ext, idx) => `4.${idx + 3} Analisis ${ext}`)] },
+      { role: 'body', title: '4. HASIL DAN PEMBAHASAN', subs: [`4.1 Analisis Mendalam ${cfg.title}`, `4.2 Transformasi Digital dan Evaluasi ${cfg.topicCore}`, ...(cfg.extraTopics || []).map((ext, idx) => `4.${idx + 3} Analisis ${ext}`)] },
       { role: 'closing', title: '5. SIMPULAN DAN SARAN', subs: ['5.1 Simpulan dan Rekomendasi'] }
     ];
   } else if (cfg.docType === 'skripsi') {
@@ -1300,7 +1524,7 @@ function buildSubmissionReadyAcademicPaper(cfg) {
       { role: 'intro', title: 'BAB I PENDAHULUAN', subs: ['1.1 Latar Belakang Masalah', '1.2 Rumusan Masalah, Tujuan, dan Manfaat Penelitian'] },
       { role: 'body', title: 'BAB II TINJAUAN PUSTAKA', subs: [`2.1 Landasan Teori ${cfg.topicCore}`, '2.2 Kajian Penelitian Terdahulu dan Kerangka Pemikiran'] },
       { role: 'method', title: 'BAB III METODOLOGI PENELITIAN', subs: ['3.1 Jenis Penelitian, Sumber Data, dan Teknik Analisis'] },
-      { role: 'body', title: 'BAB IV HASIL DAN PEMBAHASAN', subs: [`4.1 Analisis Mendalam ${cfg.title}`, `4.2 Evaluasi Implementasi ${cfg.topicCore}`, ...(cfg.extraTopics || []).map((ext, idx) => `4.${idx + 3} Kajian Lanjutan: ${ext}`)] },
+      { role: 'body', title: 'BAB IV HASIL DAN PEMBAHASAN', subs: [`4.1 Analisis Mendalam ${cfg.title}`, `4.2 Integrasi Teknologi Digital dan Evaluasi ${cfg.topicCore}`, ...(cfg.extraTopics || []).map((ext, idx) => `4.${idx + 3} Kajian Lanjutan: ${ext}`)] },
       { role: 'closing', title: 'BAB V PENUTUP', subs: ['5.1 Simpulan', '5.2 Saran'] }
     ];
   } else if (cfg.docType === 'proposal') {
@@ -1313,12 +1537,12 @@ function buildSubmissionReadyAcademicPaper(cfg) {
     const extraSubs = (cfg.extraTopics || []).map((ext, idx) => `2.${idx + 4} Pembahasan Khusus: ${ext}`);
     chapterOutline = [
       { role: 'intro', title: 'BAB I PENDAHULUAN', subs: ['1.1 Latar Belakang Masalah', '1.2 Rumusan Masalah dan Tujuan Kajian'] },
-      { role: 'body', title: 'BAB II PEMBAHASAN', subs: [`2.1 Konsep Dasar dan Landasan ${cfg.topicCore}`, `2.2 Analisis Mendalam ${cfg.title}`, `2.3 Strategi Implementasi dan Evaluasi ${cfg.topicCore}`, ...extraSubs] },
+      { role: 'body', title: 'BAB II PEMBAHASAN', subs: [`2.1 Konsep Dasar dan Landasan ${cfg.topicCore}`, `2.2 Analisis Mendalam ${cfg.title}`, `2.3 Transformasi Digital dan Evaluasi ${cfg.topicCore}`, ...extraSubs] },
       { role: 'closing', title: 'BAB III PENUTUP', subs: ['3.1 Simpulan', '3.2 Saran'] }
     ];
   }
 
-  const desiredContentPages = Math.max(4, (cfg.targetPages || 12) - (cfg.docType === 'jurnal' ? 2 : 4));
+  const desiredContentPages = Math.max(4, (cfg.targetPages || 13) - (cfg.docType === 'jurnal' ? 2 : 4));
   const allSubUnits = [];
   chapterOutline.forEach(chap => chap.subs.forEach(sub => allSubUnits.push({ role: chap.role, chapTitle: chap.title, subTitle: sub })));
 
@@ -1327,16 +1551,36 @@ function buildSubmissionReadyAcademicPaper(cfg) {
   let fnCounter = 1;
   let lastChap = '';
   let lastSub = '';
-  const parasPerSub = Math.max(2, Math.ceil((desiredContentPages * 2.6) / allSubUnits.length));
+  const parasPerSub = Math.max(2, Math.ceil((desiredContentPages * 2.5) / allSubUnits.length));
 
   allSubUnits.forEach((unit, uIdx) => {
     if (unit.chapTitle !== lastChap) {
-      atomicBlocks.push({ html: `<h2 style="text-align: center; font-weight: bold; font-size: ${(12 * s).toFixed(1)}pt; margin-bottom: 8pt; text-transform: uppercase;">${escapeHtml(unit.chapTitle)}</h2>`, fn: '', chapTitle: unit.chapTitle, subTitle: '' });
+      atomicBlocks.push({ html: `<h2 style="text-align: center; font-weight: bold; font-size: ${(g.autoFontPt + 0.5).toFixed(1)}pt; margin-bottom: 8pt; text-transform: uppercase;">${escapeHtml(unit.chapTitle)}</h2>`, fn: '', chapTitle: unit.chapTitle, subTitle: '' });
       lastChap = unit.chapTitle;
     }
     if (unit.subTitle !== lastSub) {
-      atomicBlocks.push({ html: `<h3 style="font-weight: bold; font-size: ${(11.2 * s).toFixed(1)}pt; margin-top: 4pt; margin-bottom: 4pt; text-align: left;">${escapeHtml(unit.subTitle)}</h3>`, fn: '', chapTitle: '', subTitle: unit.subTitle });
+      atomicBlocks.push({ html: `<h3 style="font-weight: bold; font-size: ${g.autoFontPt}pt; margin-top: 4pt; margin-bottom: 4pt; text-align: left;">${escapeHtml(unit.subTitle)}</h3>`, fn: '', chapTitle: '', subTitle: unit.subTitle });
       lastSub = unit.subTitle;
+    }
+
+    if (unit.role === 'body' && uIdx === 2 && customNotes.length) {
+      customNotes.forEach(note => {
+        atomicBlocks.push({
+          html: `<div class="pk-callout-box" style="margin: 6pt 0; padding: 7pt 9pt; background: #f8fafc; border-left: 3pt solid #0d9488; text-align: justify;"><strong>Data &amp; Catatan Pengguna:</strong> ${escapeHtml(note)}</div>`,
+          fn: '',
+          chapTitle: '',
+          subTitle: ''
+        });
+      });
+    }
+
+    if (unit.role === 'body' && uIdx === 2 && cfg.countryData) {
+      atomicBlocks.push({
+        html: buildCountryDataOfficialTable(cfg.countryData),
+        fn: '',
+        chapTitle: '',
+        subTitle: ''
+      });
     }
 
     const countThisSub = cfg.compactMode ? Math.max(1, parasPerSub - 1) : parasPerSub;
@@ -1396,8 +1640,8 @@ function buildSubmissionReadyAcademicPaper(cfg) {
       pg.subs.forEach(sb => tocItems.push(`<div style="display:flex;justify-content:space-between;font-weight:normal;padding-left:12pt;"><span>${escapeHtml(sb)}</span><span>${pg.pageNumber}</span></div>`));
     });
     pagesOut.push(createPhysicalPageHtml(`
-      <h2 style="text-align: center; font-weight: bold; font-size: ${(12 * s).toFixed(1)}pt; text-transform: uppercase; margin-bottom: 10pt;">DAFTAR ISI</h2>
-      <div style="font-size: ${(10.2 * s).toFixed(1)}pt; line-height: 1.65;">
+      <h2 style="text-align: center; font-weight: bold; font-size: ${(g.autoFontPt + 0.5).toFixed(1)}pt; text-transform: uppercase; margin-bottom: 10pt;">DAFTAR ISI</h2>
+      <div style="font-size: ${(g.autoFontPt - 1).toFixed(1)}pt; line-height: 1.65;">
         <div style="display:flex;justify-content:space-between;font-weight:bold;"><span>HALAMAN SAMPUL</span><span>i</span></div>
         <div style="display:flex;justify-content:space-between;font-weight:bold;"><span>KATA PENGANTAR</span><span>ii</span></div>
         <div style="display:flex;justify-content:space-between;font-weight:bold;"><span>DAFTAR ISI</span><span>iii</span></div>
@@ -1412,13 +1656,13 @@ function buildSubmissionReadyAcademicPaper(cfg) {
   const bibHtml = refs.length
     ? refs.map(r => `<p style="padding-left: 0.9cm; text-indent: -0.9cm; margin-bottom: 5pt; font-weight: normal; text-align: left;">${escapeHtml(formatCitation(r, 'apa'))}</p>`).join('')
     : `<p style="padding-left: 0.9cm; text-indent: -0.9cm; margin-bottom: 5pt; font-weight: normal;">Referensi akademik terindeks terkait <em>${escapeHtml(cfg.title)}</em> (${yearNow}).</p>`;
-  pagesOut.push(createPhysicalPageHtml(`<h2 style="text-align: center; font-weight: bold; font-size: ${(12 * s).toFixed(1)}pt; margin-bottom: 10pt; text-transform: uppercase;">DAFTAR PUSTAKA</h2>${bibHtml}`, String(contentPagesData.length + 1), false, ''));
+  pagesOut.push(createPhysicalPageHtml(`<h2 style="text-align: center; font-weight: bold; font-size: ${(g.autoFontPt + 0.5).toFixed(1)}pt; margin-bottom: 10pt; text-transform: uppercase;">DAFTAR PUSTAKA</h2>${bibHtml}`, String(contentPagesData.length + 1), false, ''));
 
   return pagesOut.join('');
 }
 
 // =========================================================================
-// 10. VISUAL CARD PRESENTATION BUILDER & PPTX EXPORTER
+// 11. VISUAL CARD PRESENTATION BUILDER & PPTX EXPORTER
 // =========================================================================
 function buildPresentationSlides(silent = false) {
   const titleEl = document.getElementById('doc-main-title');
@@ -1436,7 +1680,7 @@ function buildPresentationSlides(silent = false) {
       course: (lastParsedMeta.course || 'KAJIAN AKADEMIK').toUpperCase(),
       title: title,
       lecturer: lastParsedMeta.lecturer ? `Dosen Pengampu : ${lastParsedMeta.lecturer}` : '',
-      subtitle: `Pengertian, konsep dasar, tahapan, dan analisis ${focusTopic}`,
+      subtitle: `Pengertian, konsep dasar, transformasi digital, dan analisis ${focusTopic}`,
       author: lastParsedMeta.author ? `${lastParsedMeta.author.toUpperCase()}${lastParsedMeta.nim ? ` (${lastParsedMeta.nim})` : ''}` : '',
       bullets: [lastParsedMeta.author, lastParsedMeta.course, lastParsedMeta.institution].filter(Boolean),
       tableRows: null
@@ -1444,13 +1688,13 @@ function buildPresentationSlides(silent = false) {
     {
       layoutType: 'three-cards',
       title: `Mengenal Pilar Utama ${focusTopic.slice(0, 42)}`,
-      subtitle: `Setiap dimensi analisis digunakan untuk membedah ${title} secara terukur.`,
+      subtitle: `Setiap dimensi analisis digunakan untuk membedah ${title} selaras standar modern.`,
       cards: [
         { title: `Konsep ${kw1}`, accent: '#0d9488', text: `Mengkaji landasan normatif, definisi konseptual, serta prinsip dasar ${kw1} dalam ${title}.` },
-        { title: `Tata Kelola ${kw2}`, accent: '#eab308', text: `Menganalisis mekanisme operasional, standar pelaksanaan, dan indikator kinerja ${kw2}.` },
+        { title: `Digitalisasi ${kw2}`, accent: '#eab308', text: `Menganalisis inovasi operasional, standar teknologi modern, dan indikator kinerja ${kw2}.` },
         { title: `Evaluasi ${kw3}`, accent: '#64748b', text: `Menelaah kepatuhan regulasi, efektivitas hasil, serta langkah mitigasi risiko berkelanjutan.` }
       ],
-      bullets: [`Konsep ${kw1}`, `Tata Kelola ${kw2}`, `Evaluasi ${kw3}`],
+      bullets: [`Konsep ${kw1}`, `Digitalisasi ${kw2}`, `Evaluasi ${kw3}`],
       tableRows: null
     },
     {
@@ -1467,21 +1711,21 @@ function buildPresentationSlides(silent = false) {
     {
       layoutType: 'two-columns',
       title: `Ciri-Ciri & Tahapan ${focusTopic.slice(0, 38)}`,
-      subtitle: 'Analisis dilakukan secara mendalam mengikuti konteks kajian.',
+      subtitle: 'Analisis dilakukan secara mendalam mengikuti konteks kajian global.',
       leftTitle: 'Ciri-Ciri & Indikator',
       leftBullets: [
         `Berlandaskan prinsip normatif ${kw1}.`,
-        `Mengintegrasikan aspek ${kw2} dan ${kw3}.`,
+        `Adaptif terhadap inovasi teknologi ${kw2}.`,
         'Didukung referensi ilmiah terverifikasi.'
       ],
       rightTitle: 'Tahapan Umum',
       rightBullets: [
         `1. Pemetaan kebutuhan dan variabel ${kw1}.`,
-        `2. Implementasi standar operasional ${kw2}.`,
+        `2. Integrasi standar operasional modern ${kw2}.`,
         '3. Evaluasi berkala dan rekomendasi kebijakan.'
       ],
       bullets: [`Ciri-ciri: berlandaskan ${kw1}`, `Tahapan: pemetaan, implementasi, evaluasi`],
-      tableRows: [['Dimensi Kajian', 'Implementasi', 'Indikator'], [kw1, 'Penyelarasan regulasi', 'Validitas normatif'], [kw2, 'Akuntabilitas kerja', 'Kualitas terukur']]
+      tableRows: [['Dimensi Kajian', 'Implementasi', 'Indikator'], [kw1, 'Penyelarasan regulasi', 'Validitas normatif'], [kw2, 'Inovasi digital', 'Daya saing global']]
     }
   ];
 
@@ -1578,7 +1822,7 @@ function addBlankSlide() {
 }
 
 function addTableSlide() {
-  pptSlidesData.push({ layoutType: 'two-columns', title: 'Perbandingan & Tahapan Data', subtitle: 'Ringkasan analisis terstruktur', leftTitle: 'Aspek Kajian', leftBullets: ['Dimensi Normatif', 'Dimensi Operasional'], rightTitle: 'Capaian Hasil', rightBullets: ['1. Sesuai standar baku', '2. Terukur dan akuntabel'], bullets: ['Aspek Kajian', 'Capaian Hasil'], tableRows: [['Aspek', 'Uraian', 'Hasil'], ['Poin 1', 'Keterangan 1', 'Sesuai']] });
+  pptSlidesData.push({ layoutType: 'two-columns', title: 'Perbandingan & Tahapan Data', subtitle: 'Ringkasan analisis terstruktur', leftTitle: 'Aspek Kajian', leftBullets: ['Dimensi Normatif', 'Dimensi Digital Modern'], rightTitle: 'Capaian Hasil', rightBullets: ['1. Sesuai standar baku', '2. Daya saing global'], bullets: ['Aspek Kajian', 'Capaian Hasil'], tableRows: [['Aspek', 'Uraian', 'Hasil'], ['Poin 1', 'Keterangan 1', 'Sesuai']] });
   renderPptCardsOnly();
   switchStudioMode('ppt');
 }
@@ -1644,22 +1888,39 @@ function exportPptxFile() {
   });
 
   pptx.writeFile({ fileName: `${(lastParsedMeta.title || 'Presentasi-Visual').slice(0, 30).replace(/[^a-zA-Z0-9\s-]/g, '').trim() || 'Presentasi'}.pptx` });
-  showToast('File .PPTX Kartu Visual diunduh');
+  showToast('File .PPTX Kartu Visual rapi diunduh');
 }
 
 // =========================================================================
-// 11. EXPORTS (PDF, WORD, EXCEL) & PAPER CONTROLS
+// 12. CLEAN EXPORTS (PDF, WORD, EXCEL) & PAPER CALIBRATION CONTROLS
 // =========================================================================
 function exportPdfFile() {
   const body = document.getElementById('doc-editable-body');
   if (!body || !window.html2pdf) return window.print();
   const g = getPaperGeometry();
   const safeFile = (lastParsedMeta.title || 'Dokumen').slice(0, 30).replace(/[^a-zA-Z0-9\s-]/g, '').trim() || 'Dokumen';
+
+  const prevTransform = body.style.transform;
+  const prevWidth = body.style.width;
+  body.style.transform = 'none';
+  body.style.width = `${g.wMm}mm`;
+
   const cards = body.querySelectorAll('.pk-page-card');
   cards.forEach(c => { c.style.margin = '0'; c.style.boxShadow = 'none'; });
-  window.html2pdf().set({ margin: 0, filename: `${safeFile}.pdf`, image: { type: 'jpeg', quality: 0.98 }, html2canvas: { scale: 2, useCORS: true, allowTaint: true }, jsPDF: { unit: 'mm', format: [g.wMm, g.hMm], orientation: 'portrait' }, pagebreak: { mode: ['css', 'legacy'] } }).from(body).save().then(() => {
-    cards.forEach(c => { c.style.margin = '0 auto 14px auto'; c.style.boxShadow = '0 2px 10px rgba(0,0,0,0.08)'; });
-    showToast('File .PDF rapi tanpa baris tumpang tindih diunduh');
+
+  window.html2pdf().set({
+    margin: 0,
+    filename: `${safeFile}.pdf`,
+    image: { type: 'jpeg', quality: 0.98 },
+    html2canvas: { scale: 2, useCORS: true, allowTaint: true },
+    jsPDF: { unit: 'mm', format: [g.wMm, g.hMm], orientation: 'portrait' },
+    pagebreak: { mode: ['css', 'legacy'] }
+  }).from(body).save().then(() => {
+    cards.forEach(c => { c.style.margin = '0 auto 14px auto'; c.style.boxShadow = '0 2px 12px rgba(0,0,0,0.09)'; });
+    body.style.transform = prevTransform;
+    body.style.width = prevWidth;
+    applyResponsiveViewportScale();
+    showToast(`File .PDF (${g.wMm}×${g.hMm}mm) rapi tanpa baris terpotong diunduh`);
   });
 }
 
@@ -1671,14 +1932,14 @@ function exportDocxFile() {
     const inner = card.querySelector('.pk-page-inner')?.innerHTML || '';
     const fn = card.querySelector('.pk-page-footnotes')?.innerHTML || '';
     const num = card.querySelector('.pk-page-footer')?.innerText.trim() || '';
-    return `<div>${inner}${fn ? `<div style="border-top:1px solid #334155;margin-top:8pt;padding-top:4pt;font-size:8.5pt;">${fn}</div>` : ''}${num ? `<p style="text-align:center;font-size:10pt;margin-top:6pt;">${escapeHtml(num)}</p>` : ''}</div>${idx < cards.length - 1 ? `<br clear="all" style="page-break-before:always;" />` : ''}`;
+    return `<div>${inner}${fn ? `<div style="border-top:1px solid #334155;margin-top:8pt;padding-top:4pt;font-size:${(g.autoFontPt - 3).toFixed(1)}pt;">${fn}</div>` : ''}${num ? `<p style="text-align:center;font-size:${(g.autoFontPt - 1.5).toFixed(1)}pt;margin-top:6pt;">${escapeHtml(num)}</p>` : ''}</div>${idx < cards.length - 1 ? `<br clear="all" style="page-break-before:always;" />` : ''}`;
   }).join('');
-  const wordHtml = `<html xmlns:o='urn:schemas-microsoft-com:office:office' xmlns:w='urn:schemas-microsoft-com:office:word' xmlns='http://www.w3.org/TR/REC-html40'><head><meta charset='utf-8'><style>@page Section1{size:${g.wMm}mm ${g.hMm}mm;margin:${g.mTop}cm ${g.mRight}cm ${g.mBottom}cm ${g.mLeft}cm;}div.Section1{page:Section1;}body{font-family:${g.font};font-size:${g.autoFontPt}pt;line-height:1.5;}</style></head><body><div class='Section1'>${pagesWordHtml}</div></body></html>`;
+  const wordHtml = `<html xmlns:o='urn:schemas-microsoft-com:office:office' xmlns:w='urn:schemas-microsoft-com:office:word' xmlns='http://www.w3.org/TR/REC-html40'><head><meta charset='utf-8'><style>@page Section1{size:${g.wMm}mm ${g.hMm}mm;margin:${g.mTop}cm ${g.mRight}cm ${g.mBottom}cm ${g.mLeft}cm;}div.Section1{page:Section1;}body{font-family:${g.font};font-size:${g.autoFontPt}pt;line-height:${g.lineHeight};}</style></head><body><div class='Section1'>${pagesWordHtml}</div></body></html>`;
   const a = document.createElement('a');
   a.href = URL.createObjectURL(new Blob(['\ufeff', wordHtml], { type: 'application/msword;charset=utf-8' }));
   a.download = `${safeFile}.doc`;
   a.click();
-  showToast('File Word (.DOC) diunduh');
+  showToast(`File Word .DOC (${g.wMm}×${g.hMm}mm · margin ${g.mTop}-${g.mLeft}-${g.mBottom}-${g.mRight}cm) diunduh`);
 }
 
 function exportXlsxFile() {
@@ -1687,7 +1948,12 @@ function exportXlsxFile() {
   const refRows = [['No', 'Judul', 'Penulis', 'Tahun', 'Jurnal/Penerbit', 'DOI/URL']];
   (studioVerifiedRefs.length ? studioVerifiedRefs : savedShelf).forEach((r, i) => refRows.push([i + 1, r.title, (r.authors || []).join(', '), r.year, r.venue, r.doi || r.url]));
   window.XLSX.utils.book_append_sheet(wb, window.XLSX.utils.aoa_to_sheet(refRows), 'Referensi');
-  window.XLSX.writeFile(wb, 'Referensi-PustakaKita.xlsx');
+  if (studioCountryDataCache && studioCountryDataCache.metrics) {
+    const cRows = [['Negara', 'Indikator', 'Capaian Resmi', 'Tahun', 'Sumber']];
+    studioCountryDataCache.metrics.forEach(m => cRows.push([studioCountryDataCache.countryName, m.indicator, m.value, m.year, m.source]));
+    window.XLSX.utils.book_append_sheet(wb, window.XLSX.utils.aoa_to_sheet(cRows), `Data_${studioCountryDataCache.iso}`);
+  }
+  window.XLSX.writeFile(wb, 'Referensi-dan-Data-PustakaKita.xlsx');
 }
 
 function toggleAdvancedStudioOptions() { ensureVisualLayoutOptionExists(); document.getElementById('studio-advanced-box').classList.toggle('hidden'); }
@@ -1696,21 +1962,40 @@ function switchStudioMode(mode) {
   document.getElementById('studio-pane-ppt').classList.toggle('hidden', mode !== 'ppt');
   document.getElementById('stmode-doc').className = mode === 'doc' ? 'px-3 py-1.5 rounded-lg bg-teal-700 text-white font-semibold' : 'px-3 py-1.5 rounded-lg themed-subtle border themed-border font-semibold';
   document.getElementById('stmode-ppt').className = mode === 'ppt' ? 'px-3 py-1.5 rounded-lg bg-teal-700 text-white font-semibold' : 'px-3 py-1.5 rounded-lg themed-subtle border themed-border font-semibold';
+  if (mode === 'doc') applyResponsiveViewportScale();
 }
 
 function applyPaperPreset(silent = false) {
   const p = document.getElementById('st-paper-preset').value;
   document.getElementById('custom-paper-dims').classList.toggle('hidden', p !== 'custom');
-  if (p === 'a4') { document.getElementById('st-width-mm').value = 210; document.getElementById('st-height-mm').value = 297; }
-  else if (p === 'b5') { document.getElementById('st-width-mm').value = 176; document.getElementById('st-height-mm').value = 250; }
-  else if (p === 'f4') { document.getElementById('st-width-mm').value = 215; document.getElementById('st-height-mm').value = 330; }
+  let w = 210, h = 297;
+  if (p === 'a4') { w = 210; h = 297; }
+  else if (p === 'b5') { w = 176; h = 250; }
+  else if (p === 'f4') { w = 215; h = 330; }
+  else {
+    w = Number(document.getElementById('st-width-mm').value) || 210;
+    h = Number(document.getElementById('st-height-mm').value) || 297;
+  }
+
+  document.getElementById('st-width-mm').value = w;
+  document.getElementById('st-height-mm').value = h;
+
+  const std = getStandardMarginsForPaper(w, h);
+  if (document.getElementById('st-m-top')) document.getElementById('st-m-top').value = std.top;
+  if (document.getElementById('st-m-bottom')) document.getElementById('st-m-bottom').value = std.bottom;
+  if (document.getElementById('st-m-left')) document.getElementById('st-m-left').value = std.left;
+  if (document.getElementById('st-m-right')) document.getElementById('st-m-right').value = std.right;
+
   syncSheetTypography(!silent);
 }
 
 function syncSheetTypography(notify = true) {
   if (lastGeneratedConfig) {
     renderDocumentFromConfig(lastGeneratedConfig);
-    if (notify) showToast(`Halaman & proporsi tulisan disesuaikan otomatis (${getPaperGeometry().wMm}×${getPaperGeometry().hMm} mm)`);
+    if (notify) {
+      const g = getPaperGeometry();
+      showToast(`Ukuran kertas ${g.wMm}×${g.hMm}mm, margin ${g.mTop}-${g.mLeft}-${g.mBottom}-${g.mRight}cm & font ${g.autoFontPt}pt dirakit otomatis`);
+    }
     return;
   }
   const g = getPaperGeometry();
@@ -1720,8 +2005,10 @@ function syncSheetTypography(notify = true) {
     c.style.height = `${g.hMm}mm`;
     c.style.padding = `${g.mTop}cm ${g.mRight}cm ${g.mBottom}cm ${g.mLeft}cm`;
     c.style.fontSize = `${g.autoFontPt}pt`;
+    c.style.lineHeight = g.lineHeight;
     c.style.fontFamily = g.isAr ? "'Amiri', serif" : g.font;
   });
+  applyResponsiveViewportScale();
 }
 
 function execDocCmd(cmd) { document.getElementById('doc-editable-body').focus(); document.execCommand(cmd, false, null); }
@@ -1734,5 +2021,11 @@ function insertCustomTableIntoPaper() {
 function insertPageBreakIntoPaper() {
   const nextNum = document.querySelectorAll('.pk-page-card').length + 1;
   document.getElementById('doc-editable-body').insertAdjacentHTML('beforeend', createPhysicalPageHtml(`<h3 style="font-weight:bold;margin-bottom:8pt;">Lanjutan Pembahasan</h3><p style="text-indent:0.9cm;font-weight:normal;">Tuliskan lanjutan materi di sini...</p>`, String(nextNum), false, ''));
+  applyResponsiveViewportScale();
 }
+
+window.addEventListener('resize', () => {
+  clearTimeout(window._pkResizeTimer);
+  window._pkResizeTimer = setTimeout(applyResponsiveViewportScale, 150);
+});
 // === END OF STUDIO.JS ===

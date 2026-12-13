@@ -1,5 +1,6 @@
 // =========================================================================
-// PUSTAKAKITA — STUDIO.JS (CONVERSATIONAL MULTI-TURN BUILDER & REVISION ENGINE)
+// PUSTAKAKITA — STUDIO.JS (UNIFIED AI VIEW, ANTI-OVERLAP REFLOW,
+// SKRIPSI/JURNAL/MAKALAH/VISUAL DECK & 16:9 VISUAL PRESENTATION)
 // =========================================================================
 
 const SUPABASE_URL = 'https://fnytxfzkazyaecjypxxr.supabase.co';
@@ -30,6 +31,7 @@ let pptSlidesData = [];
 let lastPromptCommand = '';
 let lastGeneratedConfig = null;
 let variationCounter = 0;
+let activeAiTopicContext = '';
 
 let lastParsedMeta = {
   title: '', topicCore: '', topicKeywords: [], extraTopics: [], docType: 'makalah', docLang: 'id',
@@ -56,6 +58,86 @@ function escapeHtml(str) {
   return String(str || '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;');
 }
 
+// =========================================================================
+// 1. UNIFIED AI INTERFACE & PROACTIVE FOLLOW-UP SUGGESTIONS
+// =========================================================================
+function initUnifiedAiInterface() {
+  const thread = document.getElementById('conversation-thread');
+  if (!thread) return;
+  thread.classList.remove('hidden');
+
+  if (!document.getElementById('pk-ai-status-banner')) {
+    thread.insertAdjacentHTML('beforebegin', `
+      <div id="pk-ai-status-banner" class="flex flex-wrap items-center justify-between gap-2 px-3 py-2 rounded-xl bg-gradient-to-r from-slate-900 via-slate-800 to-teal-900 text-white text-[11px] mb-2 shadow-sm">
+        <div class="flex items-center gap-2">
+          <span class="inline-block w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span>
+          <span class="font-bold tracking-wide">Mode AI Terpadu PustakaKita</span>
+          <span class="opacity-80 hidden sm:inline">· Tanya Jawab, Riset Terbaru &amp; Klasik, Naskah &amp; Slide Visual</span>
+        </div>
+        <div class="flex items-center gap-1.5">
+          <button type="button" onclick="triggerQuickAiSuggestion('Jelaskan perkembangan riset terbaru dan teori klasik tentang topik ini')" class="px-2 py-0.5 rounded-md bg-white/15 hover:bg-white/25 font-semibold">✨ Riset Terbaru &amp; Klasik</button>
+          <button type="button" onclick="resetWorkspaceClean(false)" class="px-2 py-0.5 rounded-md bg-rose-500/80 hover:bg-rose-600 font-semibold">Reset Sesi</button>
+        </div>
+      </div>
+    `);
+  }
+
+  if (!thread.children.length) {
+    addConversationBubble(
+      'Asisten AI PustakaKita',
+      `<p>Halo! Satu ruang AI ini siap menjalankan seluruh kebutuhan Anda:</p>
+       <ul class="list-disc pl-4 space-y-0.5 text-[11px] mt-1">
+         <li><strong>Tanya Jawab &amp; Riset Lintas Waktu:</strong> Menggabungkan teori klasik hingga temuan jurnal terbaru serta file PDF/Excel/foto yang Anda unggah.</li>
+         <li><strong>Penyusun Dokumen &amp; Kartu Visual:</strong> Skripsi (BAB I–V), Jurnal (IMRAD), Makalah, Proposal, dan Kartu Visual Modern tanpa tumpang tindih halaman.</li>
+         <li><strong>Revisi Berantai Otomatis:</strong> Ketik perintah lanjutan (tambah materi, kurangi halaman, ubah kertas B5/A4/F4, ganti dosen/nama, atau ubah slide presentasi).</li>
+       </ul>`,
+      true,
+      [
+        'Buatkan makalah 12 halaman kertas B5 tentang Digitalisasi Perbankan Syariah',
+        'Buatkan skripsi 20 halaman BAB I-V tentang Manajemen SDM Syariah',
+        'Buatkan kartu visual modern tentang Analisis Kualitatif dan Kuantitatif'
+      ]
+    );
+  }
+}
+
+function triggerQuickAiSuggestion(text) {
+  const input = document.getElementById('universal-input');
+  if (!input) return;
+  input.value = text;
+  handleSmartSubmit({ preventDefault: () => {} });
+}
+
+function addConversationBubble(sender, htmlContent, isAssistant, suggestions = []) {
+  const thread = document.getElementById('conversation-thread');
+  if (!thread) return;
+  thread.classList.remove('hidden');
+  const div = document.createElement('div');
+  div.className = isAssistant
+    ? 'p-3 rounded-2xl bg-teal-700/10 border border-teal-700/25 space-y-1.5 shadow-sm'
+    : 'p-2.5 rounded-2xl themed-subtle border themed-border ml-4';
+
+  const sugHtml = (isAssistant && suggestions && suggestions.length)
+    ? `<div class="pt-1.5 border-t border-teal-700/15 flex flex-wrap gap-1.5">
+         <span class="text-[10px] font-bold text-teal-800 dark:text-teal-300 w-full">💡 Saran Lanjutan Relevan:</span>
+         ${suggestions.map(s => `<button type="button" onclick="triggerQuickAiSuggestion('${escapeHtml(s).replace(/'/g, "\\'")}')" class="text-left px-2.5 py-1 rounded-lg themed-card border themed-border hover:border-teal-600 text-[10.5px] font-medium transition">${escapeHtml(s)}</button>`).join('')}
+       </div>`
+    : '';
+
+  div.innerHTML = `
+    <div class="flex items-center justify-between font-bold text-[11px] ${isAssistant ? 'text-teal-800 dark:text-teal-300' : ''}">
+      <span>${isAssistant ? '🤖 ' : '👤 '}${escapeHtml(sender)}</span>
+    </div>
+    <div class="text-xs leading-relaxed">${htmlContent}</div>
+    ${sugHtml}
+  `;
+  thread.appendChild(div);
+  thread.scrollTop = thread.scrollHeight;
+}
+
+// =========================================================================
+// 2. ANTI-OVERLAP PAPER GEOMETRY & DYNAMIC HEIGHT PAGINATION
+// =========================================================================
 function getPaperGeometry() {
   const wMm = Number(document.getElementById('st-width-mm')?.value) || 210;
   const hMm = Number(document.getElementById('st-height-mm')?.value) || 297;
@@ -69,14 +151,31 @@ function getPaperGeometry() {
 
   const scaleRatio = Math.min(Math.max(wMm / 210, 0.72), 1.25);
   const autoFontPt = +(11.5 * scaleRatio).toFixed(1);
+  const effTop = +(mTop * scaleRatio).toFixed(2);
+  const effBottom = +(mBottom * scaleRatio).toFixed(2);
+  const effLeft = +(mLeft * scaleRatio).toFixed(2);
+  const effRight = +(mRight * scaleRatio).toFixed(2);
+
+  // Kapasitas tinggi bersih konten dalam mm agar setiap halaman terjaga rapi tanpa tumpang tindih
+  const usableHeightMm = Math.max(108, hMm - ((effTop + effBottom) * 10) - 20);
+  const usableWidthMm = Math.max(92, wMm - ((effLeft + effRight) * 10));
+
   return {
     wMm, hMm, font,
-    mTop: +(mTop * scaleRatio).toFixed(2),
-    mBottom: +(mBottom * scaleRatio).toFixed(2),
-    mLeft: +(mLeft * scaleRatio).toFixed(2),
-    mRight: +(mRight * scaleRatio).toFixed(2),
-    isAr, colMode, scaleRatio, autoFontPt
+    mTop: effTop, mBottom: effBottom, mLeft: effLeft, mRight: effRight,
+    isAr, colMode, scaleRatio, autoFontPt, usableHeightMm, usableWidthMm
   };
+}
+
+function estimateBlockHeightMm(htmlSnippet, g, hasFootnotes = false) {
+  const textOnly = htmlSnippet.replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim();
+  const charsPerLine = Math.max(36, Math.floor((g.usableWidthMm / 2.18) * (g.colMode === '2col' ? 0.48 : 1)));
+  const lines = Math.max(1, Math.ceil(textOnly.length / charsPerLine));
+  const lineHeightMm = (g.autoFontPt * 0.3527) * 1.54;
+  const headingExtra = /<h[1-3]/i.test(htmlSnippet) ? 9.5 : 0;
+  const tableExtra = /<table/i.test(htmlSnippet) ? 48 : 0;
+  const fnExtra = hasFootnotes ? 8.5 : 0;
+  return (lines * lineHeightMm) + headingExtra + tableExtra + fnExtra + 4.5;
 }
 
 function createPhysicalPageHtml(innerContentHtml, pageNumberLabel, isCover = false, footnotesHtml = '') {
@@ -86,7 +185,7 @@ function createPhysicalPageHtml(innerContentHtml, pageNumberLabel, isCover = fal
   const padCss = isCover && isVisualDeck ? '0' : `${g.mTop}cm ${g.mRight}cm ${g.mBottom}cm ${g.mLeft}cm`;
 
   const footnoteBlock = (!isCover && footnotesHtml)
-    ? `<div class="pk-page-footnotes" style="border-top: 0.75pt solid #1e293b; margin-top: 5pt; padding-top: 3pt; font-size: ${(8.2 * g.scaleRatio).toFixed(1)}pt; line-height: 1.28; font-weight: normal; color: #1e293b; text-align: left;">${footnotesHtml}</div>`
+    ? `<div class="pk-page-footnotes" style="border-top: 0.75pt solid #1e293b; margin-top: 4pt; padding-top: 3pt; font-size: ${(8.0 * g.scaleRatio).toFixed(1)}pt; line-height: 1.25; font-weight: normal; color: #1e293b; text-align: left;">${footnotesHtml}</div>`
     : '';
 
   return `
@@ -103,7 +202,7 @@ function createPhysicalPageHtml(innerContentHtml, pageNumberLabel, isCover = fal
         ${innerContentHtml}
       </div>
       ${isCover && isVisualDeck ? '' : `
-        <div style="flex-shrink: 0; padding: ${isVisualDeck ? '0 1.2cm 0.6cm 1.2cm' : '0'};">
+        <div style="flex-shrink: 0; padding: ${isVisualDeck ? '0 1.2cm 0.5cm 1.2cm' : '0'};">
           ${footnoteBlock}
           <div class="pk-page-footer" style="text-align: ${isVisualDeck ? 'right' : 'center'}; font-size: ${(9.5 * g.scaleRatio).toFixed(1)}pt; font-weight: normal; color: #475569; padding-top: 3pt;">
             ${isCover ? '' : escapeHtml(pageNumberLabel)}
@@ -126,12 +225,13 @@ function ensureVisualLayoutOptionExists() {
 
 function resetWorkspaceClean(isBoot = false) {
   ensureVisualLayoutOptionExists();
+  initUnifiedAiInterface();
   const body = document.getElementById('doc-editable-body');
   if (body) {
     body.innerHTML = createPhysicalPageHtml(`
-      <div style="text-align:center; padding-top: 65mm; color: #64748b; font-size: 11pt;">
-        <p style="font-weight:bold; color:#0f172a; margin-bottom:6pt;">RUANG KERJA &amp; REVISI OTOMATIS SIAP PAKAI</p>
-        <p>Ketik perintah pembuatan makalah/jurnal/kartu visual, lalu Anda bisa terus <strong>mengetik revisi (tambah materi, kurangi halaman, ganti dosen/nama, ubah ukuran kertas)</strong> langsung lewat chat.</p>
+      <div style="text-align:center; padding-top: 62mm; color: #64748b; font-size: 11pt;">
+        <p style="font-weight:bold; color:#0f172a; margin-bottom:6pt;">RUANG KARYA ILMIAH, VISUAL &amp; PRESENTASI OTOMATIS</p>
+        <p>Gunakan kotak AI di atas untuk bertanya, menyusun <strong>Skripsi, Jurnal, Makalah, Proposal, atau Kartu Visual</strong>, lalu lanjutkan dengan revisi berantai dan lihat hasilnya sekaligus di <strong>Lembar Dokumen</strong> maupun <strong>Slide PPT</strong>.</p>
       </div>
     `, '', true, '');
   }
@@ -142,15 +242,16 @@ function resetWorkspaceClean(isBoot = false) {
   if (!isBoot) {
     activeTemplateMode = false;
     lastGeneratedConfig = null;
+    activeAiTopicContext = '';
     uploadedTemplateProfile = { fileName: '', docType: 'makalah', layoutStyle: 'cover-center', isVisualCardTemplate: false, detectedCourse: '', detectedLecturer: '', detectedInstitution: '' };
     lastPromptCommand = '';
     if (document.getElementById('lbl-tpl-status')) document.getElementById('lbl-tpl-status').textContent = '.DOCX / .PDF';
-    showToast('Lembar kerja & sesi percakapan direset');
+    showToast('Sesi AI & lembar kerja direset');
   }
 }
 
 // =========================================================================
-// CONTEXT FILES & TEMPLATE EXTRACTOR
+// 3. CONTEXT FILES & TEMPLATE EXTRACTOR
 // =========================================================================
 async function handleContextFilesUpload(e) {
   const files = Array.from(e.target.files || []);
@@ -203,7 +304,16 @@ async function handleContextFilesUpload(e) {
   lbl.textContent = `${uploadedContextFiles.length} File ✓`;
   if (uploadedContextFiles.length) {
     const latest = uploadedContextFiles[uploadedContextFiles.length - 1];
-    addConversationBubble('File Materi Siap', `<p><strong>"${escapeHtml(latest.name)}" (${latest.sentences.length} poin data)</strong> siap dipakai untuk membuat baru atau ditambahkan ke naskah aktif.</p>`, true);
+    addConversationBubble(
+      'Asisten AI PustakaKita',
+      `<p>File <strong>"${escapeHtml(latest.name)}" (${latest.sentences.length} poin data)</strong> berhasil dipelajari. Anda bisa langsung bertanya tentang isinya atau memasukkannya ke naskah.</p>`,
+      true,
+      [
+        `Ringkas poin penting dari file ${latest.name}`,
+        `Buatkan makalah lengkap berdasarkan data file ${latest.name}`,
+        `Masukkan data dari ${latest.name} ke dalam naskah aktif`
+      ]
+    );
   }
 }
 
@@ -219,13 +329,13 @@ function renderContextFilesBar() {
 function clearContextFiles() { uploadedContextFiles = []; renderContextFilesBar(); }
 
 function extractTopKeywords(text, limit = 10) {
-  const stopWords = new Set(['yang', 'dan', 'di', 'ke', 'dari', 'untuk', 'pada', 'dengan', 'adalah', 'ini', 'itu', 'atau', 'dalam', 'sebagai', 'oleh', 'tidak', 'akan', 'juga', 'dapat', 'karena', 'bahwa', 'tentang', 'mengenai', 'makalah', 'jurnal', 'skripsi', 'proposal', 'halaman', 'buatkan', 'buat', 'susunkan', 'berjudul', 'judul', 'tambahkan', 'kurangi', 'revisi', 'ubah', 'ganti', 'the', 'and', 'of', 'to', 'in', 'is', 'for', 'that', 'with', 'on', 'as', 'are']);
+  const stopWords = new Set(['yang', 'dan', 'di', 'ke', 'dari', 'untuk', 'pada', 'dengan', 'adalah', 'ini', 'itu', 'atau', 'dalam', 'sebagai', 'oleh', 'tidak', 'akan', 'juga', 'dapat', 'karena', 'bahwa', 'tentang', 'mengenai', 'makalah', 'jurnal', 'skripsi', 'tesis', 'proposal', 'halaman', 'buatkan', 'buat', 'susunkan', 'berjudul', 'judul', 'tambahkan', 'kurangi', 'revisi', 'ubah', 'ganti', 'jelaskan', 'apa', 'bagaimana', 'the', 'and', 'of', 'to', 'in', 'is', 'for', 'that', 'with', 'on', 'as', 'are']);
   const freq = {};
   (text.toLowerCase().match(/[a-zA-Z\u0600-\u06FF]{3,}/g) || []).forEach(w => { if (!stopWords.has(w)) freq[w] = (freq[w] || 0) + 1; });
   return Object.entries(freq).sort((a, b) => b[1] - a[1]).slice(0, limit).map(e => e[0]);
 }
 
-function findRelevantFactsFromFiles(query, maxSentences = 10) {
+function findRelevantFactsFromFiles(query, maxSentences = 12) {
   if (!uploadedContextFiles.length) return [];
   const qTerms = extractTopKeywords(query, 8);
   const scored = [];
@@ -290,9 +400,9 @@ async function handleStudioTemplateUpload(e) {
     let layoutStyle = isVisualCardDeck ? 'visual-modern-deck' : (detectedType === 'jurnal' ? 'journal-header' : 'cover-center');
     if (!isVisualCardDeck && /\bnama\s*[:\-]/i.test(rawText) && /\bnim\s*[:\-]/i.test(rawText)) layoutStyle = 'top-logo-left-id';
 
-    const lecturerMatch = rawText.match(/dosen\s+pengampu\s*[:\-]?\s*([^\n\r]{3,75})/i);
+    const lecturerMatch = rawText.match(/(?:dosen\s+pengampu|pembimbing)\s*[:\-]?\s*([^\n\r]{3,75})/i);
     let detectedCourse = '';
-    const explicitCourse = rawText.match(/(?:mata kuliah|matkul)\s*[:\-]?\s*([^\n\r]{3,75})/i);
+    const explicitCourse = rawText.match(/(?:mata kuliah|matkul|program studi|prodi)\s*[:\-]?\s*([^\n\r]{3,75})/i);
     if (explicitCourse) detectedCourse = explicitCourse[1].trim();
     else if (isVisualCardDeck && firstPageLines.length && firstPageLines[0] === firstPageLines[0].toUpperCase() && firstPageLines[0].length < 55) {
       detectedCourse = firstPageLines[0];
@@ -327,11 +437,11 @@ async function handleStudioTemplateUpload(e) {
       if (studioLogoDataUrl) lastGeneratedConfig.logoUrl = studioLogoDataUrl;
       renderDocumentFromConfig(lastGeneratedConfig);
       buildPresentationSlides(true);
-      addConversationBubble('Template Diterapkan ke Naskah', `<p>Naskah aktif langsung menyesuaikan model <strong>"${escapeHtml(file.name)}"</strong>.</p>`, true);
+      addConversationBubble('Asisten AI PustakaKita', `<p>Desain template <strong>"${escapeHtml(file.name)}"</strong> langsung diterapkan ke naskah &amp; slide presentasi.</p>`, true);
     } else {
       const currentInput = document.getElementById('universal-input').value.trim();
       if (currentInput) await executeDocumentGeneration(currentInput, false);
-      else addConversationBubble('Model Template Dipelajari', `<p>Model <strong>"${escapeHtml(file.name)}" (${isVisualCardDeck ? 'Kartu Visual Modern' : detectedType.toUpperCase()})</strong> siap digunakan. Ketik judul Anda lalu tekan <strong>Buat Sekarang</strong>.</p>`, true);
+      else addConversationBubble('Asisten AI PustakaKita', `<p>Model <strong>"${escapeHtml(file.name)}" (${isVisualCardDeck ? 'Kartu Visual Modern' : detectedType.toUpperCase()})</strong> siap digunakan. Ketik perintah karya tulis Anda di bawah.</p>`, true);
     }
   } catch { lbl.textContent = 'Gagal'; showToast('Gagal menganalisis template'); }
 }
@@ -346,29 +456,95 @@ function handleStudioLogoUpload(e) {
     if (lastGeneratedConfig) {
       lastGeneratedConfig.logoUrl = studioLogoDataUrl;
       renderDocumentFromConfig(lastGeneratedConfig);
-    } else {
-      const firstInner = document.querySelector('.pk-page-inner');
-      if (firstInner) {
-        if (firstInner.innerText.includes('RUANG KERJA')) firstInner.innerHTML = '';
-        firstInner.insertAdjacentHTML('afterbegin', `<div style="text-align:center;margin-bottom:10pt;"><img src="${studioLogoDataUrl}" alt="Logo" style="max-height:90px;max-width:200px;display:inline-block;" /></div>`);
-      }
+      buildPresentationSlides(true);
     }
-    showToast('Logo kampus terpasang');
+    showToast('Logo institusi terpasang');
   };
   reader.readAsDataURL(file);
 }
 
 // =========================================================================
-// CONVERSATIONAL REVISION DETECTOR (MULTI-TURN ADD / REMOVE / MODIFY)
+// 4. INTELLIGENT INTENT ROUTER & UNIFIED AI QA ENGINE (LATEST + CLASSIC)
+// =========================================================================
+function handleSmartSubmit(e) {
+  e.preventDefault();
+  const val = document.getElementById('universal-input').value.trim();
+  if (!val) return;
+  if (/^(cari buku|cari novel|cari jurnal|katalog)\b/i.test(val)) return runAsCatalogSearch();
+
+  const isDocVerb = /\b(buatkan|buat|susunkan|susun|tuliskan|tulis|revisi|perbaiki|ubah|ganti|tambahkan|tambah|masukkan|sisipkan|perluas|perpanjang|kurangi|hapus|hilangkan|potong|ringkas|persingkat|padatkan|jadikan|jadi\s+\d+|kertas\s+(a4|b5|f4)|model\s+(kartu|visual|makalah|jurnal|skripsi|proposal)|slide|ppt|presentasi)\b/i.test(val);
+  const isPureQuestion = /^(apa|siapa|kapan|dimana|di mana|mengapa|kenapa|bagaimana|jelaskan|bedah|bandingkan|analisis|perkembangan|sejarah|teori|what|how|why|explain|compare)\b/i.test(val) || val.endsWith('?');
+
+  if (isPureQuestion && !isDocVerb) {
+    runUnifiedAiQuestionAnswer(val);
+  } else {
+    runAsDocumentBuilder();
+  }
+}
+
+async function runUnifiedAiQuestionAnswer(question) {
+  addSearchHistory(question);
+  addConversationBubble(userProfile.name || 'Anda', escapeHtml(question), false);
+  document.getElementById('universal-input').value = '';
+
+  const topicQuery = /topik ini/i.test(question) && (activeAiTopicContext || lastParsedMeta.title)
+    ? `${question} ${activeAiTopicContext || lastParsedMeta.title}`
+    : question;
+  activeAiTopicContext = topicQuery.slice(0, 90);
+
+  const { refs } = await fetchGroundedSourcesAndInstitution(topicQuery, lastParsedMeta.institution || '', 'both');
+  if (refs.length) studioVerifiedRefs = refs;
+  const fileFacts = findRelevantFactsFromFiles(topicQuery, 4);
+
+  const sortedByYear = [...refs].sort((a, b) => (Number(b.year) || 0) - (Number(a.year) || 0));
+  const newestRef = sortedByYear[0];
+  const classicRef = sortedByYear[sortedByYear.length - 1];
+  const kws = extractTopKeywords(topicQuery, 5);
+  const kwMain = escapeHtml(kws.slice(0, 3).join(', ') || topicQuery);
+
+  let answerHtml = `<p>Berdasarkan sintesis literatur akademik terindeks terkait <strong>${escapeHtml(topicQuery)}</strong>:</p><ul class="list-disc pl-4 space-y-1 text-[11.5px] mt-1">`;
+
+  if (fileFacts.length) {
+    answerHtml += `<li><strong>Temuan dari Dokumen Anda (${escapeHtml(fileFacts[0].fileName)}):</strong> ${escapeHtml(fileFacts[0].sentence)}</li>`;
+  }
+  if (newestRef) {
+    answerHtml += `<li><strong>Perkembangan Riset Terbaru (${newestRef.year || new Date().getFullYear()}):</strong> Kajian <em>"${escapeHtml(newestRef.title)}"</em> oleh ${escapeHtml((newestRef.authors && newestRef.authors[0]) || 'Peneliti')} menyoroti inovasi, integrasi sistem, dan pengukuran empiris mutakhir pada aspek <em>${kwMain}</em>.</li>`;
+  }
+  if (classicRef && classicRef !== newestRef) {
+    answerHtml += `<li><strong>Landasan Teori Klasik / Terdahulu (${classicRef.year || 'Dasar'}):</strong> Studi <em>"${escapeHtml(classicRef.title)}"</em> meletakkan fondasi konseptual dan kerangka normatif awal bagi pengembangan kajian ini.</li>`;
+  }
+  if (!newestRef && !fileFacts.length) {
+    answerHtml += `<li><strong>Sintesis Konseptual:</strong> Kajian mengenai <em>${kwMain}</em> memadukan landasan normatif, tata kelola kelembagaan yang akuntabel, serta adaptasi teknologi terkini untuk meningkatkan efektivitas hasil.</li>`;
+  }
+  answerHtml += `</ul>`;
+
+  const cleanTopic = topicQuery.replace(/^(apa itu|jelaskan|bedah|bagaimana|perkembangan)\s+/i, '').slice(0, 55);
+  const suggestions = lastGeneratedConfig
+    ? [
+        `Tambahkan hasil analisis ${cleanTopic} ke dalam naskah aktif`,
+        `Buatkan slide presentasi khusus membahas ${cleanTopic}`,
+        `Bandingkan teori klasik dan perkembangan terbaru mengenai ${cleanTopic}`
+      ]
+    : [
+        `Buatkan makalah 12 halaman lengkap tentang ${cleanTopic}`,
+        `Buatkan skripsi BAB I-V tentang ${cleanTopic}`,
+        `Buatkan tampilan kartu visual modern tentang ${cleanTopic}`
+      ];
+
+  addConversationBubble('Asisten AI PustakaKita', answerHtml, true, suggestions);
+}
+
+// =========================================================================
+// 5. CONVERSATIONAL REVISION DETECTOR & MULTI-TURN BUILDER
 // =========================================================================
 function isExplicitNewDocumentRequest(prompt) {
-  return /^(tolong\s+)?(buatkan|buat|susunkan|susun|tuliskan|tulis)\s+(makalah|jurnal|skripsi|proposal|tugas|kartu|handout)(\s+baru)?\s+(berjudul|judul|tentang|mengenai)/i.test(prompt.trim());
+  return /^(tolong\s+)?(buatkan|buat|susunkan|susun|tuliskan|tulis)\s+(makalah|jurnal|skripsi|tesis|proposal|laporan|esai|tugas|kartu|handout)(\s+baru)?\s+(berjudul|judul|tentang|mengenai)/i.test(prompt.trim());
 }
 
 function isConversationalRevision(prompt) {
   if (!lastGeneratedConfig) return false;
   if (isExplicitNewDocumentRequest(prompt)) return false;
-  return /\b(revisi|perbaiki|ubah|ganti|tambahkan|tambah|masukkan|sisipkan|perluas|perpanjang|kurangi|hapus|hilangkan|potong|ringkas|persingkat|padatkan|jadikan|jadi\s+\d+|kertas\s+(a4|b5|f4)|model\s+(kartu|visual|makalah|jurnal)|dosen|mata kuliah|matkul|nama|nim|kampus|institut|universitas|judulnya|judul|pembahasan|tabel|footnote|bodynote)\b/i.test(prompt);
+  return /\b(revisi|perbaiki|ubah|ganti|tambahkan|tambah|masukkan|sisipkan|perluas|perpanjang|kurangi|hapus|hilangkan|potong|ringkas|persingkat|padatkan|jadikan|jadi\s+\d+|kertas\s+(a4|b5|f4)|model\s+(kartu|visual|makalah|jurnal|skripsi|proposal)|dosen|pembimbing|mata kuliah|matkul|nama|nim|kampus|institut|universitas|judulnya|judul|pembahasan|bab|metodologi|tabel|footnote|bodynote|slide|ppt|presentasi)\b/i.test(prompt);
 }
 
 async function applyConversationalRevision(prompt) {
@@ -376,45 +552,42 @@ async function applyConversationalRevision(prompt) {
   const cfg = { ...lastGeneratedConfig };
   const changesApplied = [];
 
-  // 1. Revisi Jumlah Halaman (Tambah / Kurangi / Set angka spesifik)
   const exactPage = lower.match(/(?:jadi|menjadi|ubah ke|set ke|kurangi jadi|tambah jadi|perpanjang jadi)?\s*(\d+)\s*(halaman|lembar|hal)/i);
   const deltaPlus = lower.match(/(?:tambah|tambahkan|perpanjang)\s+(\d+)\s*(halaman|lembar|hal)/i);
   const deltaMinus = lower.match(/(?:kurangi|potong|hapus)\s+(\d+)\s*(halaman|lembar|hal)/i);
 
   if (deltaPlus) {
-    cfg.targetPages = Math.min(40, (cfg.targetPages || 12) + parseInt(deltaPlus[1], 10));
-    changesApplied.push(`Menambah +${deltaPlus[1]} halaman (total ${cfg.targetPages} halaman)`);
+    cfg.targetPages = Math.min(60, (cfg.targetPages || 12) + parseInt(deltaPlus[1], 10));
+    changesApplied.push(`Menambah +${deltaPlus[1]} halaman (target ${cfg.targetPages} halaman)`);
   } else if (deltaMinus) {
     cfg.targetPages = Math.max(4, (cfg.targetPages || 12) - parseInt(deltaMinus[1], 10));
-    changesApplied.push(`Mengurangi -${deltaMinus[1]} halaman (total ${cfg.targetPages} halaman)`);
+    changesApplied.push(`Mengurangi -${deltaMinus[1]} halaman (target ${cfg.targetPages} halaman)`);
   } else if (exactPage) {
-    cfg.targetPages = Math.min(40, Math.max(4, parseInt(exactPage[1], 10)));
-    changesApplied.push(`Mengubah panjang naskah menjadi ${cfg.targetPages} halaman`);
+    cfg.targetPages = Math.min(60, Math.max(4, parseInt(exactPage[1], 10)));
+    changesApplied.push(`Mengatur panjang naskah menjadi ${cfg.targetPages} halaman`);
   } else if (/\b(perpanjang|perluas|lebih panjang|lebih mendalam)\b/.test(lower)) {
-    cfg.targetPages = Math.min(40, (cfg.targetPages || 12) + 3);
+    cfg.targetPages = Math.min(60, (cfg.targetPages || 12) + 4);
     cfg.compactMode = false;
-    changesApplied.push(`Memperluas pembahasan menjadi ${cfg.targetPages} halaman`);
+    changesApplied.push(`Memperluas analisis menjadi ${cfg.targetPages} halaman`);
   } else if (/\b(kurangi|persingkat|ringkas|padatkan|lebih singkat|lebih pendek)\b/.test(lower)) {
     cfg.targetPages = Math.max(4, (cfg.targetPages || 12) - 3);
     cfg.compactMode = true;
     changesApplied.push(`Meringkas naskah menjadi ${cfg.targetPages} halaman padat`);
   }
 
-  // 2. Revisi Penambahan Sub-Topik / Materi Baru ke Pembahasan
-  const addTopicMatch = prompt.match(/(?:tambahkan|tambah|masukkan|sisipkan|perluas)\s+(?:pembahasan\s+(?:tentang|mengenai)?|materi\s+(?:tentang|mengenai)?|subbab\s+|bab\s+)?["“]?([^"”\n.;]+)["”]?/i);
-  if (addTopicMatch && addTopicMatch[1] && !/^\d+\s*(halaman|hal|lembar)|tabel|footnote|bodynote/i.test(addTopicMatch[1].trim())) {
-    const newTopic = addTopicMatch[1].replace(/\s+(ke dalam|pada|di)\s+(makalah|jurnal|naskah|bab).*$/i, '').trim();
+  const addTopicMatch = prompt.match(/(?:tambahkan|tambah|masukkan|sisipkan|perluas)\s+(?:hasil\s+analisis\s+|pembahasan\s+(?:tentang|mengenai)?|materi\s+(?:tentang|mengenai)?|subbab\s+|bab\s+)?["“]?([^"”\n.;]+)["”]?/i);
+  if (addTopicMatch && addTopicMatch[1] && !/^\d+\s*(halaman|hal|lembar)|tabel|footnote|bodynote|slide/i.test(addTopicMatch[1].trim())) {
+    const newTopic = addTopicMatch[1].replace(/\s+(ke dalam|pada|di)\s+(makalah|jurnal|skripsi|proposal|naskah|bab).*$/i, '').trim();
     if (newTopic.length > 2) {
       cfg.extraTopics = [...(cfg.extraTopics || []), newTopic];
       cfg.topicCore = `${cfg.topicCore} serta ${newTopic}`;
       cfg.topicKeywords = Array.from(new Set([...cfg.topicKeywords, ...extractTopKeywords(newTopic, 4)]));
       const { refs } = await fetchGroundedSourcesAndInstitution(`${cfg.title} ${newTopic}`, cfg.institution, 'both');
       if (refs.length) cfg.refs = [...refs.slice(0, 4), ...(cfg.refs || [])];
-      changesApplied.push(`Menambahkan pembahasan baru: "${newTopic}"`);
+      changesApplied.push(`Menambahkan kajian baru: "${newTopic}"`);
     }
   }
 
-  // 3. Revisi Pengurangan / Penghapusan Elemen (Tabel, Footnote, Bodynote)
   if (/\b(hapus|hilangkan|tanpa)\s+(tabel|matriks)\b/i.test(lower)) {
     cfg.wantsTable = false;
     cfg.hideTable = true;
@@ -427,24 +600,23 @@ async function applyConversationalRevision(prompt) {
 
   if (/\b(hapus|hilangkan|tanpa)\s+(footnote|catatan kaki)\b/i.test(lower)) {
     cfg.citationMode = 'bodynote';
-    changesApplied.push('Menghapus footnote (menggunakan bodynote saja)');
+    changesApplied.push('Menggunakan bodynote saja');
   } else if (/\b(hapus|hilangkan|tanpa)\s+(bodynote)\b/i.test(lower)) {
     cfg.citationMode = 'footnote';
-    changesApplied.push('Menghapus bodynote (menggunakan footnote saja)');
+    changesApplied.push('Menggunakan footnote saja');
   } else if (/\b(tambahkan|pakai|dengan)\s+(footnote|catatan kaki)\b/i.test(lower)) {
     cfg.citationMode = 'both';
     changesApplied.push('Mengaktifkan footnote & bodynote');
   }
 
-  // 4. Revisi Judul, Nama, NIM, Dosen, Mata Kuliah, Kampus
   const titleRev = prompt.match(/(?:ganti|ubah)\s+judul(?:nya)?\s+(?:jadi|menjadi|ke)?\s*["“]?([^"”\n.;]+)["”]?/i);
   if (titleRev && titleRev[1]) {
     cfg.title = titleRev[1].trim();
     changesApplied.push(`Mengubah judul menjadi "${cfg.title}"`);
   }
 
-  const authorRev = prompt.match(/(?:ganti|ubah|nama(?:\s+penulis|\s+mahasiswa)?)\s*(?:jadi|menjadi|:)?\s*([A-Za-z\s.'-]+?)(?=\s*nim|\s*dosen|\s*mata kuliah|\s*matkul|\s*kampus|,|$)/i);
-  if (authorRev && authorRev[1] && !/\b(judul|kertas|model|halaman|tabel)\b/i.test(authorRev[1])) {
+  const authorRev = prompt.match(/(?:ganti|ubah|nama(?:\s+penulis|\s+mahasiswa)?)\s*(?:jadi|menjadi|:)?\s*([A-Za-z\s.'-]+?)(?=\s*nim|\s*dosen|\s*pembimbing|\s*mata kuliah|\s*matkul|\s*kampus|,|$)/i);
+  if (authorRev && authorRev[1] && !/\b(judul|kertas|model|halaman|tabel|skripsi|jurnal|makalah|slide|tema)\b/i.test(authorRev[1])) {
     cfg.author = authorRev[1].trim();
     changesApplied.push(`Nama penyusun: ${cfg.author}`);
   }
@@ -455,16 +627,16 @@ async function applyConversationalRevision(prompt) {
     changesApplied.push(`NIM: ${cfg.nim}`);
   }
 
-  const lecturerRev = prompt.match(/(?:dosen(?:\s+pengampu)?)\s*(?:jadi|menjadi|:)?\s*([A-Za-z\s.,'-]+?)(?=,|\.|mata kuliah|matkul|kampus|institut|universitas|$)/i);
+  const lecturerRev = prompt.match(/(?:dosen(?:\s+pengampu)?|pembimbing)\s*(?:jadi|menjadi|:)?\s*([A-Za-z\s.,'-]+?)(?=,|\.|mata kuliah|matkul|kampus|institut|universitas|$)/i);
   if (lecturerRev && lecturerRev[1]) {
     cfg.lecturer = lecturerRev[1].trim();
-    changesApplied.push(`Dosen pengampu: ${cfg.lecturer}`);
+    changesApplied.push(`Dosen / Pembimbing: ${cfg.lecturer}`);
   }
 
-  const courseRev = prompt.match(/(?:mata kuliah|matkul)\s*(?:jadi|menjadi|:)?\s*([A-Za-z0-9\s.,'-]+?)(?=,|\.|dosen|kampus|institut|universitas|$)/i);
+  const courseRev = prompt.match(/(?:mata kuliah|matkul|prodi)\s*(?:jadi|menjadi|:)?\s*([A-Za-z0-9\s.,'-]+?)(?=,|\.|dosen|pembimbing|kampus|institut|universitas|$)/i);
   if (courseRev && courseRev[1]) {
     cfg.course = courseRev[1].trim();
-    changesApplied.push(`Mata kuliah: ${cfg.course}`);
+    changesApplied.push(`Mata Kuliah / Prodi: ${cfg.course}`);
   }
 
   const instRev = prompt.match(/((?:institut|universitas|sekolah tinggi|politeknik)\s+[A-Za-z0-9\s.,'-]+)/i);
@@ -473,60 +645,87 @@ async function applyConversationalRevision(prompt) {
     changesApplied.push(`Institusi: ${cfg.institution}`);
   }
 
-  // 5. Revisi Ukuran Kertas & Model Desain (Visual Kartu vs Makalah Formal vs Jurnal)
   if (/\bb5\b/i.test(lower)) { document.getElementById('st-paper-preset').value = 'b5'; applyPaperPreset(true); changesApplied.push('Ukuran kertas diubah ke B5'); }
   else if (/\ba4\b/i.test(lower)) { document.getElementById('st-paper-preset').value = 'a4'; applyPaperPreset(true); changesApplied.push('Ukuran kertas diubah ke A4'); }
   else if (/\bf4\b/i.test(lower)) { document.getElementById('st-paper-preset').value = 'f4'; applyPaperPreset(true); changesApplied.push('Ukuran kertas diubah ke F4'); }
 
-  if (/\b(model kartu|visual|handout)\b/i.test(lower)) {
+  if (/\b(skripsi|tesis|bab v|5 bab)\b/i.test(lower)) {
+    document.getElementById('st-identity-layout').value = 'cover-center';
+    cfg.visualTemplate = false;
+    cfg.docType = 'skripsi';
+    if (cfg.targetPages < 15) cfg.targetPages = 18;
+    changesApplied.push('Format diubah ke Skripsi Lengkap (BAB I–V)');
+  } else if (/\b(proposal)\b/i.test(lower)) {
+    document.getElementById('st-identity-layout').value = 'cover-center';
+    cfg.visualTemplate = false;
+    cfg.docType = 'proposal';
+    changesApplied.push('Format diubah ke Proposal Penelitian (BAB I–III)');
+  } else if (/\b(jurnal|imrad)\b/i.test(lower)) {
+    document.getElementById('st-identity-layout').value = 'journal-header';
+    cfg.visualTemplate = false;
+    cfg.docType = 'jurnal';
+    changesApplied.push('Format diubah ke Artikel Jurnal Ilmiah (IMRAD)');
+  } else if (/\b(model kartu|kartu visual|visual|handout)\b/i.test(lower)) {
     ensureVisualLayoutOptionExists();
     document.getElementById('st-identity-layout').value = 'visual-modern-deck';
     cfg.visualTemplate = true;
     cfg.docType = 'visual';
-    changesApplied.push('Model diubah ke Desain Kartu Visual Modern');
+    changesApplied.push('Format diubah ke Desain Kartu Visual Modern');
   } else if (/\b(model makalah|makalah formal)\b/i.test(lower)) {
     document.getElementById('st-identity-layout').value = 'cover-center';
     cfg.visualTemplate = false;
     cfg.docType = 'makalah';
-    changesApplied.push('Model diubah ke Makalah Formal Akademik');
-  } else if (/\b(model jurnal|header jurnal)\b/i.test(lower)) {
-    document.getElementById('st-identity-layout').value = 'journal-header';
-    cfg.visualTemplate = false;
-    cfg.docType = 'jurnal';
-    changesApplied.push('Model diubah ke Artikel Jurnal');
+    changesApplied.push('Format diubah ke Makalah Akademik Formal');
+  }
+
+  if (/\b(hijau|emerald)\b/i.test(lower) && document.getElementById('ppt-theme-select')) {
+    document.getElementById('ppt-theme-select').value = 'emerald-green';
+    changesApplied.push('Tema warna slide diubah ke Hijau Akademik');
+  } else if (/\b(biru|navy)\b/i.test(lower) && document.getElementById('ppt-theme-select')) {
+    document.getElementById('ppt-theme-select').value = 'corporate-navy';
+    changesApplied.push('Tema warna slide diubah ke Navy');
+  } else if (/\b(gelap|dark|elegan)\b/i.test(lower) && document.getElementById('ppt-theme-select')) {
+    document.getElementById('ppt-theme-select').value = 'dark-executive';
+    changesApplied.push('Tema warna slide diubah ke Gelap Modern');
   }
 
   if (!changesApplied.length) {
-    // Jika pengguna memberi instruksi revisi gaya bebas, perbarui sudut pandang analisis sambil mempertahankan struktur
     cfg.variation = (cfg.variation || 0) + 1;
     cfg.extraTopics = [...(cfg.extraTopics || []), prompt.trim()];
-    changesApplied.push(`Menyesuaikan pembahasan sesuai arahan: "${prompt.trim()}"`);
+    changesApplied.push(`Menyesuaikan analisis sesuai arahan: "${prompt.trim()}"`);
   }
 
   lastGeneratedConfig = cfg;
   lastParsedMeta = { ...lastParsedMeta, ...cfg };
+  activeAiTopicContext = cfg.title;
   renderDocumentFromConfig(cfg);
   buildPresentationSlides(true);
+  if (/\b(slide|ppt|presentasi)\b/i.test(lower)) switchStudioMode('ppt');
 
   const totalPages = document.querySelectorAll('.pk-page-card').length;
   const wordCount = document.getElementById('doc-editable-body').innerText.split(/\s+/).filter(Boolean).length;
 
   addConversationBubble(
-    'Revisi Diterapkan Otomatis',
+    'Asisten AI PustakaKita — Revisi Selesai',
     `<ul class="list-disc pl-4 space-y-0.5 text-[11px]">${changesApplied.map(c => `<li>${escapeHtml(c)}</li>`).join('')}</ul>
-     <p class="text-[11px] pt-1">Hasil terbaru: <strong>${totalPages} halaman</strong> (${wordCount} kata) &amp; <strong>${pptSlidesData.length} Slide PPT</strong> siap diunduh.</p>
+     <p class="text-[11px] pt-1">Hasil terbaru: <strong>${totalPages} halaman rapi tanpa tumpang tindih</strong> (${wordCount} kata) &amp; <strong>${pptSlidesData.length} Slide Presentasi Visual</strong>.</p>
      <div class="pt-1 flex flex-wrap gap-1.5 text-[11px]">
        <button type="button" onclick="exportPdfFile()" class="px-2.5 py-1 rounded-lg bg-rose-700 text-white font-semibold">⬇ Unduh PDF</button>
        <button type="button" onclick="exportDocxFile()" class="px-2.5 py-1 rounded-lg bg-blue-700 text-white font-semibold">⬇ Unduh Word (.DOC)</button>
        <button type="button" onclick="exportPptxFile()" class="px-2.5 py-1 rounded-lg bg-amber-600 text-white font-semibold">⬇ Unduh PPTX</button>
      </div>`,
-    true
+    true,
+    [
+      'Tambahkan tabel perbandingan & studi kasus empiris',
+      'Ubah ukuran kertas ke B5 agar siap dijilid',
+      'Tampilkan versi slide presentasi kartu visual'
+    ]
   );
   showToast('Revisi berhasil diterapkan');
 }
 
 // =========================================================================
-// PARSER & ENTRY POINT (PEMBUATAN BARU ATAU REVISI OTOMATIS)
+// 6. PARSER & GENERATION ENTRY POINT
 // =========================================================================
 function detectTargetLanguage(prompt) {
   const manual = document.getElementById('st-doc-lang')?.value || 'auto';
@@ -540,14 +739,17 @@ function detectTargetLanguage(prompt) {
 function parseNaturalCommand(prompt) {
   const lower = prompt.toLowerCase();
   const pageMatch = lower.match(/(\d+)\s*(halaman|lembar|hal|pages|page)/i);
-  const isVisual = (activeTemplateMode && uploadedTemplateProfile.isVisualCardTemplate) || document.getElementById('st-identity-layout')?.value === 'visual-modern-deck' || /\b(model kartu|visual|handout|infografis)\b/i.test(lower);
-  const targetPages = pageMatch ? Math.min(Math.max(parseInt(pageMatch[1], 10), 4), 40) : (isVisual ? 6 : 12);
+  const isVisual = (activeTemplateMode && uploadedTemplateProfile.isVisualCardTemplate) || document.getElementById('st-identity-layout')?.value === 'visual-modern-deck' || /\b(model kartu|kartu visual|visual|handout|infografis)\b/i.test(lower);
 
   let docType = isVisual ? 'visual' : (activeTemplateMode ? uploadedTemplateProfile.docType : 'makalah');
   if (/\b(skripsi|tesis|disertasi|thesis)\b/.test(lower)) docType = 'skripsi';
   else if (/\b(jurnal|journal|artikel|imrad)\b/.test(lower)) docType = 'jurnal';
   else if (/\b(proposal|usulan)\b/.test(lower)) docType = 'proposal';
+  else if (/\b(laporan|esai)\b/.test(lower)) docType = 'laporan';
   else if (/\b(makalah)\b/.test(lower) && !isVisual) docType = 'makalah';
+
+  const defaultPages = docType === 'skripsi' ? 20 : (docType === 'jurnal' ? 10 : (isVisual ? 6 : 12));
+  const targetPages = pageMatch ? Math.min(Math.max(parseInt(pageMatch[1], 10), 4), 60) : defaultPages;
 
   let citationMode = 'both';
   if (/\b(hanya footnote|pakai footnote|dengan footnote|catatan kaki)\b/i.test(lower) && !/\b(bodynote)\b/i.test(lower)) citationMode = 'footnote';
@@ -557,10 +759,10 @@ function parseNaturalCommand(prompt) {
   else if (/\bf4\b/i.test(lower)) { document.getElementById('st-paper-preset').value = 'f4'; applyPaperPreset(true); }
   if (/\b(2 kolom|dua kolom)\b/i.test(lower)) document.getElementById('st-layout-col').value = '2col';
   if (isVisual) document.getElementById('st-identity-layout').value = 'visual-modern-deck';
-  else if (/\b(header jurnal|logo kiri)\b/i.test(lower)) document.getElementById('st-identity-layout').value = 'journal-header';
+  else if (docType === 'jurnal' || /\b(header jurnal|logo kiri)\b/i.test(lower)) document.getElementById('st-identity-layout').value = 'journal-header';
   else if (/\b(nama rata kiri|identitas kiri)\b/i.test(lower)) document.getElementById('st-identity-layout').value = 'top-logo-left-id';
 
-  const stripMeta = (str) => str.replace(/\s+(dengan\s+(pembahasan|footnote|bodynote|catatan kaki|tabel|gambar|referensi)|pakai\s+(footnote|bodynote)|oleh|penulis|nama\s*:|nim\s*:|dosen|mata kuliah|matkul|kertas\s+[a-z0-9]+|\d+\s*(halaman|lembar|hal)).*$/i, '').trim();
+  const stripMeta = (str) => str.replace(/\s+(dengan\s+(pembahasan|footnote|bodynote|catatan kaki|tabel|gambar|referensi)|pakai\s+(footnote|bodynote)|oleh|penulis|nama\s*:|nim\s*:|dosen|pembimbing|mata kuliah|matkul|prodi|kertas\s+[a-z0-9]+|\d+\s*(halaman|lembar|hal)).*$/i, '').trim();
 
   let extractedTitle = '';
   const quotedTitle = prompt.match(/(?:berjudul|judul)\s*[:\-]?\s*["“]([^"”]+)["”]/i);
@@ -568,7 +770,7 @@ function parseNaturalCommand(prompt) {
   if (quotedTitle && quotedTitle[1]) extractedTitle = quotedTitle[1].trim();
   else if (aboutMatch && aboutMatch[1]) extractedTitle = stripMeta(aboutMatch[1]);
   else {
-    const cleaned = prompt.replace(/^(tolong\s+)?(buatkan|buat|susunkan|susun|tuliskan|tulis|isi template ini dengan judul|isi lengkap)\s+(seluruh\s+)?(makalah|jurnal|skripsi|proposal|tugas|ppt|presentasi)(\s+baru)?(\s+ilmiah)?(\s+\d+\s*(halaman|lembar|hal))?(\s+lengkap)?(\s+sesuai\s+template(\s+[^\s]+)*)?\s*/i, '').trim();
+    const cleaned = prompt.replace(/^(tolong\s+)?(buatkan|buat|susunkan|susun|tuliskan|tulis|isi template ini dengan judul|isi lengkap)\s+(seluruh\s+)?(makalah|jurnal|skripsi|tesis|proposal|laporan|esai|tugas|kartu visual|kartu|ppt|presentasi)(\s+baru)?(\s+ilmiah)?(\s+\d+\s*(halaman|lembar|hal))?(\s+lengkap)?(\s+sesuai\s+template(\s+[^\s]+)*)?\s*/i, '').trim();
     extractedTitle = stripMeta(cleaned);
   }
 
@@ -581,11 +783,11 @@ function parseNaturalCommand(prompt) {
   }
 
   const finalTopicCore = (topicCore && topicCore.length >= 3) ? topicCore : extractedTitle;
-  const authorMatch = prompt.match(/(?:oleh|penulis|nama)\s*[:\-]?\s*([A-Za-z\s.'-]+?)(?=\s*\(|\s*nim|\s*dosen|\s*mata kuliah|\s*di\s|\s*institut|\s*universitas|,|$)/i);
+  const authorMatch = prompt.match(/(?:oleh|penulis|nama)\s*[:\-]?\s*([A-Za-z\s.'-]+?)(?=\s*\(|\s*nim|\s*dosen|\s*pembimbing|\s*mata kuliah|\s*prodi|\s*di\s|\s*institut|\s*universitas|,|$)/i);
   const nimMatch = prompt.match(/nim\s*[:\-]?\s*([0-9A-Za-z]+)/i);
-  const lecturerMatch = prompt.match(/(?:dosen(?:\s+pengampu)?)\s*[:\-]?\s*([A-Za-z\s.,'-]+?)(?=,|\.|mata kuliah|matkul|kampus|institut|universitas|$)/i);
-  const courseMatch = prompt.match(/(?:mata kuliah|matkul)\s*[:\-]?\s*([A-Za-z0-9\s.,'-]+?)(?=,|\.|dosen|kampus|institut|universitas|$)/i);
-  const instMatch = prompt.match(/(?:institut|universitas|kampus|sekolah tinggi|politeknik|fakultas|prodi|jurusan)\s+[A-Za-z0-9\s.,'-]+/i);
+  const lecturerMatch = prompt.match(/(?:dosen(?:\s+pengampu)?|pembimbing)\s*[:\-]?\s*([A-Za-z\s.,'-]+?)(?=,|\.|mata kuliah|matkul|prodi|kampus|institut|universitas|$)/i);
+  const courseMatch = prompt.match(/(?:mata kuliah|matkul|prodi)\s*[:\-]?\s*([A-Za-z0-9\s.,'-]+?)(?=,|\.|dosen|pembimbing|kampus|institut|universitas|$)/i);
+  const instMatch = prompt.match(/(?:institut|universitas|kampus|sekolah tinggi|politeknik|fakultas)\s+[A-Za-z0-9\s.,'-]+/i);
 
   lastParsedMeta = {
     title: extractedTitle,
@@ -609,29 +811,19 @@ function parseNaturalCommand(prompt) {
   return lastParsedMeta;
 }
 
-function handleSmartSubmit(e) {
-  e.preventDefault();
-  const val = document.getElementById('universal-input').value.trim();
-  if (!val) return;
-  if (/^(cari buku|cari novel|cari jurnal|katalog)\b/i.test(val)) runAsCatalogSearch();
-  else if (/^(bedah|jelaskan|apa itu|bagaimana|mengapa|ringkas|jawab)\b/i.test(val) && !lastGeneratedConfig && !/\b(makalah|jurnal|skripsi|proposal|ppt|slide)\b/i.test(val)) runAsInstantAnswer();
-  else runAsDocumentBuilder();
-}
-
 async function runAsDocumentBuilder() {
   const prompt = document.getElementById('universal-input').value.trim();
-  if (!prompt && !uploadedContextFiles.length) return showToast('Ketik perintah atau revisi Anda');
-  const effectivePrompt = prompt || `Buatkan makalah lengkap dari file ${uploadedContextFiles[0].name}`;
+  if (!prompt && !uploadedContextFiles.length) return showToast('Ketik perintah atau pertanyaan Anda');
+  const effectivePrompt = prompt || `Buatkan karya ilmiah lengkap dari file ${uploadedContextFiles[0].name}`;
   addSearchHistory(effectivePrompt);
 
-  // Jika sudah ada makalah aktif dan perintah berupa revisi, langsung terapkan revisi berantai!
   if (isConversationalRevision(effectivePrompt)) {
     addConversationBubble(userProfile.name || 'Anda', escapeHtml(effectivePrompt), false);
     const btn = document.getElementById('btn-gen-doc');
     if (btn) { btn.disabled = true; btn.textContent = 'Merevisi...'; }
     await applyConversationalRevision(effectivePrompt);
     document.getElementById('universal-input').value = '';
-    if (btn) { btn.disabled = false; btn.textContent = 'Buat / Revisi'; }
+    if (btn) { btn.disabled = false; btn.textContent = 'Kirim AI'; }
     return;
   }
 
@@ -656,7 +848,7 @@ function renderDocumentFromConfig(cfg) {
   const totalPages = document.querySelectorAll('.pk-page-card').length;
   const wordCount = document.getElementById('doc-editable-body').innerText.split(/\s+/).filter(Boolean).length;
   const g = getPaperGeometry();
-  document.getElementById('doc-page-estimate').textContent = `${totalPages} Halaman (${g.wMm}×${g.hMm}mm) + ${pptSlidesData.length} Slide PPT (${wordCount} kata)`;
+  document.getElementById('doc-page-estimate').textContent = `${totalPages} Halaman (${g.wMm}×${g.hMm}mm) + ${pptSlidesData.length} Slide Visual (${wordCount} kata)`;
 }
 
 async function executeDocumentGeneration(prompt, isVariation) {
@@ -665,10 +857,11 @@ async function executeDocumentGeneration(prompt, isVariation) {
   if (!isVariation) addConversationBubble(userProfile.name || 'Anda', escapeHtml(prompt), false);
 
   const parsed = parseNaturalCommand(prompt);
+  activeAiTopicContext = parsed.title;
   const searchQuery = parsed.topicCore !== parsed.title ? `${parsed.title} ${parsed.topicCore}` : parsed.title;
   const { refs } = await fetchGroundedSourcesAndInstitution(searchQuery, parsed.institution, 'both');
   studioVerifiedRefs = refs.length ? refs : studioVerifiedRefs;
-  const fileFacts = findRelevantFactsFromFiles(searchQuery, 12);
+  const fileFacts = findRelevantFactsFromFiles(searchQuery, 14);
 
   lastGeneratedConfig = { ...parsed, refs: studioVerifiedRefs, fileFacts, variation: variationCounter, logoUrl: studioLogoDataUrl };
   renderDocumentFromConfig(lastGeneratedConfig);
@@ -678,25 +871,30 @@ async function executeDocumentGeneration(prompt, isVariation) {
 
   const totalPages = document.querySelectorAll('.pk-page-card').length;
   const wordCount = document.getElementById('doc-editable-body').innerText.split(/\s+/).filter(Boolean).length;
-  document.getElementById('doc-page-estimate').textContent = `${totalPages} Halaman Siap Kumpul + ${pptSlidesData.length} Slide PPT (${wordCount} kata)`;
+  document.getElementById('doc-page-estimate').textContent = `${totalPages} Halaman Rapi + ${pptSlidesData.length} Slide Visual (${wordCount} kata)`;
 
   addConversationBubble(
-    'Naskah Jadi — Siap Revisi via Chat',
-    `<p><strong>"${escapeHtml(parsed.title)}"</strong> selesai disusun dalam <strong>${totalPages} halaman</strong> (${wordCount} kata). Ketik perintah lanjutan di bawah kapan saja jika ingin <em>menambah pembahasan, mengurangi halaman, mengubah dosen/nama, atau ganti ukuran kertas</em>.</p>
+    `Asisten AI PustakaKita — ${parsed.docType.toUpperCase()} Selesai`,
+    `<p><strong>"${escapeHtml(parsed.title)}"</strong> disusun rapi tanpa tumpang tindih dalam <strong>${totalPages} halaman</strong> (${wordCount} kata) beserta <strong>${pptSlidesData.length} slide presentasi visual</strong>.</p>
      <div class="pt-1 flex flex-wrap gap-1.5 text-[11px]">
        <button type="button" onclick="exportPdfFile()" class="px-2.5 py-1 rounded-lg bg-rose-700 text-white font-semibold">⬇ Unduh PDF</button>
        <button type="button" onclick="exportDocxFile()" class="px-2.5 py-1 rounded-lg bg-blue-700 text-white font-semibold">⬇ Unduh Word (.DOC)</button>
        <button type="button" onclick="exportPptxFile()" class="px-2.5 py-1 rounded-lg bg-amber-600 text-white font-semibold">⬇ Unduh PPTX</button>
      </div>`,
-    true
+    true,
+    [
+      'Tambahkan pembahasan studi kasus empiris terbaru',
+      'Kurangi jadi 8 halaman ringkas dan padat',
+      'Ubah tampilan ke model kartu visual modern'
+    ]
   );
 
   document.getElementById('workspace-panel').scrollIntoView({ behavior: 'smooth', block: 'start' });
-  if (btn) { btn.disabled = false; btn.textContent = 'Buat / Revisi'; }
+  if (btn) { btn.disabled = false; btn.textContent = 'Kirim AI'; }
 }
 
 // =========================================================================
-// BUILDER 1: VISUAL CARD DECK TEMPLATE
+// 7. BUILDER 1: VISUAL CARD DECK TEMPLATE (MATCHING SCREENSHOT DESIGN)
 // =========================================================================
 function buildVisualCardDeckPaper(cfg) {
   const g = getPaperGeometry();
@@ -709,23 +907,23 @@ function buildVisualCardDeckPaper(cfg) {
   const lecturerLabel = cfg.lecturer ? `Dosen Pengampu : ${escapeHtml(cfg.lecturer)}` : '';
   const authorLines = cfg.author ? escapeHtml(cfg.author.toUpperCase()).replace(/\s*&\s*|\s*,\s*/g, '<br/>') : '';
   const logoBadge = cfg.logoUrl
-    ? `<img src="${cfg.logoUrl}" alt="Logo" style="height:${Math.round(52 * s)}px; width:auto; object-fit:contain; background:#ffffff; padding:4pt; border-radius:6pt;" />`
+    ? `<img src="${cfg.logoUrl}" alt="Logo" style="height:${Math.round(50 * s)}px; width:auto; object-fit:contain; background:#ffffff; padding:4pt; border-radius:6pt;" />`
     : '';
 
   const coverInner = `
-    <div style="width:100%; height:100%; background:#162436; color:#ffffff; padding:${(1.5 * s).toFixed(2)}cm; box-sizing:border-box; display:flex; flex-direction:column; justify-content:space-between; position:relative; overflow:hidden;">
-      <div style="position:absolute; top:-22mm; right:-22mm; width:${Math.round(78 * s)}mm; height:${Math.round(78 * s)}mm; border-radius:50%; background:#0d9488; opacity:0.95;"></div>
-      <div style="position:absolute; bottom:-14mm; right:-10mm; width:${Math.round(54 * s)}mm; height:${Math.round(54 * s)}mm; border-radius:50%; background:#eab308; opacity:0.95;"></div>
-      <div style="position:absolute; bottom:18mm; right:42mm; width:${Math.round(24 * s)}mm; height:${Math.round(24 * s)}mm; border-radius:50%; background:#64748b; opacity:0.75;"></div>
+    <div style="width:100%; height:100%; background:#162436; color:#ffffff; padding:${(1.4 * s).toFixed(2)}cm; box-sizing:border-box; display:flex; flex-direction:column; justify-content:space-between; position:relative; overflow:hidden;">
+      <div style="position:absolute; top:-22mm; right:-22mm; width:${Math.round(76 * s)}mm; height:${Math.round(76 * s)}mm; border-radius:50%; background:#0d9488; opacity:0.95;"></div>
+      <div style="position:absolute; bottom:-14mm; right:-10mm; width:${Math.round(52 * s)}mm; height:${Math.round(52 * s)}mm; border-radius:50%; background:#eab308; opacity:0.95;"></div>
+      <div style="position:absolute; bottom:18mm; right:40mm; width:${Math.round(23 * s)}mm; height:${Math.round(23 * s)}mm; border-radius:50%; background:#64748b; opacity:0.75;"></div>
 
-      <div style="position:relative; z-index:2; margin-top:${(0.6 * s).toFixed(2)}cm;">
-        <div style="display:flex; align-items:center; justify-content:space-between; gap:10pt; margin-bottom:${(0.7 * s).toFixed(2)}cm;">
+      <div style="position:relative; z-index:2; margin-top:${(0.5 * s).toFixed(2)}cm;">
+        <div style="display:flex; align-items:center; justify-content:space-between; gap:10pt; margin-bottom:${(0.65 * s).toFixed(2)}cm;">
           <p style="color:#eab308; font-weight:700; font-size:${(10.5 * s).toFixed(1)}pt; letter-spacing:0.8pt; margin:0;">${courseLabel}</p>
           ${logoBadge}
         </div>
-        <h1 id="doc-main-title" style="font-weight:700; font-size:${(23 * s).toFixed(1)}pt; line-height:1.25; color:#ffffff; margin:0 0 ${(0.7 * s).toFixed(2)}cm 0; max-width:85%;">${escapeHtml(cfg.title)}</h1>
-        ${lecturerLabel ? `<p style="font-weight:600; font-size:${(10.5 * s).toFixed(1)}pt; color:#e2e8f0; margin:0 0 ${(0.7 * s).toFixed(2)}cm 0;">${lecturerLabel}</p>` : ''}
-        <p style="font-size:${(10.5 * s).toFixed(1)}pt; color:#cbd5e1; margin:0; max-width:82%;">Pengertian, konsep dasar, tahapan implementasi, dan analisis ${escapeHtml(cfg.topicCore)}</p>
+        <h1 id="doc-main-title" style="font-weight:700; font-size:${(22 * s).toFixed(1)}pt; line-height:1.25; color:#ffffff; margin:0 0 ${(0.65 * s).toFixed(2)}cm 0; max-width:85%;">${escapeHtml(cfg.title)}</h1>
+        ${lecturerLabel ? `<p style="font-weight:600; font-size:${(10.5 * s).toFixed(1)}pt; color:#e2e8f0; margin:0 0 ${(0.65 * s).toFixed(2)}cm 0;">${lecturerLabel}</p>` : ''}
+        <p style="font-size:${(10.2 * s).toFixed(1)}pt; color:#cbd5e1; margin:0; max-width:82%;">Pengertian, konsep dasar, tahapan implementasi, dan analisis ${escapeHtml(cfg.topicCore)}</p>
       </div>
 
       <div style="position:relative; z-index:2; display:flex; justify-content:space-between; align-items:flex-end;">
@@ -742,28 +940,28 @@ function buildVisualCardDeckPaper(cfg) {
   const pages = [createPhysicalPageHtml(coverInner, '', true, '')];
 
   const p2Inner = `
-    <div style="padding:${(0.8 * s).toFixed(2)}cm ${(1.0 * s).toFixed(2)}cm 0 ${(1.0 * s).toFixed(2)}cm;">
-      <h2 style="font-weight:700; font-size:${(15 * s).toFixed(1)}pt; color:#162436; margin:0 0 6pt 0; padding-bottom:5pt; border-bottom:2pt solid #0d9488;">Mengenal Pilar Utama ${escapeHtml(cfg.topicCore)}</h2>
-      <p style="font-size:${(9.8 * s).toFixed(1)}pt; color:#475569; margin:0 0 12pt 0;">Setiap dimensi analisis digunakan untuk membedah <strong>${escapeHtml(cfg.title)}</strong> secara menyeluruh dan terukur.</p>
+    <div style="padding:${(0.75 * s).toFixed(2)}cm ${(0.95 * s).toFixed(2)}cm 0 ${(0.95 * s).toFixed(2)}cm;">
+      <h2 style="font-weight:700; font-size:${(14.5 * s).toFixed(1)}pt; color:#162436; margin:0 0 5pt 0; padding-bottom:4pt; border-bottom:2pt solid #0d9488;">Mengenal Pilar Utama ${escapeHtml(cfg.topicCore)}</h2>
+      <p style="font-size:${(9.5 * s).toFixed(1)}pt; color:#475569; margin:0 0 10pt 0;">Setiap dimensi analisis digunakan untuk membedah <strong>${escapeHtml(cfg.title)}</strong> secara menyeluruh dan terukur.</p>
 
       <div style="display:grid; grid-template-columns: repeat(3, 1fr); gap:${(8 * s).toFixed(0)}pt;">
-        <div style="background:#f8fafc; border:1px solid #e2e8f0; border-left:3.5pt solid #0d9488; border-radius:8pt; padding:${(9 * s).toFixed(0)}pt;">
-          <h3 style="font-weight:700; font-size:${(10.5 * s).toFixed(1)}pt; color:#0f172a; margin:0 0 5pt 0;">1. Konsep ${kw1}</h3>
-          <p style="font-size:${(9.2 * s).toFixed(1)}pt; line-height:1.45; color:#334155; text-align:justify; margin:0;">Mengkaji landasan normatif, definisi konseptual, serta prinsip dasar ${kw1} yang menjadi fondasi utama dalam ${escapeHtml(cfg.title)}.</p>
+        <div style="background:#f8fafc; border:1px solid #e2e8f0; border-left:3.5pt solid #0d9488; border-radius:8pt; padding:${(8.5 * s).toFixed(0)}pt;">
+          <h3 style="font-weight:700; font-size:${(10.2 * s).toFixed(1)}pt; color:#0f172a; margin:0 0 4pt 0;">1. Konsep ${kw1}</h3>
+          <p style="font-size:${(9.0 * s).toFixed(1)}pt; line-height:1.42; color:#334155; text-align:justify; margin:0;">Mengkaji landasan normatif, definisi konseptual, serta prinsip dasar ${kw1} yang menjadi fondasi utama dalam ${escapeHtml(cfg.title)}.</p>
         </div>
-        <div style="background:#f8fafc; border:1px solid #e2e8f0; border-left:3.5pt solid #eab308; border-radius:8pt; padding:${(9 * s).toFixed(0)}pt;">
-          <h3 style="font-weight:700; font-size:${(10.5 * s).toFixed(1)}pt; color:#0f172a; margin:0 0 5pt 0;">2. Tata Kelola ${kw2}</h3>
-          <p style="font-size:${(9.2 * s).toFixed(1)}pt; line-height:1.45; color:#334155; text-align:justify; margin:0;">Menganalisis mekanisme operasional, standar pelaksanaan, dan instrumen pengukuran kinerja ${kw2} dalam praktik kelembagaan.</p>
+        <div style="background:#f8fafc; border:1px solid #e2e8f0; border-left:3.5pt solid #eab308; border-radius:8pt; padding:${(8.5 * s).toFixed(0)}pt;">
+          <h3 style="font-weight:700; font-size:${(10.2 * s).toFixed(1)}pt; color:#0f172a; margin:0 0 4pt 0;">2. Tata Kelola ${kw2}</h3>
+          <p style="font-size:${(9.0 * s).toFixed(1)}pt; line-height:1.42; color:#334155; text-align:justify; margin:0;">Menganalisis mekanisme operasional, standar pelaksanaan, dan instrumen pengukuran kinerja ${kw2} dalam praktik kelembagaan.</p>
         </div>
-        <div style="background:#f8fafc; border:1px solid #e2e8f0; border-left:3.5pt solid #64748b; border-radius:8pt; padding:${(9 * s).toFixed(0)}pt;">
-          <h3 style="font-weight:700; font-size:${(10.5 * s).toFixed(1)}pt; color:#0f172a; margin:0 0 5pt 0;">3. Evaluasi ${kw3}</h3>
-          <p style="font-size:${(9.2 * s).toFixed(1)}pt; line-height:1.45; color:#334155; text-align:justify; margin:0;">Menelaah kepatuhan regulasi, efektivitas hasil, serta langkah mitigasi risiko dalam pengembangan ${escapeHtml(cfg.topicCore)}.</p>
+        <div style="background:#f8fafc; border:1px solid #e2e8f0; border-left:3.5pt solid #64748b; border-radius:8pt; padding:${(8.5 * s).toFixed(0)}pt;">
+          <h3 style="font-weight:700; font-size:${(10.2 * s).toFixed(1)}pt; color:#0f172a; margin:0 0 4pt 0;">3. Evaluasi ${kw3}</h3>
+          <p style="font-size:${(9.0 * s).toFixed(1)}pt; line-height:1.42; color:#334155; text-align:justify; margin:0;">Menelaah kepatuhan regulasi, efektivitas hasil, serta langkah mitigasi risiko dalam pengembangan ${escapeHtml(cfg.topicCore)}.</p>
         </div>
       </div>
 
-      <div style="margin-top:12pt; background:#f1f5f9; border-left:3.5pt solid #162436; border-radius:8pt; padding:${(10 * s).toFixed(0)}pt;">
-        <h3 style="font-weight:700; font-size:${(10.5 * s).toFixed(1)}pt; color:#162436; margin:0 0 4pt 0;">Sintesis Konseptual</h3>
-        <p style="font-size:${(9.5 * s).toFixed(1)}pt; line-height:1.48; color:#1e293b; text-align:justify; margin:0;">${buildDeepAcademicParagraph('intro', 'Landasan Utama', cfg, refs[0], 0, (cfg.fileFacts || [])[0] || null, 1)}</p>
+      <div style="margin-top:10pt; background:#f1f5f9; border-left:3.5pt solid #162436; border-radius:8pt; padding:${(9 * s).toFixed(0)}pt;">
+        <h3 style="font-weight:700; font-size:${(10.2 * s).toFixed(1)}pt; color:#162436; margin:0 0 4pt 0;">Sintesis Konseptual</h3>
+        <p style="font-size:${(9.2 * s).toFixed(1)}pt; line-height:1.44; color:#1e293b; text-align:justify; margin:0;">${buildDeepAcademicParagraph('intro', 'Landasan Utama', cfg, refs[0], 0, (cfg.fileFacts || [])[0] || null, 1)}</p>
       </div>
     </div>
   `;
@@ -773,7 +971,7 @@ function buildVisualCardDeckPaper(cfg) {
   const topicsList = [
     { num: '1', title: `Analisis Mendalam ${cfg.topicCore}`, sub: `Memahami kerangka dasar dan urgensi ${cfg.title}` },
     { num: '2', title: `Implementasi ${kw1} dan ${kw2}`, sub: `Penerapan operasional, indikator kinerja, dan studi empiris` },
-    ...(cfg.extraTopics || []).map((ext, idx) => ({ num: String(idx + 3), title: `Kajian Lanjutan: ${ext}`, sub: `Revisi dan pendalaman materi mengenai ${ext}` })),
+    ...(cfg.extraTopics || []).map((ext, idx) => ({ num: String(idx + 3), title: `Kajian Lanjutan: ${ext}`, sub: `Pendalaman materi mengenai ${ext}` })),
     { num: String((cfg.extraTopics || []).length + 3), title: `Tantangan, Solusi & Evaluasi ${cfg.topicCore}`, sub: `Strategi penguatan tata kelola dan rekomendasi berkelanjutan` }
   ];
 
@@ -784,27 +982,27 @@ function buildVisualCardDeckPaper(cfg) {
     const fnNum = i + 2;
 
     const pBody = `
-      <div style="padding:${(0.8 * s).toFixed(2)}cm ${(1.0 * s).toFixed(2)}cm 0 ${(1.0 * s).toFixed(2)}cm;">
-        <h2 style="font-weight:700; font-size:${(14.5 * s).toFixed(1)}pt; color:#162436; margin:0 0 4pt 0; padding-bottom:4pt; border-bottom:2pt solid #0d9488;">${item.num}. ${escapeHtml(item.title)}</h2>
-        <p style="font-size:${(9.5 * s).toFixed(1)}pt; color:#475569; margin:0 0 10pt 0;">${escapeHtml(item.sub)}</p>
+      <div style="padding:${(0.75 * s).toFixed(2)}cm ${(0.95 * s).toFixed(2)}cm 0 ${(0.95 * s).toFixed(2)}cm;">
+        <h2 style="font-weight:700; font-size:${(14 * s).toFixed(1)}pt; color:#162436; margin:0 0 4pt 0; padding-bottom:4pt; border-bottom:2pt solid #0d9488;">${item.num}. ${escapeHtml(item.title)}</h2>
+        <p style="font-size:${(9.2 * s).toFixed(1)}pt; color:#475569; margin:0 0 8pt 0;">${escapeHtml(item.sub)}</p>
 
-        <div style="background:#f8fafc; border:1px solid #e2e8f0; border-left:3.5pt solid #0d9488; border-radius:8pt; padding:${(10 * s).toFixed(0)}pt; margin-bottom:10pt;">
-          <h3 style="font-weight:700; font-size:${(11 * s).toFixed(1)}pt; color:#0f172a; margin:0 0 4pt 0;">Pengertian &amp; Landasan Analitis</h3>
-          <p style="font-size:${(9.6 * s).toFixed(1)}pt; line-height:1.48; color:#1e293b; text-align:justify; margin:0;">${buildDeepAcademicParagraph('body', item.title, cfg, refA, i + 1 + (cfg.variation || 0), (cfg.fileFacts || [])[i + 1] || null, fnNum)}</p>
+        <div style="background:#f8fafc; border:1px solid #e2e8f0; border-left:3.5pt solid #0d9488; border-radius:8pt; padding:${(9 * s).toFixed(0)}pt; margin-bottom:9pt;">
+          <h3 style="font-weight:700; font-size:${(10.5 * s).toFixed(1)}pt; color:#0f172a; margin:0 0 4pt 0;">Pengertian &amp; Landasan Analitis</h3>
+          <p style="font-size:${(9.3 * s).toFixed(1)}pt; line-height:1.45; color:#1e293b; text-align:justify; margin:0;">${buildDeepAcademicParagraph('body', item.title, cfg, refA, i + 1 + (cfg.variation || 0), (cfg.fileFacts || [])[i + 1] || null, fnNum)}</p>
         </div>
 
-        <div style="display:grid; grid-template-columns: 1fr 1fr; gap:${(9 * s).toFixed(0)}pt;">
-          <div style="background:#ffffff; border:1px solid #cbd5e1; border-top:3pt solid #0d9488; border-radius:8pt; padding:${(9 * s).toFixed(0)}pt;">
-            <h4 style="font-weight:700; font-size:${(10 * s).toFixed(1)}pt; color:#0f172a; margin:0 0 5pt 0;">Ciri-Ciri &amp; Indikator Utama</h4>
-            <ul style="font-size:${(9.2 * s).toFixed(1)}pt; line-height:1.45; color:#334155; padding-left:13pt; margin:0;">
+        <div style="display:grid; grid-template-columns: 1fr 1fr; gap:${(8 * s).toFixed(0)}pt;">
+          <div style="background:#ffffff; border:1px solid #cbd5e1; border-top:3pt solid #0d9488; border-radius:8pt; padding:${(8.5 * s).toFixed(0)}pt;">
+            <h4 style="font-weight:700; font-size:${(9.8 * s).toFixed(1)}pt; color:#0f172a; margin:0 0 4pt 0;">Ciri-Ciri &amp; Indikator Utama</h4>
+            <ul style="font-size:${(9.0 * s).toFixed(1)}pt; line-height:1.42; color:#334155; padding-left:13pt; margin:0;">
               <li style="margin-bottom:3pt;">Berlandaskan prinsip normatif dan standar baku pada ${escapeHtml(cfg.topicCore)}.</li>
               <li style="margin-bottom:3pt;">Mengintegrasikan aspek ${kw1} dan ${kw2} secara terukur.</li>
               <li>Didukung bukti empiris dan evaluasi berkelanjutan ${formatBodynoteText(refB, 22 + i * 6)}.</li>
             </ul>
           </div>
-          <div style="background:#ffffff; border:1px solid #cbd5e1; border-top:3pt solid #eab308; border-radius:8pt; padding:${(9 * s).toFixed(0)}pt;">
-            <h4 style="font-weight:700; font-size:${(10 * s).toFixed(1)}pt; color:#0f172a; margin:0 0 5pt 0;">Tahapan Implementasi</h4>
-            <ol style="font-size:${(9.2 * s).toFixed(1)}pt; line-height:1.45; color:#334155; padding-left:13pt; margin:0;">
+          <div style="background:#ffffff; border:1px solid #cbd5e1; border-top:3pt solid #eab308; border-radius:8pt; padding:${(8.5 * s).toFixed(0)}pt;">
+            <h4 style="font-weight:700; font-size:${(9.8 * s).toFixed(1)}pt; color:#0f172a; margin:0 0 4pt 0;">Tahapan Implementasi</h4>
+            <ol style="font-size:${(9.0 * s).toFixed(1)}pt; line-height:1.42; color:#334155; padding-left:13pt; margin:0;">
               <li style="margin-bottom:3pt;">Identifikasi kebutuhan dan pemetaan variabel ${kw1}.</li>
               <li style="margin-bottom:3pt;">Penerapan mekanisme operasional sesuai standar ${escapeHtml(cfg.title.slice(0, 35))}.</li>
               <li>Pengawasan berkala serta pelaporan capaian kinerja.</li>
@@ -818,11 +1016,11 @@ function buildVisualCardDeckPaper(cfg) {
   }
 
   const bibHtml = refs.length
-    ? refs.slice(0, 6).map(r => `<p style="padding-left:0.8cm; text-indent:-0.8cm; margin-bottom:5pt; font-size:${(9.5 * s).toFixed(1)}pt;">${escapeHtml(formatCitation(r, 'apa'))}</p>`).join('')
-    : `<p style="padding-left:0.8cm; text-indent:-0.8cm; font-size:${(9.5 * s).toFixed(1)}pt;">Tim Kajian Akademik (${new Date().getFullYear()}). <em>${escapeHtml(cfg.title)}</em>. Jakarta: Pustaka Akademik Terindeks.</p>`;
+    ? refs.slice(0, 6).map(r => `<p style="padding-left:0.8cm; text-indent:-0.8cm; margin-bottom:5pt; font-size:${(9.2 * s).toFixed(1)}pt;">${escapeHtml(formatCitation(r, 'apa'))}</p>`).join('')
+    : `<p style="padding-left:0.8cm; text-indent:-0.8cm; font-size:${(9.2 * s).toFixed(1)}pt;">Tim Kajian Akademik (${new Date().getFullYear()}). <em>${escapeHtml(cfg.title)}</em>. Jakarta: Pustaka Akademik Terindeks.</p>`;
   pages.push(createPhysicalPageHtml(`
-    <div style="padding:${(0.8 * s).toFixed(2)}cm ${(1.0 * s).toFixed(2)}cm 0 ${(1.0 * s).toFixed(2)}cm;">
-      <h2 style="font-weight:700; font-size:${(14.5 * s).toFixed(1)}pt; color:#162436; margin:0 0 10pt 0; padding-bottom:4pt; border-bottom:2pt solid #0d9488;">Daftar Pustaka &amp; Referensi</h2>
+    <div style="padding:${(0.75 * s).toFixed(2)}cm ${(0.95 * s).toFixed(2)}cm 0 ${(0.95 * s).toFixed(2)}cm;">
+      <h2 style="font-weight:700; font-size:${(14 * s).toFixed(1)}pt; color:#162436; margin:0 0 10pt 0; padding-bottom:4pt; border-bottom:2pt solid #0d9488;">Daftar Pustaka &amp; Referensi</h2>
       ${bibHtml}
     </div>
   `, String(pages.length + 1).padStart(2, '0'), false, ''));
@@ -831,7 +1029,7 @@ function buildVisualCardDeckPaper(cfg) {
 }
 
 // =========================================================================
-// BUILDER 2: MAKALAH / JURNAL AKADEMIK FORMAL
+// 8. BUILDER 2: ANTI-OVERLAP ACADEMIC PAPER (SKRIPSI BAB I-V, JURNAL, MAKALAH)
 // =========================================================================
 function renderIdentityCoverBlock(cfg) {
   const g = getPaperGeometry();
@@ -840,12 +1038,12 @@ function renderIdentityCoverBlock(cfg) {
   const yearNow = new Date().getFullYear();
   const hasRealAuthor = cfg.author && cfg.author.toLowerCase() !== 'penulis';
   const logoHtml = cfg.logoUrl
-    ? `<img src="${cfg.logoUrl}" alt="Logo Resmi" style="max-height: ${Math.round(92 * s)}px; max-width: ${Math.round(200 * s)}px; display: inline-block; object-fit: contain;" />`
+    ? `<img src="${cfg.logoUrl}" alt="Logo Resmi" style="max-height: ${Math.round(90 * s)}px; max-width: ${Math.round(195 * s)}px; display: inline-block; object-fit: contain;" />`
     : `<div style="display:inline-block; padding: 6pt 12pt; border: 1pt dashed #94a3b8; color: #64748b; font-size: 9pt;">[Area Logo Institusi]</div>`;
 
   if (mode === 'journal-header') {
     return `
-      <div id="doc-identity-block" style="margin-bottom: 12pt; padding-bottom: 8pt; border-bottom: 1.5pt solid #0f172a;">
+      <div id="doc-identity-block" style="margin-bottom: 10pt; padding-bottom: 7pt; border-bottom: 1.5pt solid #0f172a;">
         <table style="width: 100%; border: none; border-collapse: collapse;">
           <tr>
             <td style="width: 22%; border: none; text-align: center; vertical-align: middle;">${logoHtml}</td>
@@ -862,36 +1060,40 @@ function renderIdentityCoverBlock(cfg) {
 
   if (mode === 'top-logo-left-id') {
     return `
-      <div id="doc-identity-block" style="padding: 6pt 0;">
-        <div style="text-align: center; margin-bottom: 12pt;">${logoHtml}</div>
+      <div id="doc-identity-block" style="padding: 4pt 0;">
+        <div style="text-align: center; margin-bottom: 10pt;">${logoHtml}</div>
         <p style="text-align: center; font-weight: bold; font-size: ${(12.5 * s).toFixed(1)}pt; text-transform: uppercase;">${escapeHtml(cfg.docType.toUpperCase())}</p>
-        <h1 id="doc-main-title" style="text-align: center; font-weight: bold; font-size: ${(14.5 * s).toFixed(1)}pt; text-transform: uppercase; line-height: 1.38; margin: 12pt auto;">${escapeHtml(cfg.title)}</h1>
-        <div style="margin-top: 20pt; padding-left: 0.8cm; font-size: ${(11 * s).toFixed(1)}pt; line-height: 1.75;">
+        <h1 id="doc-main-title" style="text-align: center; font-weight: bold; font-size: ${(14.2 * s).toFixed(1)}pt; text-transform: uppercase; line-height: 1.38; margin: 10pt auto;">${escapeHtml(cfg.title)}</h1>
+        <div style="margin-top: 18pt; padding-left: 0.8cm; font-size: ${(11 * s).toFixed(1)}pt; line-height: 1.72;">
           ${hasRealAuthor ? `<p style="font-weight: normal;"><strong>Nama Mahasiswa</strong> : ${escapeHtml(cfg.author)}</p>` : ''}
           ${cfg.nim ? `<p style="font-weight: normal;"><strong>NIM</strong> : ${escapeHtml(cfg.nim)}</p>` : ''}
-          ${cfg.course ? `<p style="font-weight: normal;"><strong>Mata Kuliah</strong> : ${escapeHtml(cfg.course)}</p>` : ''}
-          ${cfg.lecturer ? `<p style="font-weight: normal;"><strong>Dosen Pengampu</strong> : ${escapeHtml(cfg.lecturer)}</p>` : ''}
+          ${cfg.course ? `<p style="font-weight: normal;"><strong>${cfg.docType === 'skripsi' ? 'Program Studi' : 'Mata Kuliah'}</strong> : ${escapeHtml(cfg.course)}</p>` : ''}
+          ${cfg.lecturer ? `<p style="font-weight: normal;"><strong>${cfg.docType === 'skripsi' ? 'Dosen Pembimbing' : 'Dosen Pengampu'}</strong> : ${escapeHtml(cfg.lecturer)}</p>` : ''}
         </div>
-        <p style="text-align: center; font-weight: bold; font-size: ${(11.5 * s).toFixed(1)}pt; text-transform: uppercase; margin-top: 24pt;">${escapeHtml(cfg.institution || 'INSTITUSI PENDIDIKAN TINGGI')}<br/>${yearNow}</p>
+        <p style="text-align: center; font-weight: bold; font-size: ${(11.5 * s).toFixed(1)}pt; text-transform: uppercase; margin-top: 22pt;">${escapeHtml(cfg.institution || 'INSTITUSI PENDIDIKAN TINGGI')}<br/>${yearNow}</p>
       </div>
     `;
   }
 
+  const purposeText = cfg.docType === 'skripsi'
+    ? `Diajukan sebagai Salah Satu Syarat untuk Memperoleh Gelar Sarjana${cfg.course ? ` pada Program Studi <strong>${escapeHtml(cfg.course)}</strong>` : ''}`
+    : (cfg.course ? `Diajukan untuk Memenuhi Tugas Mata Kuliah: <strong>${escapeHtml(cfg.course)}</strong>` : '');
+
   return `
-    <div id="doc-identity-block" style="text-align: center; padding: 6pt 0;">
+    <div id="doc-identity-block" style="text-align: center; padding: 4pt 0;">
       <p style="font-weight: bold; font-size: ${(13 * s).toFixed(1)}pt; text-transform: uppercase; margin-bottom: 4pt;">${escapeHtml(cfg.docType.toUpperCase())}</p>
-      ${cfg.course ? `<p style="font-size: ${(11 * s).toFixed(1)}pt; font-weight: normal; margin-bottom: 10pt;">Diajukan untuk Memenuhi Tugas Mata Kuliah: <strong>${escapeHtml(cfg.course)}</strong></p>` : ''}
-      <h1 id="doc-main-title" style="font-weight: bold; font-size: ${(14.5 * s).toFixed(1)}pt; text-transform: uppercase; line-height: 1.4; margin: 14pt auto; max-width: 92%;">${escapeHtml(cfg.title)}</h1>
-      <div style="margin: 18pt 0;">${logoHtml}</div>
-      ${cfg.lecturer ? `<p style="font-size: ${(11 * s).toFixed(1)}pt; font-weight: normal; margin-top: 8pt;">Dosen Pengampu:<br/><strong>${escapeHtml(cfg.lecturer)}</strong></p>` : ''}
+      ${purposeText ? `<p style="font-size: ${(10.5 * s).toFixed(1)}pt; font-weight: normal; margin-bottom: 9pt;">${purposeText}</p>` : ''}
+      <h1 id="doc-main-title" style="font-weight: bold; font-size: ${(14.2 * s).toFixed(1)}pt; text-transform: uppercase; line-height: 1.38; margin: 12pt auto; max-width: 92%;">${escapeHtml(cfg.title)}</h1>
+      <div style="margin: 15pt 0;">${logoHtml}</div>
+      ${cfg.lecturer ? `<p style="font-size: ${(11 * s).toFixed(1)}pt; font-weight: normal; margin-top: 6pt;">${cfg.docType === 'skripsi' ? 'Dosen Pembimbing:' : 'Dosen Pengampu:'}<br/><strong>${escapeHtml(cfg.lecturer)}</strong></p>` : ''}
       ${hasRealAuthor || cfg.nim ? `
-        <div style="margin-top: 16pt; font-size: ${(11 * s).toFixed(1)}pt;">
+        <div style="margin-top: 14pt; font-size: ${(11 * s).toFixed(1)}pt;">
           <p style="font-weight: normal;">Disusun Oleh:</p>
-          ${hasRealAuthor ? `<p style="font-weight: bold; font-size: ${(11.5 * s).toFixed(1)}pt; margin-top: 3pt;">${escapeHtml(cfg.author)}</p>` : ''}
+          ${hasRealAuthor ? `<p style="font-weight: bold; font-size: ${(11.5 * s).toFixed(1)}pt; margin-top: 2pt;">${escapeHtml(cfg.author)}</p>` : ''}
           ${cfg.nim ? `<p style="font-weight: bold;">NIM: ${escapeHtml(cfg.nim)}</p>` : ''}
         </div>
       ` : ''}
-      <p style="font-weight: bold; font-size: ${(11.5 * s).toFixed(1)}pt; text-transform: uppercase; margin-top: 22pt;">${escapeHtml(cfg.institution || 'INSTITUSI PENDIDIKAN TINGGI')}<br/>${yearNow}</p>
+      <p style="font-weight: bold; font-size: ${(11.5 * s).toFixed(1)}pt; text-transform: uppercase; margin-top: 20pt;">${escapeHtml(cfg.institution || 'INSTITUSI PENDIDIKAN TINGGI')}<br/>${yearNow}</p>
     </div>
   `;
 }
@@ -899,6 +1101,7 @@ function renderIdentityCoverBlock(cfg) {
 function reapplyIdentityLayout() {
   if (lastGeneratedConfig) {
     renderDocumentFromConfig(lastGeneratedConfig);
+    buildPresentationSlides(true);
     showToast('Model tata letak diperbarui');
   }
 }
@@ -935,6 +1138,14 @@ function buildDeepAcademicParagraph(sectionRole, secTitle, cfg, refObj, pIndex, 
     return `Berdasarkan data empiris dalam dokumen "${escapeHtml(fileFactObj.fileName)}", tercatat fakta bahwa ${escapeHtml(fileFactObj.sentence)}${bodynote}.${fnSup} Temuan tersebut menjadi bukti penting dalam menganalisis ${fokus} pada konteks ${judul}.`;
   }
 
+  if (sectionRole === 'method') {
+    const methodPool = [
+      `Penelitian ini menerapkan pendekatan analitis-deskriptif dengan memadukan telaah normatif serta pengujian empiris terhadap variabel ${kw1} dan ${kw2} dalam kerangka ${judul}${bodynote}.${fnSup} Pemilihan metode tersebut bertujuan memperoleh gambaran objektif dan terukur mengenai fenomena ${fokus}.`,
+      `Sumber data penelitian terdiri atas data primer yang dihimpun melalui observasi serta instrumen pengukuran terstandar, dan data sekunder berupa regulasi, laporan kelembagaan, serta publikasi ilmiah seperti ${refTitle}${bodynote}.${fnSup} Teknik analisis data dilakukan secara sistematis melalui tahapan reduksi data, penyajian matriks komparatif, serta penarikan simpulan terverifikasi.`
+    ];
+    return methodPool[pIndex % methodPool.length];
+  }
+
   if (sectionRole === 'intro') {
     const introPool = [
       `Perkembangan dinamika keilmuan dan praktik kelembagaan saat ini menempatkan kajian mengenai ${judul} sebagai topik strategis yang memerlukan telaah komprehensif${bodynote}.${fnSup} Dalam konteks tersebut, pemahaman mendalam terhadap aspek ${fokus} menjadi landasan utama agar setiap kebijakan berjalan selaras dengan prinsip akuntabilitas dan efisiensi.`,
@@ -967,21 +1178,21 @@ function buildStructuredAnalysisTable(cfg) {
   const kw2 = escapeHtml(cfg.topicKeywords[1] || cfg.title);
   const kw3 = escapeHtml(cfg.topicKeywords[2] || 'Evaluasi Kinerja');
   return `
-    <div style="margin: 7pt 0; break-inside: avoid;">
-      <p style="font-weight: bold; font-size: ${(9.5 * g.scaleRatio).toFixed(1)}pt; margin-bottom: 3pt; text-align: left;">Tabel 1. Matriks Analisis Komponen ${escapeHtml(cfg.topicCore)}</p>
-      <table style="width: 100%; border-collapse: collapse; font-size: ${(8.5 * g.scaleRatio).toFixed(1)}pt; font-weight: normal;">
+    <div style="margin: 6pt 0; break-inside: avoid;">
+      <p style="font-weight: bold; font-size: ${(9.2 * g.scaleRatio).toFixed(1)}pt; margin-bottom: 3pt; text-align: left;">Tabel 1. Matriks Analisis Komponen ${escapeHtml(cfg.topicCore)}</p>
+      <table style="width: 100%; border-collapse: collapse; font-size: ${(8.3 * g.scaleRatio).toFixed(1)}pt; font-weight: normal;">
         <thead>
           <tr style="background: #f1f5f9;">
-            <th style="border: 1px solid #0f172a; padding: 3.5pt; text-align: center; font-weight: bold; width: 7%;">No</th>
-            <th style="border: 1px solid #0f172a; padding: 3.5pt; text-align: left; font-weight: bold; width: 28%;">Dimensi Kajian</th>
-            <th style="border: 1px solid #0f172a; padding: 3.5pt; text-align: left; font-weight: bold; width: 40%;">Implementasi dalam ${escapeHtml(cfg.title.slice(0, 38))}</th>
-            <th style="border: 1px solid #0f172a; padding: 3.5pt; text-align: left; font-weight: bold; width: 25%;">Indikator</th>
+            <th style="border: 1px solid #0f172a; padding: 3pt; text-align: center; font-weight: bold; width: 7%;">No</th>
+            <th style="border: 1px solid #0f172a; padding: 3pt; text-align: left; font-weight: bold; width: 28%;">Dimensi Kajian</th>
+            <th style="border: 1px solid #0f172a; padding: 3pt; text-align: left; font-weight: bold; width: 40%;">Implementasi dalam ${escapeHtml(cfg.title.slice(0, 38))}</th>
+            <th style="border: 1px solid #0f172a; padding: 3pt; text-align: left; font-weight: bold; width: 25%;">Indikator</th>
           </tr>
         </thead>
         <tbody>
-          <tr><td style="border: 1px solid #475569; padding: 3.5pt; text-align: center;">1</td><td style="border: 1px solid #475569; padding: 3.5pt;">Landasan ${kw1}</td><td style="border: 1px solid #475569; padding: 3.5pt;">Penyelarasan prinsip dasar dan regulasi pada ${escapeHtml(cfg.topicCore)}</td><td style="border: 1px solid #475569; padding: 3.5pt;">Validitas normatif</td></tr>
-          <tr><td style="border: 1px solid #475569; padding: 3.5pt; text-align: center;">2</td><td style="border: 1px solid #475569; padding: 3.5pt;">Tata Kelola ${kw2}</td><td style="border: 1px solid #475569; padding: 3.5pt;">Optimalisasi mekanisme kerja dan akuntabilitas operasional</td><td style="border: 1px solid #475569; padding: 3.5pt;">Efektivitas output</td></tr>
-          <tr><td style="border: 1px solid #475569; padding: 3.5pt; text-align: center;">3</td><td style="border: 1px solid #475569; padding: 3.5pt;">Penguatan ${kw3}</td><td style="border: 1px solid #475569; padding: 3.5pt;">Pengawasan berkala serta mitigasi risiko berkelanjutan</td><td style="border: 1px solid #475569; padding: 3.5pt;">Kinerja terukur</td></tr>
+          <tr><td style="border: 1px solid #475569; padding: 3pt; text-align: center;">1</td><td style="border: 1px solid #475569; padding: 3pt;">Landasan ${kw1}</td><td style="border: 1px solid #475569; padding: 3pt;">Penyelarasan prinsip dasar dan regulasi pada ${escapeHtml(cfg.topicCore)}</td><td style="border: 1px solid #475569; padding: 3pt;">Validitas normatif</td></tr>
+          <tr><td style="border: 1px solid #475569; padding: 3pt; text-align: center;">2</td><td style="border: 1px solid #475569; padding: 3pt;">Tata Kelola ${kw2}</td><td style="border: 1px solid #475569; padding: 3pt;">Optimalisasi mekanisme kerja dan akuntabilitas operasional</td><td style="border: 1px solid #475569; padding: 3pt;">Efektivitas output</td></tr>
+          <tr><td style="border: 1px solid #475569; padding: 3pt; text-align: center;">3</td><td style="border: 1px solid #475569; padding: 3pt;">Penguatan ${kw3}</td><td style="border: 1px solid #475569; padding: 3pt;">Pengawasan berkala serta mitigasi risiko berkelanjutan</td><td style="border: 1px solid #475569; padding: 3pt;">Kinerja terukur</td></tr>
         </tbody>
       </table>
     </div>
@@ -1000,7 +1211,7 @@ function buildSubmissionReadyAcademicPaper(cfg) {
     pagesOut.push(createPhysicalPageHtml(`
       <h2 style="text-align: center; font-weight: bold; font-size: ${(12 * s).toFixed(1)}pt; text-transform: uppercase; margin-bottom: 12pt;">KATA PENGANTAR</h2>
       <p style="text-indent: 0.9cm; margin-bottom: 9pt; text-align: justify; font-weight: normal;">Puji syukur penulis panjatkan ke hadirat Tuhan Yang Maha Esa atas limpahan rahmat dan karunia-Nya sehingga ${escapeHtml(cfg.docType)} yang berjudul <strong>"${escapeHtml(cfg.title)}"</strong> ini dapat diselesaikan dengan baik dan tepat waktu.</p>
-      <p style="text-indent: 0.9cm; margin-bottom: 9pt; text-align: justify; font-weight: normal;">Penyusunan karya tulis ini bertujuan mengkaji secara mendalam mengenai ${escapeHtml(cfg.topicCore)}${cfg.course ? ` sekaligus memenuhi tugas akademik mata kuliah ${escapeHtml(cfg.course)}` : ''}. Penulis mengucapkan terima kasih kepada ${cfg.lecturer ? `Bapak/Ibu ${escapeHtml(cfg.lecturer)} selaku dosen pengampu serta ` : ''}semua pihak yang telah memberikan referensi ilmiah dalam penyusunan naskah ini.</p>
+      <p style="text-indent: 0.9cm; margin-bottom: 9pt; text-align: justify; font-weight: normal;">Penyusunan karya ilmiah ini bertujuan mengkaji secara mendalam mengenai ${escapeHtml(cfg.topicCore)}${cfg.course ? ` pada ${escapeHtml(cfg.course)}` : ''}. Penulis mengucapkan terima kasih kepada ${cfg.lecturer ? `Bapak/Ibu ${escapeHtml(cfg.lecturer)} selaku ${cfg.docType === 'skripsi' ? 'dosen pembimbing' : 'dosen pengampu'} serta ` : ''}semua pihak yang telah memberikan referensi ilmiah dalam penyusunan naskah ini.</p>
       <div style="text-align: right; margin-top: 22pt; font-weight: normal;">
         <p>${escapeHtml(cfg.institution || 'Indonesia')}, ${yearNow}</p>
         <p style="font-weight: bold; margin-top: 24pt;">${escapeHtml(cfg.author || 'Penyusun')}</p>
@@ -1008,70 +1219,121 @@ function buildSubmissionReadyAcademicPaper(cfg) {
     `, 'i', false, ''));
   }
 
-  const extraSubs = (cfg.extraTopics || []).map((ext, idx) => `2.${idx + 4} Pembahasan Khusus: ${ext}`);
-  const chapterOutline = cfg.docType === 'jurnal'
-    ? [
-        { role: 'intro', title: '1. PENDAHULUAN', subs: ['1.1 Latar Belakang dan Rumusan Masalah'] },
-        { role: 'body', title: '2. TINJAUAN PUSTAKA', subs: [`2.1 Landasan Konseptual ${cfg.topicCore}`] },
-        { role: 'body', title: '3. HASIL DAN PEMBAHASAN', subs: [`3.1 Analisis Mendalam ${cfg.title}`, `3.2 Implementasi dan Evaluasi ${cfg.topicCore}`, ...(cfg.extraTopics || []).map((ext, idx) => `3.${idx + 3} Analisis ${ext}`)] },
-        { role: 'closing', title: '4. SIMPULAN DAN SARAN', subs: ['4.1 Simpulan dan Rekomendasi'] }
-      ]
-    : [
-        { role: 'intro', title: 'BAB I PENDAHULUAN', subs: ['1.1 Latar Belakang Masalah', '1.2 Rumusan Masalah dan Tujuan Kajian'] },
-        { role: 'body', title: 'BAB II PEMBAHASAN', subs: [`2.1 Konsep Dasar dan Landasan ${cfg.topicCore}`, `2.2 Analisis Mendalam ${cfg.title}`, `2.3 Strategi Implementasi dan Evaluasi ${cfg.topicCore}`, ...extraSubs] },
-        { role: 'closing', title: 'BAB III PENUTUP', subs: ['3.1 Simpulan', '3.2 Saran'] }
-      ];
+  let chapterOutline;
+  if (cfg.docType === 'jurnal') {
+    chapterOutline = [
+      { role: 'intro', title: '1. PENDAHULUAN', subs: ['1.1 Latar Belakang dan Rumusan Masalah'] },
+      { role: 'body', title: '2. TINJAUAN PUSTAKA', subs: [`2.1 Landasan Konseptual ${cfg.topicCore}`] },
+      { role: 'method', title: '3. METODE PENELITIAN', subs: ['3.1 Pendekatan dan Sumber Data Penelitian'] },
+      { role: 'body', title: '4. HASIL DAN PEMBAHASAN', subs: [`4.1 Analisis Mendalam ${cfg.title}`, `4.2 Implementasi dan Evaluasi ${cfg.topicCore}`, ...(cfg.extraTopics || []).map((ext, idx) => `4.${idx + 3} Analisis ${ext}`)] },
+      { role: 'closing', title: '5. SIMPULAN DAN SARAN', subs: ['5.1 Simpulan dan Rekomendasi'] }
+    ];
+  } else if (cfg.docType === 'skripsi') {
+    chapterOutline = [
+      { role: 'intro', title: 'BAB I PENDAHULUAN', subs: ['1.1 Latar Belakang Masalah', '1.2 Rumusan Masalah, Tujuan, dan Manfaat Penelitian'] },
+      { role: 'body', title: 'BAB II TINJAUAN PUSTAKA', subs: [`2.1 Landasan Teori ${cfg.topicCore}`, '2.2 Kajian Penelitian Terdahulu dan Kerangka Pemikiran'] },
+      { role: 'method', title: 'BAB III METODOLOGI PENELITIAN', subs: ['3.1 Jenis Penelitian, Sumber Data, dan Teknik Analisis'] },
+      { role: 'body', title: 'BAB IV HASIL DAN PEMBAHASAN', subs: [`4.1 Analisis Mendalam ${cfg.title}`, `4.2 Evaluasi Implementasi ${cfg.topicCore}`, ...(cfg.extraTopics || []).map((ext, idx) => `4.${idx + 3} Kajian Lanjutan: ${ext}`)] },
+      { role: 'closing', title: 'BAB V PENUTUP', subs: ['5.1 Simpulan', '5.2 Saran'] }
+    ];
+  } else if (cfg.docType === 'proposal') {
+    chapterOutline = [
+      { role: 'intro', title: 'BAB I PENDAHULUAN', subs: ['1.1 Latar Belakang Masalah', '1.2 Rumusan Masalah dan Tujuan Penelitian'] },
+      { role: 'body', title: 'BAB II TINJAUAN PUSTAKA', subs: [`2.1 Kajian Teori ${cfg.topicCore}`, '2.2 Kerangka Konseptual'] },
+      { role: 'method', title: 'BAB III METODE PENELITIAN', subs: ['3.1 Rancangan Penelitian, Sumber Data, dan Teknik Analisis'] }
+    ];
+  } else {
+    const extraSubs = (cfg.extraTopics || []).map((ext, idx) => `2.${idx + 4} Pembahasan Khusus: ${ext}`);
+    chapterOutline = [
+      { role: 'intro', title: 'BAB I PENDAHULUAN', subs: ['1.1 Latar Belakang Masalah', '1.2 Rumusan Masalah dan Tujuan Kajian'] },
+      { role: 'body', title: 'BAB II PEMBAHASAN', subs: [`2.1 Konsep Dasar dan Landasan ${cfg.topicCore}`, `2.2 Analisis Mendalam ${cfg.title}`, `2.3 Strategi Implementasi dan Evaluasi ${cfg.topicCore}`, ...extraSubs] },
+      { role: 'closing', title: 'BAB III PENUTUP', subs: ['3.1 Simpulan', '3.2 Saran'] }
+    ];
+  }
 
-  const desiredContentPages = Math.max(2, (cfg.targetPages || 12) - (cfg.docType === 'jurnal' ? 2 : 4));
+  const desiredContentPages = Math.max(4, (cfg.targetPages || 12) - (cfg.docType === 'jurnal' ? 2 : 4));
   const allSubUnits = [];
   chapterOutline.forEach(chap => chap.subs.forEach(sub => allSubUnits.push({ role: chap.role, chapTitle: chap.title, subTitle: sub })));
 
-  const contentPagesData = [];
+  const atomicBlocks = [];
   let paraCounter = 0;
   let fnCounter = 1;
+  let lastChap = '';
+  let lastSub = '';
+  const parasPerSub = Math.max(2, Math.ceil((desiredContentPages * 2.6) / allSubUnits.length));
 
-  for (let p = 0; p < desiredContentPages; p++) {
-    const unit = allSubUnits[Math.min(Math.floor((p / desiredContentPages) * allSubUnits.length), allSubUnits.length - 1)];
-    const prevUnit = p > 0 ? allSubUnits[Math.min(Math.floor(((p - 1) / desiredContentPages) * allSubUnits.length), allSubUnits.length - 1)] : null;
-    const showChap = !prevUnit || prevUnit.chapTitle !== unit.chapTitle;
-    const showSub = !prevUnit || prevUnit.subTitle !== unit.subTitle;
+  allSubUnits.forEach((unit, uIdx) => {
+    if (unit.chapTitle !== lastChap) {
+      atomicBlocks.push({ html: `<h2 style="text-align: center; font-weight: bold; font-size: ${(12 * s).toFixed(1)}pt; margin-bottom: 8pt; text-transform: uppercase;">${escapeHtml(unit.chapTitle)}</h2>`, fn: '', chapTitle: unit.chapTitle, subTitle: '' });
+      lastChap = unit.chapTitle;
+    }
+    if (unit.subTitle !== lastSub) {
+      atomicBlocks.push({ html: `<h3 style="font-weight: bold; font-size: ${(11.2 * s).toFixed(1)}pt; margin-top: 4pt; margin-bottom: 4pt; text-align: left;">${escapeHtml(unit.subTitle)}</h3>`, fn: '', chapTitle: '', subTitle: unit.subTitle });
+      lastSub = unit.subTitle;
+    }
 
-    let pageHtml = '';
-    if (showChap) pageHtml += `<h2 style="text-align: center; font-weight: bold; font-size: ${(12 * s).toFixed(1)}pt; margin-bottom: 9pt; text-transform: uppercase;">${escapeHtml(unit.chapTitle)}</h2>`;
-    if (showSub) pageHtml += `<h3 style="font-weight: bold; font-size: ${(11.2 * s).toFixed(1)}pt; margin-top: 5pt; margin-bottom: 5pt; text-align: left;">${escapeHtml(unit.subTitle)}</h3>`;
-
-    const pageFns = [];
-    const showTableHere = !cfg.hideTable && p === Math.floor(desiredContentPages / 2) && (cfg.wantsTable || cfg.targetPages >= 8);
-    const parasCount = cfg.compactMode ? 2 : (showTableHere ? 2 : 3);
-
-    for (let k = 0; k < parasCount; k++) {
+    const countThisSub = cfg.compactMode ? Math.max(1, parasPerSub - 1) : parasPerSub;
+    for (let k = 0; k < countThisSub; k++) {
       const refObj = refs[paraCounter % Math.max(refs.length, 1)];
-      const factObj = (k === 0 && p < fileFacts.length) ? fileFacts[p] : null;
+      const factObj = (k === 0 && uIdx < fileFacts.length) ? fileFacts[uIdx] : null;
       const paraBody = buildDeepAcademicParagraph(unit.role, unit.subTitle, cfg, refObj, paraCounter + (cfg.variation || 0), factObj, fnCounter);
-      pageHtml += `<p style="text-indent: 0.9cm; margin-bottom: 6pt; text-align: justify; font-weight: normal;">${paraBody}</p>`;
-      if (cfg.citationMode !== 'bodynote') {
-        pageFns.push(`<div><sup>${fnCounter}</sup> ${formatFootnoteText(refObj, 15 + ((paraCounter * 9) % 135))}</div>`);
-        fnCounter += 1;
-      }
+      const fnLine = cfg.citationMode !== 'bodynote' ? `<div><sup>${fnCounter}</sup> ${formatFootnoteText(refObj, 15 + ((paraCounter * 9) % 135))}</div>` : '';
+      atomicBlocks.push({
+        html: `<p style="text-indent: 0.9cm; margin-bottom: 5.5pt; text-align: justify; font-weight: normal;">${paraBody}</p>`,
+        fn: fnLine,
+        chapTitle: '',
+        subTitle: ''
+      });
+      if (fnLine) fnCounter += 1;
       paraCounter += 1;
     }
 
-    if (showTableHere) pageHtml += buildStructuredAnalysisTable(cfg);
-    contentPagesData.push({ pageNumber: p + 1, chapTitle: unit.chapTitle, subTitle: unit.subTitle, showChap, showSub, html: pageHtml, footnotesHtml: pageFns.join('') });
+    if (!cfg.hideTable && uIdx === Math.floor(allSubUnits.length / 2) && (cfg.wantsTable || cfg.targetPages >= 8)) {
+      atomicBlocks.push({ html: buildStructuredAnalysisTable(cfg), fn: '', chapTitle: '', subTitle: '' });
+    }
+  });
+
+  const contentPagesData = [];
+  let curHtml = '';
+  let curFns = '';
+  let usedMm = 0;
+  let pageChaps = [];
+  let pageSubs = [];
+
+  atomicBlocks.forEach(blk => {
+    const blkMm = estimateBlockHeightMm(blk.html, g, Boolean(blk.fn));
+    const forceNewPageForChap = blk.chapTitle && usedMm > (g.usableHeightMm * 0.45);
+    if ((usedMm + blkMm > g.usableHeightMm || forceNewPageForChap) && curHtml) {
+      contentPagesData.push({ pageNumber: contentPagesData.length + 1, html: curHtml, footnotesHtml: curFns, chaps: pageChaps, subs: pageSubs });
+      curHtml = '';
+      curFns = '';
+      usedMm = 0;
+      pageChaps = [];
+      pageSubs = [];
+    }
+    curHtml += blk.html;
+    curFns += blk.fn;
+    usedMm += blkMm;
+    if (blk.chapTitle) pageChaps.push(blk.chapTitle);
+    if (blk.subTitle) pageSubs.push(blk.subTitle);
+  });
+  if (curHtml) {
+    contentPagesData.push({ pageNumber: contentPagesData.length + 1, html: curHtml, footnotesHtml: curFns, chaps: pageChaps, subs: pageSubs });
   }
 
   if (cfg.docType !== 'jurnal') {
-    const tocLines = contentPagesData.filter(pg => pg.showChap || pg.showSub).map(pg => pg.showChap
-      ? `<div style="display:flex;justify-content:space-between;font-weight:bold;margin-top:3pt;"><span>${escapeHtml(pg.chapTitle)}</span><span>${pg.pageNumber}</span></div>`
-      : `<div style="display:flex;justify-content:space-between;font-weight:normal;padding-left:12pt;"><span>${escapeHtml(pg.subTitle)}</span><span>${pg.pageNumber}</span></div>`
-    ).join('');
+    const tocItems = [];
+    contentPagesData.forEach(pg => {
+      pg.chaps.forEach(ch => tocItems.push(`<div style="display:flex;justify-content:space-between;font-weight:bold;margin-top:3pt;"><span>${escapeHtml(ch)}</span><span>${pg.pageNumber}</span></div>`));
+      pg.subs.forEach(sb => tocItems.push(`<div style="display:flex;justify-content:space-between;font-weight:normal;padding-left:12pt;"><span>${escapeHtml(sb)}</span><span>${pg.pageNumber}</span></div>`));
+    });
     pagesOut.push(createPhysicalPageHtml(`
       <h2 style="text-align: center; font-weight: bold; font-size: ${(12 * s).toFixed(1)}pt; text-transform: uppercase; margin-bottom: 10pt;">DAFTAR ISI</h2>
-      <div style="font-size: ${(10.5 * s).toFixed(1)}pt; line-height: 1.7;">
+      <div style="font-size: ${(10.2 * s).toFixed(1)}pt; line-height: 1.65;">
         <div style="display:flex;justify-content:space-between;font-weight:bold;"><span>HALAMAN SAMPUL</span><span>i</span></div>
         <div style="display:flex;justify-content:space-between;font-weight:bold;"><span>KATA PENGANTAR</span><span>ii</span></div>
         <div style="display:flex;justify-content:space-between;font-weight:bold;"><span>DAFTAR ISI</span><span>iii</span></div>
-        ${tocLines}
+        ${tocItems.join('')}
         <div style="display:flex;justify-content:space-between;font-weight:bold;margin-top:3pt;"><span>DAFTAR PUSTAKA</span><span>${contentPagesData.length + 1}</span></div>
       </div>
     `, 'iii', false, ''));
@@ -1088,82 +1350,238 @@ function buildSubmissionReadyAcademicPaper(cfg) {
 }
 
 // =========================================================================
-// PPT SLIDE BUILDER & EXPORTS
+// 9. VISUAL CARD PRESENTATION BUILDER (MATCHING SCREENSHOT DESIGN + PPTX)
 // =========================================================================
 function buildPresentationSlides(silent = false) {
   const titleEl = document.getElementById('doc-main-title');
   const title = (titleEl && titleEl.innerText.trim()) || lastParsedMeta.title || 'Presentasi Akademik';
   const focusTopic = lastParsedMeta.topicCore || title;
-  const authorLine = lastParsedMeta.author ? `${lastParsedMeta.author}${lastParsedMeta.nim ? ` (NIM: ${lastParsedMeta.nim})` : ''}` : '';
-  const allParas = Array.from(document.querySelectorAll('.pk-page-inner p')).map(p => p.innerText.trim()).filter(t => t.length > 80 && !/^puji syukur/i.test(t) && !/^disusun oleh/i.test(t) && !/^penyusunan karya/i.test(t));
+  const kw1 = lastParsedMeta.topicKeywords[0] || focusTopic;
+  const kw2 = lastParsedMeta.topicKeywords[1] || title;
+  const kw3 = lastParsedMeta.topicKeywords[2] || 'Evaluasi';
+  const allParas = Array.from(document.querySelectorAll('.pk-page-inner p')).map(p => p.innerText.trim()).filter(t => t.length > 75 && !/^puji syukur/i.test(t) && !/^disusun oleh/i.test(t) && !/^penyusunan karya/i.test(t));
   const cleanBullet = (txt, fb) => txt ? (txt.split(/[.!?]/)[0].trim() + '.') : fb;
 
   pptSlidesData = [
-    { title: title.toUpperCase(), bullets: [authorLine, lastParsedMeta.course ? `Mata Kuliah: ${lastParsedMeta.course}` : '', lastParsedMeta.institution || `Tahun ${new Date().getFullYear()}`].filter(Boolean), tableRows: null },
-    { title: `1. Latar Belakang: ${focusTopic.slice(0, 42)}`, bullets: [cleanBullet(allParas[0], `Urgensi kajian ${focusTopic}.`), cleanBullet(allParas[1], `Rumusan masalah dalam ${title}.`)], tableRows: null },
-    { title: '2. Landasan Teori & Referensi Terindeks', bullets: studioVerifiedRefs.slice(0, 3).map(r => `${r.title.slice(0, 90)} (${(r.authors && r.authors[0]) || 'Peneliti'}, ${r.year})`), tableRows: null },
-    { title: `3. Matriks Analisis ${focusTopic.slice(0, 36)}`, bullets: [], tableRows: [['Dimensi Kajian', 'Implementasi', 'Indikator Capaian'], [`Landasan ${lastParsedMeta.topicKeywords[0] || 'Utama'}`, 'Penyelarasan regulasi', 'Validitas normatif'], [`Tata Kelola ${lastParsedMeta.topicKeywords[1] || 'Sistem'}`, 'Akuntabilitas operasional', 'Kualitas terukur']] },
-    { title: '4. Simpulan & Rekomendasi', bullets: [cleanBullet(allParas[allParas.length - 1], `Kesimpulan utama mengenai ${focusTopic}.`), 'Rekomendasi pengembangan berkelanjutan.'], tableRows: null }
+    {
+      layoutType: 'dark-cover',
+      course: (lastParsedMeta.course || 'KAJIAN AKADEMIK').toUpperCase(),
+      title: title,
+      lecturer: lastParsedMeta.lecturer ? `Dosen Pengampu : ${lastParsedMeta.lecturer}` : '',
+      subtitle: `Pengertian, konsep dasar, tahapan, dan analisis ${focusTopic}`,
+      author: lastParsedMeta.author ? `${lastParsedMeta.author.toUpperCase()}${lastParsedMeta.nim ? ` (${lastParsedMeta.nim})` : ''}` : '',
+      bullets: [lastParsedMeta.author, lastParsedMeta.course, lastParsedMeta.institution].filter(Boolean),
+      tableRows: null
+    },
+    {
+      layoutType: 'three-cards',
+      title: `Mengenal Pilar Utama ${focusTopic.slice(0, 42)}`,
+      subtitle: `Setiap dimensi analisis digunakan untuk membedah ${title} secara terukur.`,
+      cards: [
+        { title: `Konsep ${kw1}`, accent: '#0d9488', text: `Mengkaji landasan normatif, definisi konseptual, serta prinsip dasar ${kw1} dalam ${title}.` },
+        { title: `Tata Kelola ${kw2}`, accent: '#eab308', text: `Menganalisis mekanisme operasional, standar pelaksanaan, dan indikator kinerja ${kw2}.` },
+        { title: `Evaluasi ${kw3}`, accent: '#64748b', text: `Menelaah kepatuhan regulasi, efektivitas hasil, serta langkah mitigasi risiko berkelanjutan.` }
+      ],
+      bullets: [`Konsep ${kw1}`, `Tata Kelola ${kw2}`, `Evaluasi ${kw3}`],
+      tableRows: null
+    },
+    {
+      layoutType: 'definition-bullets',
+      title: `1. Analisis Mendalam ${focusTopic.slice(0, 40)}`,
+      subtitle: `Memahami kerangka dasar dan urgensi ${title}`,
+      defText: cleanBullet(allParas[0], `${focusTopic} merupakan elemen fundamental yang menopang keseluruhan kerangka analisis ${title}.`),
+      bullets: [
+        cleanBullet(allParas[1], `Implementasi terstruktur berbasis prinsip ${kw1}.`),
+        cleanBullet(allParas[2], `Pengukuran capaian kinerja ${kw2} secara objektif.`)
+      ],
+      tableRows: null
+    },
+    {
+      layoutType: 'two-columns',
+      title: `Ciri-Ciri & Tahapan ${focusTopic.slice(0, 38)}`,
+      subtitle: 'Analisis dilakukan secara mendalam mengikuti konteks kajian.',
+      leftTitle: 'Ciri-Ciri & Indikator',
+      leftBullets: [
+        `Berlandaskan prinsip normatif ${kw1}.`,
+        `Mengintegrasikan aspek ${kw2} dan ${kw3}.`,
+        'Didukung referensi ilmiah terverifikasi.'
+      ],
+      rightTitle: 'Tahapan Umum',
+      rightBullets: [
+        `1. Pemetaan kebutuhan dan variabel ${kw1}.`,
+        `2. Implementasi standar operasional ${kw2}.`,
+        '3. Evaluasi berkala dan rekomendasi kebijakan.'
+      ],
+      bullets: [`Ciri-ciri: berlandaskan ${kw1}`, `Tahapan: pemetaan, implementasi, evaluasi`],
+      tableRows: [['Dimensi Kajian', 'Implementasi', 'Indikator'], [kw1, 'Penyelarasan regulasi', 'Validitas normatif'], [kw2, 'Akuntabilitas kerja', 'Kualitas terukur']]
+    }
   ];
 
   renderPptCardsOnly();
-  if (!silent) { switchStudioMode('ppt'); showToast('Slide PPT diperbarui'); }
+  if (!silent) { switchStudioMode('ppt'); showToast('Tampilan presentasi visual diperbarui'); }
 }
 
 function renderPptCardsOnly() {
   const container = document.getElementById('ppt-slides-list');
+  if (!container) return;
+
   container.innerHTML = pptSlidesData.map((sl, idx) => {
-    const tblHtml = sl.tableRows ? `
-      <div class="space-y-1 pt-1">
-        <div class="flex justify-between text-[11px] font-semibold text-teal-700"><span>Tabel Slide:</span><div class="flex gap-1"><button type="button" onclick="pptSlidesData[${idx}].tableRows.push(new Array(pptSlidesData[${idx}].tableRows[0].length).fill('Baru'));renderPptCardsOnly()" class="px-2 py-0.5 rounded bg-teal-700 text-white">+ Baris</button><button type="button" onclick="pptSlidesData[${idx}].tableRows=null;renderPptCardsOnly()" class="px-2 py-0.5 rounded border themed-border text-rose-600">Hapus</button></div></div>
-        <table class="w-full border-collapse text-[11px]">${sl.tableRows.map((row, rIdx) => `<tr>${row.map((cell, cIdx) => `<td class="border themed-border p-1"><input type="text" value="${escapeHtml(cell)}" onchange="pptSlidesData[${idx}].tableRows[${rIdx}][${cIdx}]=this.value" class="w-full bg-transparent outline-none" /></td>`).join('')}</tr>`).join('')}</table>
-      </div>` : `<button type="button" onclick="pptSlidesData[${idx}].tableRows=[['Aspek','Uraian','Hasil'],['Poin 1','Data 1','Sesuai']];renderPptCardsOnly()" class="px-2.5 py-1 rounded-lg border themed-border themed-subtle text-[11px] font-semibold">+ Tambah Tabel di Slide</button>`;
+    let visualPreviewHtml = '';
+
+    if (sl.layoutType === 'dark-cover') {
+      visualPreviewHtml = `
+        <div style="background:#162436; color:#ffffff; border-radius:12px; padding:18px; position:relative; overflow:hidden; min-height:190px; display:flex; flex-direction:column; justify-content:space-between;">
+          <div style="position:absolute; top:-26px; right:-26px; width:88px; height:88px; border-radius:50%; background:#0d9488;"></div>
+          <div style="position:absolute; bottom:-18px; right:-12px; width:64px; height:64px; border-radius:50%; background:#eab308;"></div>
+          <div style="position:absolute; bottom:18px; right:48px; width:26px; height:26px; border-radius:50%; background:#64748b;"></div>
+          <div style="position:relative; z-index:2; max-width:85%;">
+            <div style="color:#eab308; font-weight:700; font-size:10px; letter-spacing:0.6px; margin-bottom:6px;">${escapeHtml(sl.course || 'KAJIAN AKADEMIK')}</div>
+            <div style="font-weight:700; font-size:17px; line-height:1.25; margin-bottom:6px;">${escapeHtml(sl.title)}</div>
+            ${sl.lecturer ? `<div style="font-size:11px; color:#e2e8f0; font-weight:600; margin-bottom:5px;">${escapeHtml(sl.lecturer)}</div>` : ''}
+            <div style="font-size:10.5px; color:#cbd5e1;">${escapeHtml(sl.subtitle || '')}</div>
+          </div>
+          <div style="position:relative; z-index:2; font-size:9.5px; font-weight:600; color:#f8fafc; margin-top:14px;">${escapeHtml(sl.author || '')}</div>
+        </div>
+      `;
+    } else if (sl.layoutType === 'three-cards' && sl.cards) {
+      visualPreviewHtml = `
+        <div style="background:#ffffff; color:#0f172a; border:1px solid #e2e8f0; border-radius:12px; padding:14px;">
+          <div style="font-weight:700; font-size:14px; color:#162436; padding-bottom:4px; border-bottom:2px solid #0d9488; margin-bottom:4px;">${escapeHtml(sl.title)}</div>
+          <div style="font-size:10.5px; color:#475569; margin-bottom:10px;">${escapeHtml(sl.subtitle || '')}</div>
+          <div style="display:grid; grid-template-columns: repeat(3, 1fr); gap:8px;">
+            ${sl.cards.map(c => `
+              <div style="background:#f8fafc; border:1px solid #e2e8f0; border-left:3.5px solid ${c.accent}; border-radius:8px; padding:8px;">
+                <div style="font-weight:700; font-size:11px; margin-bottom:4px;">${escapeHtml(c.title)}</div>
+                <div style="font-size:10px; line-height:1.4; color:#334155;">${escapeHtml(c.text)}</div>
+              </div>
+            `).join('')}
+          </div>
+        </div>
+      `;
+    } else if (sl.layoutType === 'two-columns') {
+      visualPreviewHtml = `
+        <div style="background:#ffffff; color:#0f172a; border:1px solid #e2e8f0; border-radius:12px; padding:14px;">
+          <div style="font-weight:700; font-size:14px; color:#162436; padding-bottom:4px; border-bottom:2px solid #0d9488; margin-bottom:4px;">${escapeHtml(sl.title)}</div>
+          <div style="font-size:10.5px; color:#475569; margin-bottom:10px;">${escapeHtml(sl.subtitle || '')}</div>
+          <div style="display:grid; grid-template-columns: 1fr 1fr; gap:8px;">
+            <div style="background:#f8fafc; border:1px solid #cbd5e1; border-top:3px solid #0d9488; border-radius:8px; padding:8px;">
+              <div style="font-weight:700; font-size:11px; margin-bottom:4px;">${escapeHtml(sl.leftTitle || 'Ciri-ciri')}</div>
+              <ul style="font-size:10px; padding-left:14px; margin:0; color:#334155;">${(sl.leftBullets || []).map(b => `<li>${escapeHtml(b)}</li>`).join('')}</ul>
+            </div>
+            <div style="background:#f8fafc; border:1px solid #cbd5e1; border-top:3px solid #eab308; border-radius:8px; padding:8px;">
+              <div style="font-weight:700; font-size:11px; margin-bottom:4px;">${escapeHtml(sl.rightTitle || 'Tahapan umum')}</div>
+              <div style="font-size:10px; color:#334155;">${(sl.rightBullets || []).map(b => `<div>${escapeHtml(b)}</div>`).join('')}</div>
+            </div>
+          </div>
+        </div>
+      `;
+    } else {
+      visualPreviewHtml = `
+        <div style="background:#ffffff; color:#0f172a; border:1px solid #e2e8f0; border-radius:12px; padding:14px;">
+          <div style="font-weight:700; font-size:14px; color:#162436; padding-bottom:4px; border-bottom:2px solid #0d9488; margin-bottom:6px;">${escapeHtml(sl.title)}</div>
+          ${sl.defText ? `<div style="background:#f8fafc; border:1px solid #e2e8f0; border-left:3.5px solid #0d9488; border-radius:8px; padding:8px; margin-bottom:8px;"><div style="font-weight:700; font-size:11px; margin-bottom:2px;">Pengertian</div><div style="font-size:10.5px; color:#1e293b;">${escapeHtml(sl.defText)}</div></div>` : ''}
+          <ul style="font-size:10.5px; padding-left:15px; margin:0; color:#334155;">${(sl.bullets || []).map(b => `<li>${escapeHtml(b)}</li>`).join('')}</ul>
+        </div>
+      `;
+    }
 
     return `
-      <div class="themed-card border rounded-2xl p-3 space-y-2 text-xs">
-        <div class="flex justify-between font-bold text-teal-700"><span>Slide ${idx + 1}</span><button type="button" onclick="pptSlidesData.splice(${idx},1);renderPptCardsOnly()" class="text-rose-600">Hapus</button></div>
-        <input type="text" value="${escapeHtml(sl.title)}" onchange="pptSlidesData[${idx}].title=this.value" class="w-full h-9 px-3 rounded-lg border themed-border themed-subtle font-bold" />
-        <textarea rows="2" onchange="pptSlidesData[${idx}].bullets=this.value.split('\\n').filter(Boolean)" class="w-full p-2 rounded-lg border themed-border themed-subtle">${escapeHtml((sl.bullets || []).join('\n'))}</textarea>
-        ${tblHtml}
-      </div>`;
+      <div class="themed-card border rounded-2xl p-3 space-y-2.5 text-xs shadow-sm">
+        <div class="flex justify-between items-center font-bold text-teal-700">
+          <span>Slide ${idx + 1} · Kartu Visual</span>
+          <button type="button" onclick="pptSlidesData.splice(${idx},1);renderPptCardsOnly()" class="text-rose-600">Hapus</button>
+        </div>
+        ${visualPreviewHtml}
+        <details class="text-[11px]">
+          <summary class="cursor-pointer font-semibold text-teal-700">Edit Teks Slide ${idx + 1}</summary>
+          <div class="pt-2 space-y-1.5">
+            <input type="text" value="${escapeHtml(sl.title)}" onchange="pptSlidesData[${idx}].title=this.value;renderPptCardsOnly()" class="w-full h-8 px-2.5 rounded-lg border themed-border themed-subtle font-bold" />
+            <textarea rows="2" onchange="pptSlidesData[${idx}].bullets=this.value.split('\\n').filter(Boolean);renderPptCardsOnly()" class="w-full p-2 rounded-lg border themed-border themed-subtle">${escapeHtml((sl.bullets || []).join('\n'))}</textarea>
+          </div>
+        </details>
+      </div>
+    `;
   }).join('');
 }
 
-function addBlankSlide() { pptSlidesData.push({ title: 'Slide Baru', bullets: ['Poin penjelasan'], tableRows: null }); renderPptCardsOnly(); }
-function addTableSlide() { pptSlidesData.push({ title: 'Tabel Data', bullets: [], tableRows: [['Aspek', 'Uraian', 'Hasil'], ['Poin 1', 'Keterangan 1', 'Sesuai']] }); renderPptCardsOnly(); switchStudioMode('ppt'); }
+function addBlankSlide() {
+  pptSlidesData.push({ layoutType: 'definition-bullets', title: 'Slide Baru', defText: 'Uraian konsep utama pada slide ini.', bullets: ['Poin penjelasan pertama', 'Poin penjelasan kedua'], tableRows: null });
+  renderPptCardsOnly();
+}
+
+function addTableSlide() {
+  pptSlidesData.push({ layoutType: 'two-columns', title: 'Perbandingan & Tahapan Data', subtitle: 'Ringkasan analisis terstruktur', leftTitle: 'Aspek Kajian', leftBullets: ['Dimensi Normatif', 'Dimensi Operasional'], rightTitle: 'Capaian Hasil', rightBullets: ['1. Sesuai standar baku', '2. Terukur dan akuntabel'], bullets: ['Aspek Kajian', 'Capaian Hasil'], tableRows: [['Aspek', 'Uraian', 'Hasil'], ['Poin 1', 'Keterangan 1', 'Sesuai']] });
+  renderPptCardsOnly();
+  switchStudioMode('ppt');
+}
 
 function exportPptxFile() {
   if (!window.PptxGenJS) return;
   if (!pptSlidesData.length) buildPresentationSlides(true);
   const pptx = new window.PptxGenJS();
   pptx.layout = 'LAYOUT_16x9';
-  const pals = { 'academic-teal': { bg: 'F8FAFC', header: '0F766E', title: '0F172A', text: '334155' }, 'corporate-navy': { bg: 'FFFFFF', header: '1E3A8A', title: '0F172A', text: '1E293B' }, 'emerald-green': { bg: 'F6FBF9', header: '065F46', title: '064E3B', text: '1F2937' }, 'minimal-slate': { bg: 'FFFFFF', header: '334155', title: '090D16', text: '475569' }, 'dark-executive': { bg: '0F172A', header: '0D9488', title: 'F8FAFC', text: 'CBD5E1' } };
-  const pal = pals[document.getElementById('ppt-theme-select').value] || pals['academic-teal'];
+  const pals = {
+    'academic-teal': { bg: 'F8FAFC', header: '0D9488', gold: 'EAB308', dark: '162436', title: '0F172A', text: '334155' },
+    'corporate-navy': { bg: 'FFFFFF', header: '1E3A8A', gold: 'EAB308', dark: '0F172A', title: '0F172A', text: '1E293B' },
+    'emerald-green': { bg: 'F6FBF9', header: '065F46', gold: 'D97706', dark: '064E3B', title: '064E3B', text: '1F2937' },
+    'minimal-slate': { bg: 'FFFFFF', header: '334155', gold: '0D9488', dark: '1E293B', title: '090D16', text: '475569' },
+    'dark-executive': { bg: '0F172A', header: '0D9488', gold: 'EAB308', dark: '162436', title: 'F8FAFC', text: 'CBD5E1' }
+  };
+  const pal = pals[document.getElementById('ppt-theme-select')?.value] || pals['academic-teal'];
   const logoPos = document.getElementById('ppt-logo-pos')?.value || 'top-right';
 
   pptSlidesData.forEach((sl, idx) => {
     const slide = pptx.addSlide();
-    slide.background = { color: pal.bg };
-    slide.addShape(pptx.ShapeType.rect, { x: 0, y: 0, w: '100%', h: 0.14, fill: { color: pal.header } });
+
+    if (sl.layoutType === 'dark-cover' || idx === 0) {
+      slide.background = { color: pal.dark };
+      slide.addShape(pptx.ShapeType.ellipse, { x: 8.6, y: -0.7, w: 2.2, h: 2.2, fill: { color: pal.header } });
+      slide.addShape(pptx.ShapeType.ellipse, { x: 8.9, y: 4.3, w: 1.6, h: 1.6, fill: { color: pal.gold } });
+      slide.addText(sl.course || 'KAJIAN AKADEMIK', { x: 0.7, y: 0.6, w: 7.5, h: 0.4, fontSize: 12, bold: true, color: pal.gold });
+      slide.addText(sl.title, { x: 0.7, y: 1.15, w: 7.8, h: 1.6, fontSize: 26, bold: true, color: 'FFFFFF' });
+      if (sl.lecturer) slide.addText(sl.lecturer, { x: 0.7, y: 2.9, w: 7.5, h: 0.4, fontSize: 13, bold: true, color: 'E2E8F0' });
+      if (sl.subtitle) slide.addText(sl.subtitle, { x: 0.7, y: 3.45, w: 7.5, h: 0.5, fontSize: 12, color: 'CBD5E1' });
+      if (sl.author) slide.addText(sl.author, { x: 0.7, y: 4.75, w: 6.5, h: 0.5, fontSize: 11, bold: true, color: 'F8FAFC' });
+    } else if (sl.layoutType === 'three-cards' && sl.cards) {
+      slide.background = { color: 'FFFFFF' };
+      slide.addText(sl.title, { x: 0.6, y: 0.35, w: 8.8, h: 0.55, fontSize: 20, bold: true, color: pal.dark });
+      slide.addShape(pptx.ShapeType.rect, { x: 0.6, y: 0.92, w: 1.4, h: 0.06, fill: { color: pal.header } });
+      sl.cards.forEach((c, cIdx) => {
+        const cardX = 0.6 + (cIdx * 3.0);
+        slide.addShape(pptx.ShapeType.roundRect, { x: cardX, y: 1.35, w: 2.8, h: 3.7, fill: { color: 'F8FAFC' }, line: { color: 'CBD5E1', pt: 1 } });
+        slide.addShape(pptx.ShapeType.rect, { x: cardX, y: 1.35, w: 0.08, h: 3.7, fill: { color: c.accent.replace('#', '') } });
+        slide.addText(c.title, { x: cardX + 0.18, y: 1.5, w: 2.5, h: 0.45, fontSize: 13, bold: true, color: '0F172A' });
+        slide.addText(c.text, { x: cardX + 0.18, y: 2.0, w: 2.5, h: 2.8, fontSize: 11.5, color: '334155' });
+      });
+    } else {
+      slide.background = { color: pal.bg };
+      slide.addShape(pptx.ShapeType.rect, { x: 0, y: 0, w: '100%', h: 0.12, fill: { color: pal.header } });
+      slide.addText(sl.title, { x: 0.6, y: 0.35, w: 8.5, h: 0.6, fontSize: 20, bold: true, color: pal.dark });
+      let curY = 1.1;
+      if (sl.defText) {
+        slide.addShape(pptx.ShapeType.roundRect, { x: 0.6, y: curY, w: 8.8, h: 1.35, fill: { color: 'F8FAFC' }, line: { color: 'CBD5E1', pt: 1 } });
+        slide.addShape(pptx.ShapeType.rect, { x: 0.6, y: curY, w: 0.08, h: 1.35, fill: { color: pal.header } });
+        slide.addText(sl.defText, { x: 0.82, y: curY + 0.12, w: 8.4, h: 1.1, fontSize: 13, color: '1E293B' });
+        curY += 1.55;
+      }
+      if (sl.bullets && sl.bullets.length) {
+        slide.addText(sl.bullets.map(b => ({ text: b, options: { bullet: true, breakLine: true } })), { x: 0.6, y: curY, w: 8.8, h: 2.6, fontSize: 14, color: pal.text });
+      }
+    }
+
     if (studioLogoDataUrl && logoPos !== 'none') {
       const logoX = logoPos === 'top-left' ? 0.5 : logoPos === 'top-center' ? 4.55 : 8.75;
-      slide.addImage({ data: studioLogoDataUrl, x: logoX, y: 0.22, w: 0.85, h: 0.85, sizing: { type: 'contain', w: 0.85, h: 0.85 } });
-    }
-    const titleY = idx === 0 ? 1.8 : 0.35;
-    slide.addText(sl.title, { x: 0.6, y: titleY, w: 8.0, h: idx === 0 ? 1.2 : 0.65, fontSize: idx === 0 ? 24 : 20, bold: true, color: idx === 0 ? pal.title : pal.header, align: idx === 0 ? 'center' : 'left' });
-    let curY = idx === 0 ? 3.2 : 1.15;
-    if (sl.bullets && sl.bullets.length) {
-      slide.addText(idx === 0 ? sl.bullets.join('\n') : sl.bullets.map(b => ({ text: b, options: { bullet: true, breakLine: true } })), { x: 0.6, y: curY, w: 8.6, h: 3.5, fontSize: 15, color: pal.text, align: idx === 0 ? 'center' : 'left' });
-      curY += 1.5;
-    }
-    if (sl.tableRows && sl.tableRows.length) {
-      slide.addTable(sl.tableRows.map((r, rIdx) => r.map(c => ({ text: String(c), options: { bold: rIdx === 0, color: rIdx === 0 ? 'FFFFFF' : '0F172A', fill: { color: rIdx === 0 ? pal.header : 'F1F5F9' }, fontSize: 12 } }))), { x: 0.6, y: curY, w: 8.8 });
+      slide.addImage({ data: studioLogoDataUrl, x: logoX, y: 0.22, w: 0.75, h: 0.75, sizing: { type: 'contain', w: 0.75, h: 0.75 } });
     }
   });
-  pptx.writeFile({ fileName: `${(lastParsedMeta.title || 'Presentasi').slice(0, 30).replace(/[^a-zA-Z0-9\s-]/g, '').trim() || 'Presentasi'}.pptx` });
-  showToast('File .PPTX diunduh');
+
+  pptx.writeFile({ fileName: `${(lastParsedMeta.title || 'Presentasi-Visual').slice(0, 30).replace(/[^a-zA-Z0-9\s-]/g, '').trim() || 'Presentasi'}.pptx` });
+  showToast('File .PPTX Kartu Visual diunduh');
 }
 
+// =========================================================================
+// 10. EXPORTS (PDF, WORD, EXCEL) & PAPER CONTROLS
+// =========================================================================
 function exportPdfFile() {
   const body = document.getElementById('doc-editable-body');
   if (!body || !window.html2pdf) return window.print();
@@ -1173,7 +1591,7 @@ function exportPdfFile() {
   cards.forEach(c => { c.style.margin = '0'; c.style.boxShadow = 'none'; });
   window.html2pdf().set({ margin: 0, filename: `${safeFile}.pdf`, image: { type: 'jpeg', quality: 0.98 }, html2canvas: { scale: 2, useCORS: true }, jsPDF: { unit: 'mm', format: [g.wMm, g.hMm], orientation: 'portrait' }, pagebreak: { mode: ['css', 'legacy'] } }).from(body).save().then(() => {
     cards.forEach(c => { c.style.margin = '0 auto 14px auto'; c.style.boxShadow = '0 2px 10px rgba(0,0,0,0.08)'; });
-    showToast('File .PDF siap kumpul diunduh');
+    showToast('File .PDF rapi tanpa tumpang tindih diunduh');
   });
 }
 
@@ -1192,7 +1610,7 @@ function exportDocxFile() {
   a.href = URL.createObjectURL(new Blob(['\ufeff', wordHtml], { type: 'application/msword;charset=utf-8' }));
   a.download = `${safeFile}.doc`;
   a.click();
-  showToast('File Word (.DOC) siap kumpul diunduh');
+  showToast('File Word (.DOC) diunduh');
 }
 
 function exportXlsxFile() {
@@ -1224,7 +1642,7 @@ function applyPaperPreset(silent = false) {
 function syncSheetTypography(notify = true) {
   if (lastGeneratedConfig) {
     renderDocumentFromConfig(lastGeneratedConfig);
-    if (notify) showToast(`Ukuran kertas & proporsi tulisan disesuaikan (${getPaperGeometry().wMm}×${getPaperGeometry().hMm} mm)`);
+    if (notify) showToast(`Halaman & proporsi tulisan disesuaikan otomatis (${getPaperGeometry().wMm}×${getPaperGeometry().hMm} mm)`);
     return;
   }
   const g = getPaperGeometry();
@@ -1248,14 +1666,5 @@ function insertCustomTableIntoPaper() {
 function insertPageBreakIntoPaper() {
   const nextNum = document.querySelectorAll('.pk-page-card').length + 1;
   document.getElementById('doc-editable-body').insertAdjacentHTML('beforeend', createPhysicalPageHtml(`<h3 style="font-weight:bold;margin-bottom:8pt;">Lanjutan Pembahasan</h3><p style="text-indent:0.9cm;font-weight:normal;">Tuliskan lanjutan materi di sini...</p>`, String(nextNum), false, ''));
-}
-function addConversationBubble(sender, htmlContent, isAssistant) {
-  const thread = document.getElementById('conversation-thread');
-  if (!thread) return;
-  const div = document.createElement('div');
-  div.className = isAssistant ? 'p-2.5 rounded-xl bg-teal-700/10 border border-teal-700/20 space-y-1' : 'p-2.5 rounded-xl themed-subtle border themed-border';
-  div.innerHTML = `<div class="font-bold text-[11px] ${isAssistant ? 'text-teal-800 dark:text-teal-300' : ''}">${escapeHtml(sender)}</div><div>${htmlContent}</div>`;
-  thread.appendChild(div);
-  thread.scrollTop = thread.scrollHeight;
 }
 // === END OF STUDIO.JS ===

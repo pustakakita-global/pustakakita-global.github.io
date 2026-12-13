@@ -1,23 +1,23 @@
-// =========================================================================
-// PUSTAKAKITA — STUDIO.JS (GLOBAL COUNTRY & WORLD BANK DATA ENGINE,
-// GROUNDED ACADEMIC WRITER, AUTO PAPER/MARGIN CALIBRATOR & VISUAL STUDIO)
-// =========================================================================
-
-const SUPABASE_URL = 'https://fnytxfzkazyaecjypxxr.supabase.co';
-const SUPABASE_ANON_KEY = 'sb_publishable_hS1bH5nh8NIcngbMxtb7ag_o7w2O1IP';
-const db = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
-
-let currentLang = localStorage.getItem('pk_lang') || 'id';
-let currentTheme = localStorage.getItem('pk_theme') || 'light';
-let savedShelf = JSON.parse(localStorage.getItem('pk_shelf') || '[]');
+// === STUDIO.JS — GLOBAL BOOK & JOURNAL SEARCH HUB, READER, DATA NEGARA & AI WORKSPACE ===
+let userProfile = JSON.parse(localStorage.getItem('pk_profile') || '{"name":"Pengguna","role":"Peneliti"}');
 let searchHistory = JSON.parse(localStorage.getItem('pk_search_history') || '[]');
-let userProfile = JSON.parse(localStorage.getItem('pk_user_profile') || '{"name":"Pengguna","shelfName":"Rak Pribadi","shelfIcon":""}');
-
-let uploadedContextFiles = [];
+let savedShelf = JSON.parse(localStorage.getItem('pk_shelf') || '[]');
+let studioVerifiedRefs = [];
+let catalogSearchResults = [];
+let activeCatalogTab = 'all';
 let studioLogoDataUrl = '';
 let manualLogoLocked = false;
+let studioExcelTables = [];
+let pptSlidesData = [];
+let uploadedContextFiles = [];
 let activeTemplateMode = false;
+let lastPromptCommand = '';
+let lastGeneratedConfig = null;
+let variationCounter = 0;
+let activeAiTopicContext = '';
 let activePaperZoomMode = 'fit';
+let studioCountryDataCache = null;
+
 let uploadedTemplateProfile = {
   fileName: '',
   docType: 'makalah',
@@ -27,20 +27,26 @@ let uploadedTemplateProfile = {
   detectedLecturer: '',
   detectedInstitution: ''
 };
-let studioExcelTables = [];
-let studioVerifiedRefs = [];
-let studioCountryDataCache = null;
-let pptSlidesData = [];
-let lastPromptCommand = '';
-let lastGeneratedConfig = null;
-let variationCounter = 0;
-let activeAiTopicContext = '';
 
 let lastParsedMeta = {
-  title: '', topicCore: '', topicKeywords: [], extraTopics: [], customDataNotes: [],
-  docType: 'makalah', docLang: 'id', targetPages: 13, citationMode: 'both',
-  author: '', nim: '', institution: '', course: '', lecturer: '',
-  wantsTable: false, hideTable: false, compactMode: false, visualTemplate: false,
+  title: '',
+  topicCore: '',
+  topicKeywords: [],
+  extraTopics: [],
+  customDataNotes: [],
+  docType: 'makalah',
+  docLang: 'id',
+  targetPages: 13,
+  citationMode: 'both',
+  author: '',
+  nim: '',
+  lecturer: '',
+  course: '',
+  institution: '',
+  wantsTable: false,
+  hideTable: false,
+  compactMode: false,
+  visualTemplate: false,
   countryData: null
 };
 
@@ -68,8 +74,424 @@ function escapeHtml(str) {
     .replace(/'/g, '&#39;');
 }
 
+function addSearchHistory(q) {
+  if (!q) return;
+  searchHistory = [q, ...searchHistory.filter(x => x !== q)].slice(0, 15);
+  localStorage.setItem('pk_search_history', JSON.stringify(searchHistory));
+}
+
 // =========================================================================
-// 1. GLOBAL COUNTRY DATA & INSTITUTION LOGO RESOLVER (REAL WORLD DATA)
+// 1. GLOBAL BOOK & JOURNAL SEARCH + READER HUB (OPENALEX, CROSSREF, OPENLIBRARY, GUTENDEX)
+// =========================================================================
+function decodeOpenAlexAbstract(invertedIndex) {
+  if (!invertedIndex || typeof invertedIndex !== 'object') return '';
+  const words = [];
+  Object.entries(invertedIndex).forEach(([word, positions]) => {
+    if (Array.isArray(positions)) {
+      positions.forEach(pos => { words[pos] = word; });
+    }
+  });
+  return words.filter(Boolean).join(' ').trim();
+}
+
+function formatCitation(ref, style = 'apa') {
+  if (!ref) return '';
+  const authors = (ref.authors && ref.authors.length) ? ref.authors.join(', ') : 'Penulis Tidak Tercantum';
+  const year = ref.year || new Date().getFullYear();
+  const title = ref.title || 'Tanpa Judul';
+  const venue = ref.venue || 'Publikasi Ilmiah';
+  const link = ref.doi ? `https://doi.org/${ref.doi.replace(/^https?:\/\/doi\.org\//i, '')}` : (ref.url || '');
+  if (style === 'ieee') {
+    return `${authors}, "${title}," ${venue}, ${year}.${link ? ` Tersedia: ${link}` : ''}`;
+  }
+  return `${authors} (${year}). ${title}. ${venue}.${link ? ` ${link}` : ''}`;
+}
+
+async function fetchGroundedSourcesAndInstitution(query, institutionName = '', sourceMode = 'both') {
+  const cleanQ = (query || 'ekonomi syariah digital').trim();
+  const encQ = encodeURIComponent(cleanQ);
+  const items = [];
+  const tasks = [];
+
+  if (sourceMode === 'both' || sourceMode === 'journal') {
+    tasks.push(
+      fetch(`https://api.openalex.org/works?search=${encQ}&per-page=8&sort=relevance_score:desc`)
+        .then(r => r.ok ? r.json() : null)
+        .then(data => {
+          (data?.results || []).forEach(w => {
+            const authors = (w.authorships || []).map(a => a.author?.display_name).filter(Boolean).slice(0, 4);
+            const venue = w.primary_location?.source?.display_name || 'Jurnal Ilmiah Terindeks';
+            const oaUrl = w.open_access?.oa_url || w.primary_location?.landing_page_url || w.doi || '';
+            const abstractText = decodeOpenAlexAbstract(w.abstract_inverted_index);
+            if (w.title) {
+              items.push({
+                id: w.id || ('oa_' + Math.random().toString(36).slice(2)),
+                kind: 'Jurnal',
+                badge: w.open_access?.is_oa ? 'Jurnal Open Access' : 'Jurnal Terindeks',
+                title: w.title,
+                authors: authors.length ? authors : ['Tim Peneliti'],
+                year: w.publication_year || new Date().getFullYear(),
+                venue,
+                doi: w.doi ? w.doi.replace(/^https?:\/\/doi\.org\//i, '') : '',
+                url: oaUrl,
+                readUrl: oaUrl,
+                abstract: abstractText || `Artikel ilmiah terindeks pada ${venue} (${w.publication_year || ''}) yang mengkaji ${w.title}.`
+              });
+            }
+          });
+        })
+        .catch(() => {})
+    );
+
+    tasks.push(
+      fetch(`https://api.crossref.org/works?query=${encQ}&rows=5`)
+        .then(r => r.ok ? r.json() : null)
+        .then(data => {
+          (data?.message?.items || []).forEach(it => {
+            const title = Array.isArray(it.title) ? it.title[0] : it.title;
+            if (!title) return;
+            const authors = (it.author || []).map(a => `${a.given || ''} ${a.family || ''}`.trim()).filter(Boolean).slice(0, 4);
+            const year = it.published?.['date-parts']?.[0]?.[0] || it.created?.['date-parts']?.[0]?.[0] || new Date().getFullYear();
+            const venue = (Array.isArray(it['container-title']) ? it['container-title'][0] : it['container-title']) || 'Jurnal Crossref';
+            items.push({
+              id: 'cr_' + (it.DOI || Math.random().toString(36).slice(2)),
+              kind: 'Jurnal',
+              badge: 'Jurnal Crossref DOI',
+              title,
+              authors: authors.length ? authors : ['Peneliti'],
+              year,
+              venue,
+              doi: it.DOI || '',
+              url: it.URL || (it.DOI ? `https://doi.org/${it.DOI}` : ''),
+              readUrl: it.URL || (it.DOI ? `https://doi.org/${it.DOI}` : ''),
+              abstract: it.abstract ? it.abstract.replace(/<[^>]+>/g, ' ').trim() : `Publikasi ilmiah terdaftar Crossref DOI pada ${venue} (${year}).`
+            });
+          });
+        })
+        .catch(() => {})
+    );
+  }
+
+  if (sourceMode === 'both' || sourceMode === 'book') {
+    tasks.push(
+      fetch(`https://openlibrary.org/search.json?q=${encQ}&limit=6`)
+        .then(r => r.ok ? r.json() : null)
+        .then(data => {
+          (data?.docs || []).forEach(b => {
+            if (!b.title) return;
+            const readLink = b.key ? `https://openlibrary.org${b.key}` : '';
+            items.push({
+              id: 'ol_' + (b.key || Math.random().toString(36).slice(2)),
+              kind: 'Buku',
+              badge: b.ia ? 'Buku Full-Text' : 'Buku Open Library',
+              title: b.title,
+              authors: (b.author_name || []).slice(0, 3),
+              year: b.first_publish_year || '',
+              venue: (b.publisher && b.publisher[0]) || 'Open Library Archive',
+              doi: '',
+              url: readLink,
+              readUrl: readLink,
+              abstract: Array.isArray(b.first_sentence) ? b.first_sentence[0] : (b.subject ? `Topik utama buku: ${b.subject.slice(0, 6).join(', ')}.` : `Koleksi buku digital untuk pembacaan dan referensi ilmiah.`)
+            });
+          });
+        })
+        .catch(() => {})
+    );
+
+    tasks.push(
+      fetch(`https://gutendex.com/books/?search=${encQ}`)
+        .then(r => r.ok ? r.json() : null)
+        .then(data => {
+          (data?.results || []).slice(0, 4).forEach(g => {
+            const htmlRead = g.formats?.['text/html'] || g.formats?.['text/html; charset=utf-8'] || g.formats?.['application/epub+zip'] || `https://www.gutenberg.org/ebooks/${g.id}`;
+            items.push({
+              id: 'gt_' + g.id,
+              kind: 'Buku',
+              badge: 'E-Book Gratis',
+              title: g.title,
+              authors: (g.authors || []).map(a => a.name).slice(0, 3),
+              year: 'Klasik / Umum',
+              venue: 'Project Gutenberg Digital Library',
+              doi: '',
+              url: htmlRead,
+              readUrl: htmlRead,
+              abstract: (g.summaries && g.summaries[0]) || `Buku digital lengkap siap dibaca langsung secara gratis.`
+            });
+          });
+        })
+        .catch(() => {})
+    );
+  }
+
+  await Promise.all(tasks);
+
+  const seen = new Set();
+  const uniqueRefs = [];
+  items.forEach(item => {
+    const key = item.title.toLowerCase().replace(/[^a-z0-9]/g, '').slice(0, 55);
+    if (key && !seen.has(key)) {
+      seen.add(key);
+      uniqueRefs.push(item);
+    }
+  });
+
+  if (uniqueRefs.length) {
+    studioVerifiedRefs = uniqueRefs;
+  }
+
+  return { refs: uniqueRefs };
+}
+
+function injectBookAndJournalSearchHub() {
+  if (document.getElementById('pk-literature-hub')) return;
+  const anchor = document.getElementById('workspace-panel') || document.getElementById('conversation-thread');
+  if (!anchor) return;
+
+  const hubHtml = `
+    <section id="pk-literature-hub" class="themed-card border themed-border rounded-2xl p-3.5 mb-3 shadow-sm space-y-3">
+      <div class="flex flex-wrap items-center justify-between gap-2">
+        <div>
+          <h2 class="text-sm font-bold flex items-center gap-1.5">📚 Pusat Pencarian &amp; Baca Buku / Jurnal Ilmiah Global</h2>
+          <p class="text-[11px] opacity-75">Cari, baca ringkasan &amp; teks penuh dari OpenAlex, Crossref DOI, Open Library, dan Project Gutenberg — lalu jadikan referensi otomatis.</p>
+        </div>
+        <div class="flex items-center gap-1 text-[11px]">
+          <button type="button" onclick="switchCatalogTab('all')" id="cat-tab-all" class="px-2.5 py-1 rounded-lg bg-teal-700 text-white font-semibold">Semua</button>
+          <button type="button" onclick="switchCatalogTab('Jurnal')" id="cat-tab-Jurnal" class="px-2.5 py-1 rounded-lg themed-subtle border themed-border font-semibold">Jurnal</button>
+          <button type="button" onclick="switchCatalogTab('Buku')" id="cat-tab-Buku" class="px-2.5 py-1 rounded-lg themed-subtle border themed-border font-semibold">Buku</button>
+          <button type="button" onclick="switchCatalogTab('shelf')" id="cat-tab-shelf" class="px-2.5 py-1 rounded-lg themed-subtle border themed-border font-semibold">Rak (<span id="cat-shelf-count">${savedShelf.length}</span>)</button>
+        </div>
+      </div>
+
+      <form onsubmit="executeDedicatedLiteratureSearch(event)" class="flex gap-1.5">
+        <input type="text" id="pk-lit-search-input" placeholder="Ketik judul buku, topik jurnal, nama penulis, atau kata kunci (misal: Perbankan Syariah, Manajemen SDM, AI)..." class="flex-1 h-9 px-3 rounded-xl themed-subtle border themed-border text-xs focus:outline-none focus:border-teal-600" />
+        <select id="pk-lit-type-select" class="h-9 px-2 rounded-xl themed-subtle border themed-border text-xs font-semibold">
+          <option value="both">Buku &amp; Jurnal</option>
+          <option value="journal">Khusus Jurnal</option>
+          <option value="book">Khusus Buku</option>
+        </select>
+        <button type="submit" id="pk-lit-search-btn" class="h-9 px-3.5 rounded-xl bg-teal-700 hover:bg-teal-800 text-white text-xs font-bold whitespace-nowrap">🔍 Cari</button>
+      </form>
+
+      <div class="flex flex-wrap gap-1.5 text-[10.5px]">
+        <span class="opacity-70 font-semibold self-center">Topik Populer:</span>
+        <button type="button" onclick="quickLitSearch('Perbankan Syariah Digital Indonesia')" class="px-2 py-0.5 rounded-md themed-subtle border themed-border hover:border-teal-600">Perbankan Syariah</button>
+        <button type="button" onclick="quickLitSearch('Manajemen Sumber Daya Manusia Balanced Scorecard')" class="px-2 py-0.5 rounded-md themed-subtle border themed-border hover:border-teal-600">Manajemen SDM</button>
+        <button type="button" onclick="quickLitSearch('Fiqh Muamalah Kontemporer Keuangan')" class="px-2 py-0.5 rounded-md themed-subtle border themed-border hover:border-teal-600">Fiqh Muamalah</button>
+        <button type="button" onclick="quickLitSearch('Artificial Intelligence Education Research')" class="px-2 py-0.5 rounded-md themed-subtle border themed-border hover:border-teal-600">AI &amp; Riset Global</button>
+      </div>
+
+      <div id="pk-lit-reader-drawer" class="hidden p-3 rounded-xl bg-slate-900 text-white space-y-2 text-xs"></div>
+
+      <div id="pk-lit-results-grid" class="grid grid-cols-1 md:grid-cols-2 gap-2.5 max-h-[420px] overflow-y-auto pr-1">
+        <div class="col-span-full text-center py-5 text-xs opacity-70 themed-subtle rounded-xl border themed-border">
+          Masukkan kata kunci judul buku atau jurnal di kotak pencarian di atas untuk mulai membaca dan mengumpulkan referensi terindeks.
+        </div>
+      </div>
+    </section>
+  `;
+
+  anchor.insertAdjacentHTML('beforebegin', hubHtml);
+  if (savedShelf.length) {
+    catalogSearchResults = [...savedShelf];
+    renderCatalogCards();
+  }
+}
+
+function quickLitSearch(query) {
+  const inp = document.getElementById('pk-lit-search-input');
+  if (inp) inp.value = query;
+  executeDedicatedLiteratureSearch({ preventDefault: () => {} });
+}
+
+async function runAsCatalogSearch() {
+  const mainInp = document.getElementById('universal-input');
+  const raw = mainInp ? mainInp.value.trim() : '';
+  const cleanQ = raw.replace(/^(cari\s+(buku|novel|jurnal|artikel|referensi|literatur)|katalog)\s*/i, '').trim();
+  const litInp = document.getElementById('pk-lit-search-input');
+  if (litInp && cleanQ) litInp.value = cleanQ;
+  if (/\bjurnal\b/i.test(raw)) document.getElementById('pk-lit-type-select').value = 'journal';
+  else if (/\bbuku\b/i.test(raw)) document.getElementById('pk-lit-type-select').value = 'book';
+  await executeDedicatedLiteratureSearch({ preventDefault: () => {} });
+  document.getElementById('pk-literature-hub')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+}
+
+async function executeDedicatedLiteratureSearch(e) {
+  if (e && e.preventDefault) e.preventDefault();
+  injectBookAndJournalSearchHub();
+  const inp = document.getElementById('pk-lit-search-input');
+  const typeSel = document.getElementById('pk-lit-type-select');
+  const btn = document.getElementById('pk-lit-search-btn');
+  const grid = document.getElementById('pk-lit-results-grid');
+  const query = (inp?.value || '').trim();
+  if (!query) return showToast('Ketik judul buku atau jurnal yang ingin dicari');
+
+  addSearchHistory(query);
+  if (btn) { btn.disabled = true; btn.textContent = 'Mencari...'; }
+  if (grid) {
+    grid.innerHTML = `<div class="col-span-full text-center py-6 text-xs font-semibold text-teal-700">🔎 Menelusuri database jurnal &amp; buku global untuk "${escapeHtml(query)}"...</div>`;
+  }
+
+  const mode = typeSel?.value || 'both';
+  const { refs } = await fetchGroundedSourcesAndInstitution(query, '', mode);
+  catalogSearchResults = refs;
+  activeCatalogTab = 'all';
+  updateCatalogTabStyles();
+  renderCatalogCards();
+
+  if (btn) { btn.disabled = false; btn.textContent = '🔍 Cari'; }
+  showToast(`Ditemukan ${refs.length} buku & jurnal terverifikasi`);
+}
+
+function switchCatalogTab(tab) {
+  activeCatalogTab = tab;
+  updateCatalogTabStyles();
+  renderCatalogCards();
+}
+
+function updateCatalogTabStyles() {
+  ['all', 'Jurnal', 'Buku', 'shelf'].forEach(t => {
+    const el = document.getElementById(`cat-tab-${t}`);
+    if (!el) return;
+    el.className = activeCatalogTab === t
+      ? 'px-2.5 py-1 rounded-lg bg-teal-700 text-white font-semibold'
+      : 'px-2.5 py-1 rounded-lg themed-subtle border themed-border font-semibold';
+  });
+}
+
+function renderCatalogCards() {
+  const grid = document.getElementById('pk-lit-results-grid');
+  if (!grid) return;
+
+  let list = activeCatalogTab === 'shelf' ? savedShelf : catalogSearchResults;
+  if (activeCatalogTab === 'Jurnal' || activeCatalogTab === 'Buku') {
+    list = list.filter(x => x.kind === activeCatalogTab);
+  }
+
+  if (!list.length) {
+    grid.innerHTML = `<div class="col-span-full text-center py-5 text-xs opacity-70 themed-subtle rounded-xl border themed-border">Belum ada koleksi pada kategori ini. Silakan cari judul buku atau jurnal di kotak pencarian di atas.</div>`;
+    return;
+  }
+
+  grid.innerHTML = list.map((item, idx) => {
+    const isSaved = savedShelf.some(s => s.title === item.title);
+    const authorStr = (item.authors && item.authors.length) ? item.authors.join(', ') : 'Penulis Umum';
+    const badgeColor = item.kind === 'Jurnal' ? 'bg-teal-700/15 text-teal-800 dark:text-teal-300' : 'bg-amber-600/15 text-amber-800 dark:text-amber-300';
+
+    return `
+      <div class="themed-subtle border themed-border rounded-xl p-2.5 flex flex-col justify-between gap-2 text-xs">
+        <div class="space-y-1">
+          <div class="flex items-center justify-between gap-1">
+            <span class="px-2 py-0.5 rounded-md text-[10px] font-bold ${badgeColor}">${escapeHtml(item.badge || item.kind)}</span>
+            <span class="text-[10px] opacity-70 font-semibold">${escapeHtml(String(item.year || ''))}</span>
+          </div>
+          <h3 class="font-bold text-xs leading-snug line-clamp-2">${escapeHtml(item.title)}</h3>
+          <p class="text-[10.5px] opacity-80 line-clamp-1">👤 ${escapeHtml(authorStr)} · 🏛️ ${escapeHtml(item.venue || '')}</p>
+          <p class="text-[10.5px] opacity-75 line-clamp-2">${escapeHtml(item.abstract || '')}</p>
+        </div>
+        <div class="flex flex-wrap items-center gap-1 pt-1 border-t themed-border text-[10.5px]">
+          <button type="button" onclick="openLiteratureReaderModal(${idx})" class="px-2 py-1 rounded-lg bg-slate-800 text-white font-semibold">📖 Baca &amp; Detail</button>
+          <button type="button" onclick="useLiteratureInActivePaper(${idx})" class="px-2 py-1 rounded-lg bg-teal-700 text-white font-semibold">✍️ Pakai di Naskah</button>
+          <button type="button" onclick="toggleSaveLiteratureToShelf(${idx})" class="px-2 py-1 rounded-lg themed-card border themed-border font-semibold">${isSaved ? '★ Tersimpan' : '☆ Simpan'}</button>
+        </div>
+      </div>
+    `;
+  }).join('');
+}
+
+function getCurrentCatalogList() {
+  let list = activeCatalogTab === 'shelf' ? savedShelf : catalogSearchResults;
+  if (activeCatalogTab === 'Jurnal' || activeCatalogTab === 'Buku') {
+    list = list.filter(x => x.kind === activeCatalogTab);
+  }
+  return list;
+}
+
+function openLiteratureReaderModal(idx) {
+  const list = getCurrentCatalogList();
+  const item = list[idx];
+  const drawer = document.getElementById('pk-lit-reader-drawer');
+  if (!item || !drawer) return;
+
+  const apaCite = formatCitation(item, 'apa');
+  const ieeeCite = formatCitation(item, 'ieee');
+  const externalBtn = item.readUrl
+    ? `<a href="${escapeHtml(item.readUrl)}" target="_blank" rel="noopener noreferrer" class="px-3 py-1.5 rounded-lg bg-teal-600 hover:bg-teal-500 text-white font-bold inline-block">🌐 Buka Teks Penuh / Sumber Asli ↗</a>`
+    : '';
+
+  drawer.classList.remove('hidden');
+  drawer.innerHTML = `
+    <div class="flex items-start justify-between gap-2">
+      <div>
+        <span class="px-2 py-0.5 rounded bg-teal-600 text-[10px] font-bold">${escapeHtml(item.badge || item.kind)}</span>
+        <h3 class="font-bold text-sm mt-1 leading-snug">${escapeHtml(item.title)}</h3>
+        <p class="text-[11px] text-slate-300 mt-0.5">Penulis: ${escapeHtml((item.authors || []).join(', '))} · Tahun: ${escapeHtml(String(item.year || '-'))} · Penerbit/Jurnal: ${escapeHtml(item.venue || '-')}</p>
+      </div>
+      <button type="button" onclick="document.getElementById('pk-lit-reader-drawer').classList.add('hidden')" class="px-2 py-1 rounded bg-white/15 hover:bg-white/25 font-bold">✕ Tutup</button>
+    </div>
+    <div class="p-2.5 rounded-lg bg-white/10 text-[11.5px] leading-relaxed max-h-40 overflow-y-auto">
+      <strong class="text-teal-300 block mb-1">Ringkasan / Abstrak Bacaan:</strong>
+      ${escapeHtml(item.abstract || 'Abstrak tidak tersedia pada metadata sumber.')}
+    </div>
+    <div class="p-2 rounded-lg bg-white/5 text-[10.5px] space-y-1">
+      <div><strong class="text-amber-300">Sitasi APA 7th:</strong> ${escapeHtml(apaCite)}</div>
+      <div><strong class="text-amber-300">Sitasi IEEE:</strong> ${escapeHtml(ieeeCite)}</div>
+    </div>
+    <div class="flex flex-wrap items-center gap-2 pt-1">
+      ${externalBtn}
+      <button type="button" onclick="copyTextClipboard('${escapeHtml(apaCite).replace(/'/g, "\\'")}')" class="px-2.5 py-1.5 rounded-lg bg-white/15 hover:bg-white/25 font-semibold">📋 Salin Sitasi APA</button>
+      <button type="button" onclick="useLiteratureInActivePaper(${idx})" class="px-2.5 py-1.5 rounded-lg bg-amber-500 text-slate-950 font-bold">✍️ Masukkan ke Naskah &amp; Daftar Pustaka</button>
+    </div>
+  `;
+  drawer.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+}
+
+function copyTextClipboard(txt) {
+  if (navigator.clipboard) {
+    navigator.clipboard.writeText(txt);
+    showToast('Sitasi berhasil disalin ke papan klip');
+  }
+}
+
+function toggleSaveLiteratureToShelf(idx) {
+  const list = getCurrentCatalogList();
+  const item = list[idx];
+  if (!item) return;
+  const existIdx = savedShelf.findIndex(s => s.title === item.title);
+  if (existIdx >= 0) {
+    savedShelf.splice(existIdx, 1);
+    showToast('Dihapus dari Rak Pribadi');
+  } else {
+    savedShelf.unshift(item);
+    showToast('Disimpan ke Rak Pribadi');
+  }
+  localStorage.setItem('pk_shelf', JSON.stringify(savedShelf));
+  const cnt = document.getElementById('cat-shelf-count');
+  if (cnt) cnt.textContent = savedShelf.length;
+  renderCatalogCards();
+}
+
+function useLiteratureInActivePaper(idx) {
+  const list = getCurrentCatalogList();
+  const item = list[idx];
+  if (!item) return;
+
+  studioVerifiedRefs = [item, ...studioVerifiedRefs.filter(r => r.title !== item.title)];
+  if (lastGeneratedConfig) {
+    lastGeneratedConfig.refs = [item, ...(lastGeneratedConfig.refs || []).filter(r => r.title !== item.title)];
+    renderDocumentFromConfig(lastGeneratedConfig);
+    showToast(`"${item.title.slice(0, 32)}..." dimasukkan ke naskah & Daftar Pustaka`);
+  } else {
+    const inp = document.getElementById('universal-input');
+    if (inp) {
+      inp.value = `Buatkan makalah 13 halaman lengkap berdasarkan referensi "${item.title}"`;
+      inp.focus();
+      showToast('Judul referensi siap dibuatkan naskah — ketuk Kirim AI');
+    }
+  }
+}
+
+// =========================================================================
+// 2. GLOBAL COUNTRY DATA & INSTITUTION LOGO RESOLVER (REAL WORLD DATA)
 // =========================================================================
 const COUNTRY_ISO_MAP = {
   'indonesia': 'IDN', 'malaysia': 'MYS', 'singapura': 'SGP', 'singapore': 'SGP',
@@ -179,9 +601,7 @@ async function resolveInstitutionLogoFromWeb(institutionName) {
         if (foundThumb) return foundThumb;
       }
     }
-  } catch {
-    // Fallback emblem resmi monogram
-  }
+  } catch {}
   return '';
 }
 
@@ -202,9 +622,10 @@ function buildCleanAcademicSealSvg(institutionName) {
 }
 
 // =========================================================================
-// 2. UNIFIED AI INTERFACE & CANVA-STYLE VISUAL TOOLBAR
+// 3. UNIFIED AI INTERFACE & CANVA-STYLE VISUAL TOOLBAR
 // =========================================================================
 function initUnifiedAiInterface() {
+  injectBookAndJournalSearchHub();
   const thread = document.getElementById('conversation-thread');
   if (!thread) return;
   thread.classList.remove('hidden');
@@ -214,9 +635,10 @@ function initUnifiedAiInterface() {
       <div id="pk-ai-status-banner" class="flex flex-wrap items-center justify-between gap-2 px-3 py-2 rounded-xl bg-gradient-to-r from-slate-900 via-slate-800 to-teal-900 text-white text-[11px] mb-2 shadow-sm">
         <div class="flex items-center gap-2">
           <span class="inline-block w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span>
-          <span class="font-bold tracking-wide">AI Global &amp; Data Negara Dunia · Tanpa Template · Anti-Halusinasi</span>
+          <span class="font-bold tracking-wide">AI Global, Perpustakaan Jurnal &amp; Data Negara · Anti-Halusinasi</span>
         </div>
         <div class="flex items-center gap-1.5">
+          <button type="button" onclick="document.getElementById('pk-lit-search-input')?.focus()" class="px-2 py-0.5 rounded-md bg-teal-600 hover:bg-teal-500 font-semibold">📚 Cari Jurnal/Buku</button>
           <button type="button" onclick="triggerQuickAiSuggestion('Tampilkan data ekonomi dan digitalisasi Indonesia dibanding Malaysia dan Singapura')" class="px-2 py-0.5 rounded-md bg-white/15 hover:bg-white/25 font-semibold">🌍 Data Negara</button>
           <button type="button" onclick="resetWorkspaceClean(false)" class="px-2 py-0.5 rounded-md bg-rose-500/80 hover:bg-rose-600 font-semibold">Reset Lembar</button>
         </div>
@@ -229,11 +651,11 @@ function initUnifiedAiInterface() {
   if (!thread.children.length) {
     addConversationBubble(
       'Asisten AI Global PustakaKita',
-      `<p>Semua akses ilmu pengetahuan, data makroekonomi &amp; digitalisasi tiap negara (<strong>World Bank Open Data</strong>), literatur terindeks internasional (<strong>OpenAlex &amp; Crossref</strong>), serta studio dokumen &amp; visual modern siap digunakan langsung tanpa template:</p>
+      `<p>Gunakan <strong>Pusat Pencarian Buku &amp; Jurnal</strong> di atas untuk membaca koleksi ilmiah global, atau ketik perintah penyusunan makalah, skripsi, jurnal, slide presentasi, maupun data ekonomi setiap negara di dunia:</p>
        <ul class="list-disc pl-4 space-y-0.5 text-[11px] mt-1">
-         <li><strong>Akses Data Setiap Negara:</strong> Sebutkan nama negara mana pun (misalnya <em>Indonesia, Malaysia, Arab Saudi, Jepang, Amerika Serikat</em>), data PDB, populasi, inflasi, dan penetrasi digital resminya otomatis ditarik ke naskah.</li>
-         <li><strong>Kalibrasi Kertas &amp; Margin Otomatis:</strong> Ubah ukuran ke <strong>B5, A4, atau F4</strong> kapan saja; margin, ukuran huruf, dan tinggi halaman dirakit ulang otomatis tanpa baris terpotong.</li>
-         <li><strong>Edit Bebas &amp; Logo Kampus Global:</strong> Cukup ketik nama universitas/institut atau masukkan data Anda langsung ke lembar kerja.</li>
+         <li><strong>Baca &amp; Cari Jurnal/Buku:</strong> Ketik topik pada panel pencarian buku/jurnal untuk membaca abstrak, membuka teks penuh, menyalin sitasi APA/IEEE, atau langsung menjadikannya sumber naskah.</li>
+         <li><strong>Data Resmi Negara Dunia:</strong> Sebutkan nama negara (misalnya <em>Indonesia, Malaysia, Arab Saudi, Jepang</em>) untuk menarik data resmi World Bank.</li>
+         <li><strong>Kalibrasi Kertas Otomatis:</strong> Mendukung <strong>A4, B5, dan F4</strong> lengkap dengan logo kampus resmi seluruh dunia.</li>
        </ul>`,
       true,
       [
@@ -302,18 +724,15 @@ function addConversationBubble(sender, htmlContent, isAssistant, suggestions = [
 }
 
 // =========================================================================
-// 3. INTELLIGENT PAPER & MARGIN CALIBRATION ENGINE (A4 / B5 / F4 / CUSTOM)
+// 4. INTELLIGENT PAPER & MARGIN CALIBRATION ENGINE (A4 / B5 / F4 / CUSTOM)
 // =========================================================================
 function getStandardMarginsForPaper(wMm, hMm) {
   if (wMm <= 185 && hMm <= 260) {
-    // Ukuran B5 (176 x 250 mm): margin standar 2.5 cm atas, 3.0 cm kiri, 2.5 cm bawah, 2.5 cm kanan
     return { top: 2.5, bottom: 2.5, left: 3.0, right: 2.5, fontPt: 11.0, lineHeight: 1.45 };
   }
   if (hMm >= 320) {
-    // Ukuran F4 / Folio (215 x 330 mm): margin 3.0 cm atas, 4.0 cm kiri, 3.0 cm bawah, 3.0 cm kanan
     return { top: 3.0, bottom: 3.0, left: 4.0, right: 3.0, fontPt: 12.0, lineHeight: 1.5 };
   }
-  // Ukuran A4 (210 x 297 mm): margin standar skripsi/makalah 3-4-3-3 cm, 12pt
   return { top: 3.0, bottom: 3.0, left: 4.0, right: 3.0, fontPt: 12.0, lineHeight: 1.5 };
 }
 
@@ -447,7 +866,7 @@ function resetWorkspaceClean(isBoot = false) {
     body.innerHTML = createPhysicalPageHtml(`
       <div style="text-align:center; padding-top: 58mm; color: #64748b; font-size: 11pt;">
         <p style="font-weight:bold; color:#0f172a; margin-bottom:6pt;">RUANG ILMU PENGETAHUAN GLOBAL &amp; STUDIO KARYA ILMIAH</p>
-        <p>Ketik judul, nama negara untuk menarik data resmi dunia, ukuran kertas (<strong>A4 / B5 / F4</strong>), serta nama kampus/logo yang diinginkan.</p>
+        <p>Cari buku &amp; jurnal di panel atas, atau ketik perintah pembuatan makalah, skripsi, jurnal, dan data negara di kotak AI.</p>
       </div>
     `, '', true, '');
     applyResponsiveViewportScale();
@@ -472,7 +891,7 @@ function resetWorkspaceClean(isBoot = false) {
 }
 
 // =========================================================================
-// 4. CANVA-STYLE VISUAL INSERTION & DIRECT USER DATA INPUT
+// 5. CANVA-STYLE VISUAL INSERTION & DIRECT USER DATA INPUT
 // =========================================================================
 function insertCanvaCalloutCard() {
   const inners = document.querySelectorAll('.pk-page-inner');
@@ -515,7 +934,7 @@ function insertUserDataBlockPrompt() {
 }
 
 // =========================================================================
-// 5. CONTEXT FILES, OPTIONAL TEMPLATE & MANUAL LOGO OVERRIDE
+// 6. CONTEXT FILES, OPTIONAL TEMPLATE & MANUAL LOGO OVERRIDE
 // =========================================================================
 async function handleContextFilesUpload(e) {
   const files = Array.from(e.target.files || []);
@@ -592,7 +1011,7 @@ function renderContextFilesBar() {
 function clearContextFiles() { uploadedContextFiles = []; renderContextFilesBar(); }
 
 function extractTopKeywords(text, limit = 10) {
-  const stopWords = new Set(['yang', 'dan', 'di', 'ke', 'dari', 'untuk', 'pada', 'dengan', 'adalah', 'ini', 'itu', 'atau', 'dalam', 'sebagai', 'oleh', 'tidak', 'akan', 'juga', 'dapat', 'karena', 'bahwa', 'tentang', 'mengenai', 'makalah', 'jurnal', 'skripsi', 'tesis', 'proposal', 'halaman', 'buatkan', 'buat', 'susunkan', 'berjudul', 'judul', 'tambahkan', 'kurangi', 'revisi', 'ubah', 'ganti', 'jelaskan', 'apa', 'bagaimana', 'logo', 'lambang', 'kampus', 'masukkan', 'data', 'negara', 'the', 'and', 'of', 'to', 'in', 'is', 'for', 'that', 'with', 'on', 'as', 'are']);
+  const stopWords = new Set(['yang', 'dan', 'di', 'ke', 'dari', 'untuk', 'pada', 'dengan', 'adalah', 'ini', 'itu', 'atau', 'dalam', 'sebagai', 'oleh', 'tidak', 'akan', 'juga', 'dapat', 'karena', 'bahwa', 'tentang', 'mengenai', 'makalah', 'jurnal', 'skripsi', 'tesis', 'proposal', 'halaman', 'buatkan', 'buat', 'susunkan', 'berjudul', 'judul', 'tambahkan', 'kurangi', 'revisi', 'ubah', 'ganti', 'jelaskan', 'apa', 'bagaimana', 'logo', 'lambang', 'kampus', 'masukkan', 'data', 'negara', 'cari', 'buku', 'the', 'and', 'of', 'to', 'in', 'is', 'for', 'that', 'with', 'on', 'as', 'are']);
   const freq = {};
   (text.toLowerCase().match(/[a-zA-Z\u0600-\u06FF]{3,}/g) || []).forEach(w => { if (!stopWords.has(w)) freq[w] = (freq[w] || 0) + 1; });
   return Object.entries(freq).sort((a, b) => b[1] - a[1]).slice(0, limit).map(e => e[0]);
@@ -720,13 +1139,13 @@ function handleStudioLogoUpload(e) {
 }
 
 // =========================================================================
-// 6. GLOBAL KNOWLEDGE, COUNTRY DATA & GROUNDED ACADEMIC QA
+// 7. GLOBAL KNOWLEDGE, COUNTRY DATA & GROUNDED ACADEMIC QA
 // =========================================================================
 function handleSmartSubmit(e) {
   e.preventDefault();
   const val = document.getElementById('universal-input').value.trim();
   if (!val) return;
-  if (/^(cari buku|cari novel|cari jurnal|katalog)\b/i.test(val)) return runAsCatalogSearch();
+  if (/^(cari\s+(buku|novel|jurnal|artikel|referensi|literatur)|katalog)\b/i.test(val)) return runAsCatalogSearch();
 
   const isDocVerb = /\b(buatkan|buat|susunkan|susun|tuliskan|tulis|revisi|perbaiki|ubah|ganti|tambahkan|tambah|masukkan|sisipkan|perluas|perpanjang|kurangi|hapus|hilangkan|potong|ringkas|persingkat|padatkan|jadikan|jadi\s+\d+|rapikan|rakit|kertas\s+(a4|b5|f4)|margin|model\s+(kartu|visual|makalah|jurnal|skripsi|proposal)|logo|lambang|slide|ppt|presentasi|hubungkan pembahasan)\b/i.test(val);
   const isPureQuestion = /^(apa|siapa|kapan|dimana|di mana|mengapa|kenapa|bagaimana|jelaskan|bedah|bandingkan|analisis|tampilkan data|cek data|data negara|perkembangan|sejarah|teori|what|how|why|explain|compare)\b/i.test(val) || val.endsWith('?');
@@ -753,7 +1172,11 @@ async function runUnifiedAiQuestionAnswer(question) {
     fetchGlobalCountryRealData(topicQuery)
   ]);
   const refs = sourceRes?.refs || [];
-  if (refs.length) studioVerifiedRefs = refs;
+  if (refs.length) {
+    studioVerifiedRefs = refs;
+    catalogSearchResults = refs;
+    renderCatalogCards();
+  }
   const fileFacts = findRelevantFactsFromFiles(topicQuery, 4);
 
   const sortedByYear = [...refs].sort((a, b) => (Number(b.year) || 0) - (Number(a.year) || 0));
@@ -794,7 +1217,7 @@ async function runUnifiedAiQuestionAnswer(question) {
 }
 
 // =========================================================================
-// 7. CONVERSATIONAL REVISION & USER DATA INJECTION ENGINE
+// 8. CONVERSATIONAL REVISION & USER DATA INJECTION ENGINE
 // =========================================================================
 function isExplicitNewDocumentRequest(prompt) {
   return /^(tolong\s+)?(buatkan|buat|susunkan|susun|tuliskan|tulis)\s+(makalah|jurnal|skripsi|tesis|proposal|laporan|esai|tugas|kartu|handout)(\s+baru)?\s+(berjudul|judul|tentang|mengenai)/i.test(prompt.trim());
@@ -811,14 +1234,12 @@ async function applyConversationalRevision(prompt) {
   const cfg = { ...lastGeneratedConfig };
   const changesApplied = [];
 
-  // 1. Cek jika pengguna meminta penyisipan data negara dunia
   const cData = await fetchGlobalCountryRealData(prompt);
   if (cData) {
     cfg.countryData = cData;
     changesApplied.push(`Menyisipkan data makroekonomi & digitalisasi resmi negara ${cData.countryName} (World Bank Open Data)`);
   }
 
-  // 2. Input Data Pengguna Langsung ke Naskah
   const userDataMatch = prompt.match(/(?:masukkan|tambahkan|sisipkan)\s+data(?:\s+berikut|\s+saya|\s+ini)?\s*[:\-]\s*(.+)/is);
   if (userDataMatch && userDataMatch[1] && userDataMatch[1].trim().length > 4) {
     const rawUserData = userDataMatch[1].trim();
@@ -826,7 +1247,6 @@ async function applyConversationalRevision(prompt) {
     changesApplied.push('Memasukkan data pengguna langsung ke dalam pembahasan & analisis');
   }
 
-  // 3. Pengaturan Halaman
   const exactPage = lower.match(/(?:jadi|menjadi|ubah ke|set ke|kurangi jadi|tambah jadi|perpanjang jadi)?\s*(\d+)\s*(halaman|lembar|hal)/i);
   const deltaPlus = lower.match(/(?:tambah|tambahkan|perpanjang)\s+(\d+)\s*(halaman|lembar|hal)/i);
   const deltaMinus = lower.match(/(?:kurangi|potong|hapus)\s+(\d+)\s*(halaman|lembar|hal)/i);
@@ -850,7 +1270,6 @@ async function applyConversationalRevision(prompt) {
     changesApplied.push(`Meringkas naskah menjadi ${cfg.targetPages} halaman padat`);
   }
 
-  // 4. Penambahan Topik / Tren Digital Global
   if (!userDataMatch && !cData) {
     const addTopicMatch = prompt.match(/(?:tambahkan|tambah|masukkan|sisipkan|perluas|hubungkan)\s+(?:pembahasan\s+(?:dengan|tentang|mengenai)?|hasil\s+analisis\s+|materi\s+(?:tentang|mengenai)?|subbab\s+|bab\s+)?["“]?([^"”\n.;]+)["”]?/i);
     if (addTopicMatch && addTopicMatch[1] && !/^\d+\s*(halaman|hal|lembar)|tabel|footnote|bodynote|slide|logo|lambang/i.test(addTopicMatch[1].trim())) {
@@ -866,7 +1285,6 @@ async function applyConversationalRevision(prompt) {
     }
   }
 
-  // 5. Perubahan Ukuran Kertas & Kalibrasi Margin Standar
   if (/\bb5\b/i.test(lower)) {
     document.getElementById('st-paper-preset').value = 'b5';
     applyPaperPreset(true);
@@ -881,7 +1299,6 @@ async function applyConversationalRevision(prompt) {
     changesApplied.push('Ukuran kertas diubah ke F4 (215×330mm) dengan margin terkalibrasi otomatis');
   }
 
-  // 6. Tabel, Sitasi, Identitas & Logo Kampus Global
   if (/\b(hapus|hilangkan|tanpa)\s+(tabel|matriks)\b/i.test(lower)) { cfg.wantsTable = false; cfg.hideTable = true; changesApplied.push('Menghapus tabel'); }
   else if (/\b(tambahkan|tambah|sisipkan|buatkan|pakai)\s+(tabel|matriks)\b/i.test(lower)) { cfg.wantsTable = true; cfg.hideTable = false; changesApplied.push('Menambahkan tabel analisis'); }
 
@@ -956,7 +1373,7 @@ async function applyConversationalRevision(prompt) {
 }
 
 // =========================================================================
-// 8. DIRECT PROMPT PARSER & GENERATION ENTRY POINT
+// 9. DIRECT PROMPT PARSER & GENERATION ENTRY POINT
 // =========================================================================
 function detectTargetLanguage(prompt) {
   const manual = document.getElementById('st-doc-lang')?.value || 'auto';
@@ -1110,7 +1527,11 @@ async function executeDocumentGeneration(prompt, isVariation) {
   ]);
 
   const refs = sourceRes?.refs || [];
-  studioVerifiedRefs = refs.length ? refs : studioVerifiedRefs;
+  if (refs.length) {
+    studioVerifiedRefs = refs;
+    catalogSearchResults = refs;
+    renderCatalogCards();
+  }
   const fileFacts = findRelevantFactsFromFiles(searchQuery, 14);
 
   lastGeneratedConfig = {
@@ -1152,7 +1573,7 @@ async function executeDocumentGeneration(prompt, isVariation) {
 }
 
 // =========================================================================
-// 9. BUILDER 1: VISUAL CARD DECK TEMPLATE
+// 10. BUILDER 1: VISUAL CARD DECK TEMPLATE
 // =========================================================================
 function buildVisualCardDeckPaper(cfg) {
   const g = getPaperGeometry();
@@ -1289,7 +1710,7 @@ function buildVisualCardDeckPaper(cfg) {
 }
 
 // =========================================================================
-// 10. BUILDER 2: STANDARD ACADEMIC PAPER (CALIBRATED MARGINS & COUNTRY DATA)
+// 11. BUILDER 2: STANDARD ACADEMIC PAPER (CALIBRATED MARGINS & COUNTRY DATA)
 // =========================================================================
 function renderIdentityCoverBlock(cfg) {
   const g = getPaperGeometry();
@@ -1662,7 +2083,7 @@ function buildSubmissionReadyAcademicPaper(cfg) {
 }
 
 // =========================================================================
-// 11. VISUAL CARD PRESENTATION BUILDER & PPTX EXPORTER
+// 12. VISUAL CARD PRESENTATION BUILDER & PPTX EXPORTER
 // =========================================================================
 function buildPresentationSlides(silent = false) {
   const titleEl = document.getElementById('doc-main-title');
@@ -1892,7 +2313,7 @@ function exportPptxFile() {
 }
 
 // =========================================================================
-// 12. CLEAN EXPORTS (PDF, WORD, EXCEL) & PAPER CALIBRATION CONTROLS
+// 13. CLEAN EXPORTS (PDF, WORD, EXCEL) & PAPER CALIBRATION CONTROLS
 // =========================================================================
 function exportPdfFile() {
   const body = document.getElementById('doc-editable-body');
@@ -1945,9 +2366,9 @@ function exportDocxFile() {
 function exportXlsxFile() {
   if (!window.XLSX) return;
   const wb = window.XLSX.utils.book_new();
-  const refRows = [['No', 'Judul', 'Penulis', 'Tahun', 'Jurnal/Penerbit', 'DOI/URL']];
-  (studioVerifiedRefs.length ? studioVerifiedRefs : savedShelf).forEach((r, i) => refRows.push([i + 1, r.title, (r.authors || []).join(', '), r.year, r.venue, r.doi || r.url]));
-  window.XLSX.utils.book_append_sheet(wb, window.XLSX.utils.aoa_to_sheet(refRows), 'Referensi');
+  const refRows = [['No', 'Jenis', 'Judul', 'Penulis', 'Tahun', 'Jurnal/Penerbit', 'DOI/URL']];
+  (studioVerifiedRefs.length ? studioVerifiedRefs : savedShelf).forEach((r, i) => refRows.push([i + 1, r.kind || 'Publikasi', r.title, (r.authors || []).join(', '), r.year, r.venue, r.doi || r.url]));
+  window.XLSX.utils.book_append_sheet(wb, window.XLSX.utils.aoa_to_sheet(refRows), 'Buku_dan_Jurnal');
   if (studioCountryDataCache && studioCountryDataCache.metrics) {
     const cRows = [['Negara', 'Indikator', 'Capaian Resmi', 'Tahun', 'Sumber']];
     studioCountryDataCache.metrics.forEach(m => cRows.push([studioCountryDataCache.countryName, m.indicator, m.value, m.year, m.source]));

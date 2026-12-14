@@ -2,14 +2,14 @@
 <html lang="id">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, interactive-widget=resizes-content" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0, interactive-widget=resizes-content" />
   <title>PustakaKita — Asisten Akademik S1–S3, Mini Office & Studio Kreatif</title>
-  <meta name="description" content="Asisten penulisan makalah, jurnal SINTA/Scopus, skripsi S1, tesis S2, disertasi S3, Mini Office Word/Excel/PPT Syariah & Konvensional, serta studio video animasi di HP." />
+  <meta name="description" content="Asisten penulisan makalah, jurnal SINTA/Scopus, skripsi S1, tesis S2, disertasi S3, Mini Office Word/Excel/PPT Syariah & Konvensional, serta studio video animasi." />
 
   <!-- Fonts: Latin + Arabic Support -->
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Amiri:ital,wght@0,400;0,700;1,400&family=Inter:wght@400;500;600;700&family=Merriweather:ital,wght@0,400;0,700;1,400&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Amiri:ital,wght@0,400;0,700;1,400&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
 
   <!-- Libraries for PPTX, XLSX, DOCX Import -->
   <script src="https://cdn.jsdelivr.net/npm/pptxgenjs@3.12.0/dist/pptxgen.bundle.js"></script>
@@ -18,46 +18,50 @@
 
   <style>
     :root {
-      --bg: #f4f6f9;
+      --bg: #eef2f6;
       --surface: #ffffff;
-      --surface-2: #eef2f6;
-      --text: #18202c;
-      --text-muted: #5a6678;
+      --surface-2: #f4f7fa;
+      --text: #151d28;
+      --text-muted: #556275;
       --primary: #0f6e56;
       --primary-dark: #0a5240;
-      --primary-soft: #e3f4ef;
+      --primary-soft: #e2f5ef;
       --accent: #d97706;
-      --border: #dce3ec;
+      --border: #d5dde7;
       --danger: #dc2626;
-      --shadow: 0 4px 16px rgba(15, 23, 42, 0.06);
+      --shadow: 0 3px 14px rgba(15, 23, 42, 0.06);
       --radius: 14px;
       --paper-font: 'Times New Roman', Times, serif;
     }
 
     body.theme-sepia {
-      --bg: #f3ece0;
+      --bg: #efe7d8;
       --surface: #fbf7ef;
       --surface-2: #ece2d0;
       --text: #2c241b;
       --text-muted: #6b5d4d;
-      --border: #dfd3be;
+      --border: #dcd0ba;
     }
 
     body.theme-dark {
-      --bg: #0f141c;
-      --surface: #18202c;
-      --surface-2: #222c3c;
-      --text: #eef2f7;
+      --bg: #0c1118;
+      --surface: #161e29;
+      --surface-2: #202b3a;
+      --text: #f1f5f9;
       --text-muted: #9aa7b8;
       --primary: #19a985;
       --primary-dark: #128568;
       --primary-soft: #13352d;
-      --border: #2b3749;
+      --border: #2a3749;
     }
 
     * {
       box-sizing: border-box;
       -webkit-tap-highlight-color: transparent;
+    }
+
+    html {
+      font-size: 16px;
     }
 
     html, body {
@@ -69,42 +73,55 @@
       background: var(--bg);
       color: var(--text);
       font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
-      font-size: 14px;
-      line-height: 1.5;
+      font-size: 15px;
+      line-height: 1.55;
     }
 
-    /* Stable Mobile App Shell — Zero Forced Auto-Scroll */
+    /* Desktop & Mobile Responsive App Shell */
     .app-shell {
       display: flex;
       flex-direction: column;
       height: 100dvh;
       width: 100%;
-      max-width: 980px;
+      max-width: 920px;
       margin: 0 auto;
       background: var(--bg);
       position: relative;
     }
 
-    /* Top Thin Navigation Bar */
+    @media (min-width: 921px) {
+      body {
+        padding: 10px 0;
+      }
+      .app-shell {
+        height: calc(100dvh - 20px);
+        border: 1px solid var(--border);
+        border-radius: 18px;
+        overflow: hidden;
+        box-shadow: 0 12px 36px rgba(15, 23, 42, 0.12);
+      }
+    }
+
+    /* Top Navigation Bar */
     .topbar {
       flex: 0 0 auto;
-      height: 52px;
+      min-height: 58px;
       background: var(--surface);
       border-bottom: 1px solid var(--border);
       display: flex;
       align-items: center;
       justify-content: space-between;
-      padding: 0 10px;
-      gap: 6px;
+      padding: 6px 12px;
+      gap: 8px;
       z-index: 20;
     }
 
     .brand {
       display: flex;
       align-items: center;
-      gap: 7px;
+      gap: 8px;
       font-weight: 700;
-      font-size: 15px;
+      font-size: 16px;
       color: var(--primary);
       white-space: nowrap;
     }
@@ -112,12 +129,13 @@
     .brand-badge {
       background: var(--primary);
       color: #fff;
-      width: 28px;
-      height: 28px;
-      border-radius: 8px;
+      width: 32px;
+      height: 32px;
+      border-radius: 9px;
       display: grid;
       place-items: center;
-      font-size: 14px;
+      font-size: 16px;
+      font-weight: 800;
     }
 
     .nav-tabs {
@@ -125,8 +143,8 @@
       align-items: center;
       gap: 4px;
       background: var(--surface-2);
-      padding: 3px;
-      border-radius: 10px;
+      padding: 4px;
+      border-radius: 11px;
     }
 
     .nav-tab {
@@ -134,8 +152,8 @@
       background: transparent;
       color: var(--text-muted);
       font-weight: 600;
-      font-size: 12px;
-      padding: 6px 10px;
+      font-size: 13px;
+      padding: 7px 12px;
       border-radius: 8px;
       cursor: pointer;
       white-space: nowrap;
@@ -150,18 +168,18 @@
     .top-actions {
       display: flex;
       align-items: center;
-      gap: 5px;
+      gap: 6px;
     }
 
     .icon-btn {
       border: 1px solid var(--border);
       background: var(--surface);
       color: var(--text);
-      height: 34px;
-      min-width: 34px;
-      padding: 0 8px;
-      border-radius: 9px;
-      font-size: 13px;
+      height: 38px;
+      min-width: 38px;
+      padding: 0 10px;
+      border-radius: 10px;
+      font-size: 15px;
       font-weight: 600;
       display: inline-flex;
       align-items: center;
@@ -179,16 +197,18 @@
       flex: 1 1 auto;
       overflow-y: auto;
       overflow-x: hidden;
-      padding: 12px;
+      padding: 14px;
       scroll-behavior: auto;
       overscroll-behavior: contain;
+      display: flex;
+      flex-direction: column;
     }
 
     .view-panel {
       display: none;
       flex-direction: column;
-      gap: 12px;
-      min-height: 100%;
+      gap: 14px;
+      flex: 1 1 auto;
     }
 
     .view-panel.active {
@@ -200,46 +220,52 @@
       background: var(--surface);
       border: 1px solid var(--border);
       border-radius: var(--radius);
-      padding: 16px;
+      padding: 18px;
       box-shadow: var(--shadow);
     }
 
     .hero-card h2 {
       margin: 0 0 6px 0;
-      font-size: 16px;
+      font-size: 18px;
       color: var(--text);
     }
 
     .hero-card p {
-      margin: 0 0 12px 0;
+      margin: 0 0 14px 0;
       color: var(--text-muted);
-      font-size: 13px;
+      font-size: 14px;
     }
 
     .quick-grid {
       display: grid;
-      grid-template-columns: repeat(2, 1fr);
-      gap: 8px;
+      grid-template-columns: 1fr;
+      gap: 10px;
+    }
+
+    @media (min-width: 600px) {
+      .quick-grid {
+        grid-template-columns: repeat(2, 1fr);
+      }
     }
 
     .quick-item {
       border: 1px solid var(--border);
       background: var(--surface-2);
       color: var(--text);
-      padding: 10px;
-      border-radius: 11px;
+      padding: 13px 14px;
+      border-radius: 12px;
       text-align: left;
-      font-size: 12px;
+      font-size: 14px;
       font-weight: 600;
       cursor: pointer;
       display: flex;
       flex-direction: column;
-      gap: 3px;
+      gap: 4px;
     }
 
     .quick-item span {
       font-weight: 400;
-      font-size: 11px;
+      font-size: 12.5px;
       color: var(--text-muted);
     }
 
@@ -247,15 +273,15 @@
     .chat-list {
       display: flex;
       flex-direction: column;
-      gap: 10px;
+      gap: 12px;
     }
 
     .msg-bubble {
-      max-width: 92%;
-      padding: 11px 14px;
-      border-radius: 14px;
-      font-size: 13.5px;
-      line-height: 1.55;
+      max-width: 94%;
+      padding: 13px 16px;
+      border-radius: 15px;
+      font-size: 14.5px;
+      line-height: 1.6;
       word-wrap: break-word;
     }
 
@@ -276,31 +302,31 @@
     }
 
     .msg-tools {
-      margin-top: 8px;
+      margin-top: 10px;
       padding-top: 8px;
       border-top: 1px dashed var(--border);
       display: flex;
       flex-wrap: wrap;
-      gap: 6px;
+      gap: 8px;
     }
 
-    /* Contextual Panels (Academic S1-S3, Office Editor, PPT, Video Studio) */
+    /* Contextual Panels */
     .context-card {
       background: var(--surface);
       border: 1px solid var(--border);
       border-radius: var(--radius);
-      padding: 12px;
+      padding: 14px;
       box-shadow: var(--shadow);
     }
 
     .toolbar-strip {
       display: flex;
       flex-wrap: wrap;
-      gap: 6px;
-      padding: 8px;
+      gap: 7px;
+      padding: 9px;
       background: var(--surface-2);
-      border-radius: 10px;
-      margin-bottom: 10px;
+      border-radius: 11px;
+      margin-bottom: 12px;
       align-items: center;
     }
 
@@ -308,14 +334,14 @@
       border: 1px solid var(--border);
       background: var(--surface);
       color: var(--text);
-      padding: 6px 10px;
-      border-radius: 8px;
-      font-size: 12px;
+      padding: 8px 12px;
+      border-radius: 9px;
+      font-size: 13px;
       font-weight: 600;
       cursor: pointer;
       display: inline-flex;
       align-items: center;
-      gap: 4px;
+      gap: 5px;
     }
 
     .tool-chip.primary {
@@ -343,9 +369,9 @@
       color: #111111;
       width: 100%;
       max-width: 794px;
-      min-height: 680px;
+      min-height: 620px;
       margin: 0 auto 14px auto;
-      padding: 28px 26px;
+      padding: 26px 22px;
       box-shadow: 0 4px 18px rgba(0,0,0,0.14);
       font-family: var(--paper-font);
       font-size: 12pt;
@@ -363,7 +389,7 @@
       display: flex;
       flex-direction: column;
       justify-content: space-between;
-      min-height: 760px;
+      min-height: 700px;
       page-break-after: always;
       border-bottom: 2px dashed #cbd5e1;
       padding-bottom: 24px;
@@ -400,18 +426,10 @@
     }
 
     .block-quote {
-      margin: 10px 0 10px 32px;
+      margin: 10px 0 10px 28px;
       font-size: 10.5pt;
       line-height: 1.35;
       text-align: justify;
-    }
-
-    .footnote-box {
-      margin-top: 24px;
-      padding-top: 8px;
-      border-top: 1px solid #333;
-      font-size: 9.5pt;
-      line-height: 1.35;
     }
 
     /* Mini Excel Spreadsheet Grid */
@@ -425,13 +443,13 @@
     .excel-table {
       width: 100%;
       border-collapse: collapse;
-      font-size: 12.5px;
+      font-size: 13.5px;
     }
 
     .excel-table th, .excel-table td {
       border: 1px solid var(--border);
-      padding: 7px 9px;
-      min-width: 95px;
+      padding: 9px 11px;
+      min-width: 110px;
     }
 
     .excel-table th {
@@ -450,7 +468,7 @@
       background: #1e293b;
       color: #f8fafc;
       border-radius: 12px;
-      padding: 18px;
+      padding: 20px;
       margin-bottom: 12px;
       aspect-ratio: 16 / 9;
       display: flex;
@@ -468,9 +486,9 @@
     .slide-script {
       background: var(--surface-2);
       border-left: 3px solid var(--primary);
-      padding: 9px 12px;
-      border-radius: 8px;
-      font-size: 12.5px;
+      padding: 11px 14px;
+      border-radius: 9px;
+      font-size: 13.5px;
       margin-bottom: 14px;
     }
 
@@ -484,11 +502,43 @@
 
     #animCanvas {
       width: 100%;
-      max-width: 300px;
+      max-width: 310px;
       aspect-ratio: 9 / 16;
       background: #0f172a;
       border-radius: 16px;
       box-shadow: 0 8px 24px rgba(0,0,0,0.25);
+    }
+
+    /* Non-Intrusive Slim Monetization Footer (Inside Scroll Area, Locked Height) */
+    .monetize-footer {
+      margin-top: auto;
+      padding: 10px 12px;
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      background: var(--surface);
+      text-align: center;
+      font-size: 12.5px;
+      color: var(--text-muted);
+      overflow: hidden;
+    }
+
+    .ad-label {
+      font-size: 10px;
+      text-transform: uppercase;
+      letter-spacing: 0.6px;
+      color: var(--text-muted);
+      opacity: 0.7;
+      margin-bottom: 4px;
+    }
+
+    .ad-container-slim {
+      width: 100%;
+      min-height: 50px;
+      max-height: 90px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      overflow: hidden;
     }
 
     /* Bottom Fixed Thumb-Friendly Input Dock */
@@ -496,15 +546,15 @@
       flex: 0 0 auto;
       background: var(--surface);
       border-top: 1px solid var(--border);
-      padding: 8px 10px calc(8px + env(safe-area-inset-bottom));
+      padding: 10px 12px calc(10px + env(safe-area-inset-bottom));
       z-index: 25;
     }
 
     .mode-chips {
       display: flex;
-      gap: 6px;
+      gap: 7px;
       overflow-x: auto;
-      padding-bottom: 7px;
+      padding-bottom: 8px;
       scrollbar-width: none;
     }
 
@@ -515,9 +565,9 @@
       border: 1px solid var(--border);
       background: var(--surface-2);
       color: var(--text-muted);
-      padding: 5px 10px;
+      padding: 6px 12px;
       border-radius: 999px;
-      font-size: 11.5px;
+      font-size: 12.5px;
       font-weight: 600;
       cursor: pointer;
     }
@@ -531,20 +581,20 @@
     .input-row {
       display: flex;
       align-items: flex-end;
-      gap: 7px;
+      gap: 8px;
     }
 
     .chat-input {
       flex: 1 1 auto;
-      min-height: 42px;
-      max-height: 110px;
+      min-height: 46px;
+      max-height: 120px;
       border: 1px solid var(--border);
       background: var(--bg);
       color: var(--text);
-      border-radius: 12px;
-      padding: 10px 12px;
+      border-radius: 13px;
+      padding: 11px 14px;
       font-family: inherit;
-      font-size: 14px;
+      font-size: 15px;
       resize: none;
       outline: none;
     }
@@ -555,15 +605,15 @@
 
     .send-btn {
       flex: 0 0 auto;
-      height: 42px;
-      min-width: 46px;
-      padding: 0 14px;
+      height: 46px;
+      min-width: 64px;
+      padding: 0 16px;
       border: none;
-      border-radius: 12px;
+      border-radius: 13px;
       background: var(--primary);
       color: #ffffff;
       font-weight: 700;
-      font-size: 13px;
+      font-size: 14px;
       cursor: pointer;
     }
 
@@ -587,7 +637,7 @@
       top: 0;
       right: 0;
       bottom: 0;
-      width: min(92vw, 410px);
+      width: min(92vw, 420px);
       background: var(--surface);
       color: var(--text);
       z-index: 50;
@@ -601,44 +651,45 @@
     .drawer-panel.open { transform: translateX(0); }
 
     .drawer-header {
-      padding: 14px 16px;
+      padding: 16px;
       border-bottom: 1px solid var(--border);
       display: flex;
       justify-content: space-between;
       align-items: center;
       font-weight: 700;
+      font-size: 16px;
     }
 
     .drawer-body {
       flex: 1 1 auto;
       overflow-y: auto;
-      padding: 14px 16px;
+      padding: 16px;
       display: flex;
       flex-direction: column;
-      gap: 12px;
+      gap: 14px;
     }
 
     .field-group {
       display: flex;
       flex-direction: column;
-      gap: 4px;
+      gap: 5px;
     }
 
     .field-group label {
-      font-size: 12px;
+      font-size: 13px;
       font-weight: 600;
       color: var(--text-muted);
     }
 
     .field-group input, .field-group select, .field-group textarea {
       width: 100%;
-      padding: 9px 10px;
+      padding: 10px 12px;
       border: 1px solid var(--border);
-      border-radius: 9px;
+      border-radius: 10px;
       background: var(--bg);
       color: var(--text);
       font-family: inherit;
-      font-size: 13px;
+      font-size: 14px;
     }
 
     /* Fullscreen Journal Reader */
@@ -656,23 +707,10 @@
     .reader-content {
       flex: 1 1 auto;
       overflow-y: auto;
-      padding: 18px 16px;
-      max-width: 760px;
+      padding: 20px 16px;
+      max-width: 780px;
       margin: 0 auto;
       width: 100%;
-    }
-
-    /* Non-Intrusive Monetization Footer */
-    .monetize-footer {
-      margin-top: 14px;
-      padding: 10px;
-      border: 1px dashed var(--border);
-      border-radius: 10px;
-      background: var(--surface);
-      text-align: center;
-      font-size: 12px;
-      color: var(--text-muted);
-      min-height: 58px;
     }
 
     /* Print / PDF Clean Vector Output */
@@ -713,7 +751,7 @@
 
       <nav class="nav-tabs" aria-label="Navigasi Utama">
         <button class="nav-tab active" data-tab="workspace" onclick="switchTab('workspace')">Karya & Chat</button>
-        <button class="nav-tab" data-tab="journals" onclick="switchTab('journals')">Cari Jurnal</button>
+        <button class="nav-tab" data-tab="journals" onclick="switchTab('journals')">Jurnal</button>
         <button class="nav-tab" data-tab="studio" onclick="switchTab('studio')">Studio</button>
       </nav>
 
@@ -725,17 +763,17 @@
 
     <!-- Main Viewport (User Scroll Only — Zero Auto-Jump) -->
     <main class="main-viewport" id="mainViewport">
-      <!-- PANEL 1: WORKSPACE (CHAT + ACADEMIC S1-S3 + MINI OFFICE) -->
+      <!-- PANEL 1: WORKSPACE -->
       <section class="view-panel active" id="panel-workspace">
         <div class="hero-card" id="welcomeCard">
-          <h2>Ruang Kerja & Sahabat Akademik di HP</h2>
-          <p>Ketik apa saja: dari makalah, jurnal, skripsi S1–S3, hitungan Syariah & Konvensional, CV kerja, resep, hingga curhat tengah malam.</p>
+          <h2>Ruang Kerja & Sahabat Akademik</h2>
+          <p>Ketik perintah apa saja: makalah, jurnal, skripsi S1–S3, hitungan Syariah & Konvensional, PPT, CV kerja, resep, hingga curhat.</p>
           <div class="quick-grid">
             <button class="quick-item" onclick="setQuickPrompt('Buatkan kerangka dan Bab I Disertasi S3 dengan kebaruan teori (novelty) tentang: ')">
               🎓 Disertasi S3 / Tesis / Skripsi
               <span>Susun per bab + anti-hapus</span>
             </button>
-            <button class="quick-item" onclick="setQuickPrompt('Buatkan makalah lengkap sesuai identitas cover tentang: ')">
+            <button class="quick-item" onclick="setQuickPrompt('Buatkan jurnal ilmiah lengkap dengan abstrak, pendahuluan, metodologi, pembahasan, dan daftar pustaka tentang: ')">
               📄 Makalah & Jurnal Ilmiah
               <span>Cover logo + Footnote + Arab</span>
             </button>
@@ -753,7 +791,7 @@
         <!-- Chat & Smart Output Stream -->
         <div class="chat-list" id="chatList"></div>
 
-        <!-- Contextual Document Canvas (Word / Skripsi S1-S3 / CV) -->
+        <!-- Contextual Document Canvas -->
         <div class="context-card" id="docCanvasCard" style="display:none;">
           <div class="toolbar-strip no-print">
             <button class="tool-chip" onclick="execDocCmd('bold')"><b>B</b></button>
@@ -768,7 +806,7 @@
 
           <!-- Modular Chapter Controls for S1/S2/S3 -->
           <div class="toolbar-strip no-print" id="chapterControls" style="display:none;">
-            <span style="font-size:11.5px;font-weight:700;">Susun Bab:</span>
+            <span style="font-size:12.5px;font-weight:700;">Susun Bab:</span>
             <button class="tool-chip" onclick="generateChapter('BAB I PENDAHULUAN')">Bab I</button>
             <button class="tool-chip" onclick="generateChapter('BAB II KAJIAN PUSTAKA & STATE OF THE ART')">Bab II</button>
             <button class="tool-chip" onclick="generateChapter('BAB III METODOLOGI PENELITIAN')">Bab III</button>
@@ -781,7 +819,7 @@
           </div>
         </div>
 
-        <!-- Contextual Mini Excel (Syariah & Konvensional) -->
+        <!-- Contextual Mini Excel -->
         <div class="context-card" id="excelCard" style="display:none;">
           <div class="toolbar-strip no-print">
             <select id="financePreset" class="tool-chip" onchange="loadFinancePreset(this.value)">
@@ -814,36 +852,39 @@
           <div id="slidesContainer"></div>
 
           <!-- Class Q&A Assistant -->
-          <div id="classQaPanel" style="display:none; margin-top:10px; padding-top:10px; border-top:1px solid var(--border);">
+          <div id="classQaPanel" style="display:none; margin-top:12px; padding-top:12px; border-top:1px solid var(--border);">
             <div class="field-group">
               <label>Catat Pertanyaan Dosen / Teman Kelas:</label>
-              <input type="text" id="audienceQuestion" placeholder="Contoh: Apa bedanya akad ini dengan bunga bank? / Bagaimana menurut pendapat Anda?" />
+              <input type="text" id="audienceQuestion" placeholder="Contoh: Bagaimana menurut pendapat Anda tentang penerapan akad ini?" />
             </div>
-            <div style="display:flex; gap:6px; margin-top:6px;">
+            <div style="display:flex; flex-wrap:wrap; gap:7px; margin-top:8px;">
               <button class="tool-chip primary" onclick="answerClassQuestion('ilmiah')">Jawab Ilmiah</button>
               <button class="tool-chip accent" onclick="answerClassQuestion('pendapat')">Jawab "Menurut Pendapat Anda"</button>
               <button class="tool-chip" onclick="downloadNotulensi()">⬇️ Unduh Notulensi</button>
             </div>
-            <div id="qaList" style="margin-top:10px; display:flex; flex-direction:column; gap:8px;"></div>
+            <div id="qaList" style="margin-top:12px; display:flex; flex-direction:column; gap:8px;"></div>
           </div>
         </div>
 
-        <!-- Passive Monetization Footer -->
+        <!-- Non-Intrusive Slim Monetization Footer -->
         <div class="monetize-footer no-print no-export" id="monetizeFooter">
-          <div id="autoAdSlot">Ruang Informasi & Dukungan PustakaKita</div>
-          <div style="margin-top:4px;">
-            <a id="supportLink" href="https://saweria.co" target="_blank" rel="noopener" style="color:var(--primary);font-weight:600;text-decoration:none;">☕ Dukung Pengembangan PustakaKita</a>
+          <div class="ad-label">Sponsor & Dukungan Layanan</div>
+          <div class="ad-container-slim" id="autoAdSlot">
+            <span>Ruang Informasi Mitra PustakaKita</span>
+          </div>
+          <div style="margin-top:6px;">
+            <a id="supportLink" href="https://saweria.co" target="_blank" rel="noopener" style="color:var(--primary);font-weight:600;text-decoration:none;">☕ Traktir Kopi untuk Pengembangan PustakaKita</a>
           </div>
         </div>
       </section>
 
-      <!-- PANEL 2: CARI JURNAL (SINTA / SCOPUS / OPENALEX / BUKU) -->
+      <!-- PANEL 2: CARI JURNAL -->
       <section class="view-panel" id="panel-journals">
         <div class="hero-card">
           <h2>Pencarian Jurnal & Referensi Ilmiah</h2>
           <p>Cari jurnal nasional (SINTA/Garuda), internasional (Scopus/OpenAlex), dan buku untuk langsung dikutip ke naskah.</p>
-          <div style="display:flex; gap:6px; margin-bottom:8px;">
-            <input type="text" id="journalQuery" class="chat-input" style="min-height:40px;" placeholder="Ketik topik jurnal, misal: Manajemen Risiko Bank Syariah..." />
+          <div style="display:flex; gap:8px; margin-bottom:10px;">
+            <input type="text" id="journalQuery" class="chat-input" style="min-height:44px;" placeholder="Ketik topik jurnal, misal: Pembinaan Karyawan Bank Syariah..." />
             <button class="send-btn" onclick="searchJournals()">Cari</button>
           </div>
           <div class="mode-chips">
@@ -861,11 +902,11 @@
         <div class="hero-card">
           <h2>Studio Video Animasi & Editor Foto</h2>
           <p>Buat video animasi chat-story, kisah sejarah/horor berkarakter, atau iklan TikTok 9:16 bersuara dan langsung unduh.</p>
-          <div class="field-group" style="margin-bottom:8px;">
+          <div class="field-group" style="margin-bottom:10px;">
             <label>Cerita / Konsep Video Animasi atau Iklan TikTok:</label>
-            <textarea id="videoPromptInput" rows="2" placeholder="Contoh: Kisah horor gedung tua zaman penjajahan Belanda bertemu santri berhijab, atau iklan kopi kekinian..."></textarea>
+            <textarea id="videoPromptInput" rows="2" placeholder="Contoh: Kisah gedung tua zaman kolonial Belanda bertemu santri berhijab, atau iklan produk..."></textarea>
           </div>
-          <div style="display:flex; flex-wrap:wrap; gap:6px; margin-bottom:10px;">
+          <div style="display:flex; flex-wrap:wrap; gap:8px; margin-bottom:12px;">
             <select id="videoCharacterStyle" class="tool-chip">
               <option value="hijab">Karakter Santri / Mahasiswi Berhijab</option>
               <option value="kolonial">Kisah Sejarah Era Kolonial Belanda</option>
@@ -878,14 +919,13 @@
 
           <div class="video-studio-wrap">
             <canvas id="animCanvas" width="360" height="640"></canvas>
-            <div id="videoStatus" style="font-size:12px; color:var(--text-muted);">Siap merender animasi vertikal 9:16</div>
+            <div id="videoStatus" style="font-size:13px; color:var(--text-muted);">Siap merender animasi vertikal 9:16</div>
           </div>
         </div>
 
-        <!-- Photo Quick Filter & Poster Studio -->
         <div class="hero-card">
           <h2>Editor Foto Cepat & Gaya Referensi</h2>
-          <div style="display:flex; flex-wrap:wrap; gap:6px; margin-bottom:8px;">
+          <div style="display:flex; flex-wrap:wrap; gap:8px; margin-bottom:10px;">
             <label class="tool-chip">
               📷 Pilih Foto Utama
               <input type="file" accept="image/*" hidden onchange="loadEditorPhoto(event, 'main')" />
@@ -897,12 +937,12 @@
             <button class="tool-chip primary" onclick="applyPhotoEnhance()">✨ Perjelas & Samakan Gaya</button>
             <button class="tool-chip" onclick="downloadEditedPhoto()">⬇️ Unduh Foto</button>
           </div>
-          <canvas id="photoCanvas" style="width:100%; max-height:280px; object-fit:contain; border-radius:10px; background:var(--surface-2);"></canvas>
+          <canvas id="photoCanvas" style="width:100%; max-height:300px; object-fit:contain; border-radius:10px; background:var(--surface-2);"></canvas>
         </div>
       </section>
     </main>
 
-    <!-- Bottom Thumb-Friendly Dock (No Auto-Scroll on Focus) -->
+    <!-- Bottom Thumb-Friendly Dock -->
     <footer class="bottom-dock no-print" id="bottomDock">
       <div class="mode-chips">
         <button class="mode-chip active" data-mode="auto" onclick="setWorkMode(this,'auto')">✨ Otomatis</button>
@@ -931,21 +971,21 @@
       <button class="icon-btn" onclick="closeAllDrawers()">✕</button>
     </div>
     <div class="drawer-body">
-      <button class="tool-chip primary" style="justify-content:center; padding:10px;" onclick="startNewSession()">+ Sesi Baru (Bersihkan Layar)</button>
+      <button class="tool-chip primary" style="justify-content:center; padding:11px;" onclick="startNewSession()">+ Sesi Baru (Bersihkan Layar)</button>
 
       <div>
-        <strong style="font-size:12px; color:var(--primary);">📌 PROYEK TERSIMPAN PERMANEN (S1–S3)</strong>
-        <div id="pinnedProjectsList" style="display:flex; flex-direction:column; gap:6px; margin-top:6px;"></div>
+        <strong style="font-size:13px; color:var(--primary);">📌 PROYEK TERSIMPAN PERMANEN (S1–S3)</strong>
+        <div id="pinnedProjectsList" style="display:flex; flex-direction:column; gap:8px; margin-top:8px;"></div>
       </div>
 
       <div>
-        <strong style="font-size:12px; color:var(--text-muted);">💬 RIWAYAT SESI (MAKS. 15 TERAKHIR)</strong>
-        <div id="historyList" style="display:flex; flex-direction:column; gap:6px; margin-top:6px;"></div>
+        <strong style="font-size:13px; color:var(--text-muted);">💬 RIWAYAT SESI (MAKS. 15 TERAKHIR)</strong>
+        <div id="historyList" style="display:flex; flex-direction:column; gap:8px; margin-top:8px;"></div>
       </div>
     </div>
   </aside>
 
-  <!-- SLIDE-OVER DRAWER: SETTINGS (CAMPUS COVER, CITATION, API, THEME) -->
+  <!-- SLIDE-OVER DRAWER: SETTINGS -->
   <aside class="drawer-panel" id="settingsDrawer">
     <div class="drawer-header">
       <span>⚙️ Pengaturan Identitas & Sistem</span>
@@ -953,7 +993,7 @@
     </div>
     <div class="drawer-body">
       <div class="field-group">
-        <label>Tampilan Layar HP</label>
+        <label>Tampilan Layar</label>
         <select id="uiThemeSelect" onchange="changeUiTheme(this.value)">
           <option value="light">Terang Bersih</option>
           <option value="sepia">Sepia Nyaman Baca Malam</option>
@@ -969,7 +1009,7 @@
       <div class="field-group">
         <label>Unggah Logo Kampus (Tersimpan Otomatis)</label>
         <input type="file" accept="image/*" onchange="handleLogoUpload(event)" />
-        <img id="cfgLogoPreview" style="max-height:54px; margin-top:4px; display:none; object-fit:contain;" />
+        <img id="cfgLogoPreview" style="max-height:58px; margin-top:6px; display:none; object-fit:contain;" />
       </div>
 
       <div class="field-group">
@@ -983,24 +1023,24 @@
 
       <div class="field-group">
         <label>Nama Mahasiswa & NIM (Pisahkan baris jika kelompok)</label>
-        <textarea id="cfgAuthors" rows="2" placeholder="Samsuriyadi (NIM: 12345678)"></textarea>
+        <textarea id="cfgAuthors" rows="2" placeholder="Samsuriyadi (NIM: 2425)"></textarea>
       </div>
 
       <div class="field-group">
         <label>Mata Kuliah & Dosen Pengampu / Promotor</label>
-        <input type="text" id="cfgCourse" placeholder="Mata Kuliah, misal: Fiqh Muamalah Kontemporer" style="margin-bottom:5px;" />
+        <input type="text" id="cfgCourse" placeholder="Mata Kuliah, misal: Manajemen SDM Syariah" style="margin-bottom:6px;" />
         <input type="text" id="cfgLecturer" placeholder="Nama Dosen Pengampu / Pembimbing" />
       </div>
 
       <div class="field-group">
         <label>Program Studi, Fakultas & Kota</label>
-        <input type="text" id="cfgProdi" placeholder="Prodi & Fakultas, misal: S1 Perbankan Syariah" style="margin-bottom:5px;" />
+        <input type="text" id="cfgProdi" placeholder="Prodi & Fakultas, misal: S1 Perbankan Syariah" style="margin-bottom:6px;" />
         <input type="text" id="cfgCity" placeholder="Kota & Tahun, misal: Tangerang, 2026" />
       </div>
 
       <div class="field-group">
         <label>Gaya Sitasi & Kertas</label>
-        <div style="display:flex; gap:6px;">
+        <div style="display:flex; gap:8px;">
           <select id="cfgCitation">
             <option value="footnote">Footnote (Catatan Kaki)</option>
             <option value="bodynote">Bodynote (APA / Harvard)</option>
@@ -1026,11 +1066,11 @@
 
       <div class="field-group">
         <label>Supabase URL & Anon Key (Opsional untuk Logo Kolektif)</label>
-        <input type="text" id="cfgSupaUrl" placeholder="https://xxx.supabase.co" style="margin-bottom:5px;" />
+        <input type="text" id="cfgSupaUrl" placeholder="https://xxx.supabase.co" style="margin-bottom:6px;" />
         <input type="password" id="cfgSupaKey" placeholder="eyJhbGci..." />
       </div>
 
-      <button class="tool-chip primary" style="justify-content:center; padding:10px;" onclick="saveSettings()">💾 Simpan Pengaturan</button>
+      <button class="tool-chip primary" style="justify-content:center; padding:11px;" onclick="saveSettings()">💾 Simpan Pengaturan</button>
       <button class="tool-chip" style="justify-content:center;" onclick="softResetCache()">🧹 Segarkan Sistem (Anti-Bug Tanpa Hapus Data)</button>
     </div>
   </aside>
@@ -1053,9 +1093,12 @@
        KONFIGURASI UTAMA & MONETISASI OTOMATIS
        ===================================================================== */
     const APP_CONFIG = {
-      DEFAULT_GEMINI_KEY: "", // Opsional: isi jika ingin menyediakan kunci default
+      // Tempel 1 Gemini API Key utama di bawah ini agar seluruh pengunjung bisa langsung pakai tanpa setting:
+      DEFAULT_GEMINI_KEY: "",
+      // Tempel link Saweria / Trakteer milikmu:
       SAWERIA_OR_TRAKTEER_URL: "https://saweria.co",
-      AD_HTML_SNIPPET: "", // Tempel kode banner iklan AdSense / Adsterra di sini jika ada
+      // Tempel kode script banner iklan ukuran 320x50 / Native Slim di dalam tanda backtick:
+      AD_HTML_SNIPPET: ``,
       MAX_HISTORY: 15
     };
 
@@ -1069,7 +1112,7 @@
       slides: [],
       qaNotes: [],
       selectedJournal: null,
-      readerFontSize: 15,
+      readerFontSize: 16,
       selectedCitations: [],
       animFrames: [],
       animTimer: null,
@@ -1084,18 +1127,25 @@
       loadSettingsToForm();
       renderHistoryDrawers();
       loadFinancePreset('murabahah');
-      if (APP_CONFIG.AD_HTML_SNIPPET) {
-        document.getElementById('autoAdSlot').innerHTML = APP_CONFIG.AD_HTML_SNIPPET;
+
+      if (APP_CONFIG.AD_HTML_SNIPPET && APP_CONFIG.AD_HTML_SNIPPET.trim()) {
+        const slot = document.getElementById('autoAdSlot');
+        slot.innerHTML = APP_CONFIG.AD_HTML_SNIPPET;
+        slot.querySelectorAll('script').forEach(oldScript => {
+          const newScript = document.createElement('script');
+          Array.from(oldScript.attributes).forEach(attr => newScript.setAttribute(attr.name, attr.value));
+          newScript.textContent = oldScript.textContent;
+          oldScript.parentNode.replaceChild(newScript, oldScript);
+        });
       }
       if (APP_CONFIG.SAWERIA_OR_TRAKTEER_URL) {
         document.getElementById('supportLink').href = APP_CONFIG.SAWERIA_OR_TRAKTEER_URL;
       }
 
-      // Auto-expand textarea height without page jump
       const input = document.getElementById('userInput');
       input.addEventListener('input', () => {
         input.style.height = 'auto';
-        input.style.height = Math.min(input.scrollHeight, 110) + 'px';
+        input.style.height = Math.min(input.scrollHeight, 120) + 'px';
       });
     });
 
@@ -1155,7 +1205,7 @@
       localStorage.setItem('pk_settings', JSON.stringify(updated));
       syncLogoToSupabase(updated);
       closeAllDrawers();
-      appendChatMessage('ai', 'Pengaturan identitas kampus, gaya sitasi, dan koneksi berhasil disimpan.');
+      appendChatMessage('ai', 'Pengaturan berhasil disimpan. Silakan ketuk Kirim pada perintahmu untuk mulai menyusun.');
     }
 
     function handleLogoUpload(e) {
@@ -1186,9 +1236,7 @@
           },
           body: JSON.stringify({ campus_name: cfg.campus.toLowerCase(), logo_data: cfg.logoDataUrl })
         });
-      } catch (_) {
-        // Graceful fallback: tetap berjalan normal via localStorage
-      }
+      } catch (_) {}
     }
 
     function changeUiTheme(theme, persist = true) {
@@ -1203,7 +1251,7 @@
     }
 
     /* =====================================================================
-       NAVIGASI TAB & LACI (ZERO AUTO-SCROLL)
+       NAVIGASI TAB & LACI
        ===================================================================== */
     function switchTab(tabName) {
       document.querySelectorAll('.nav-tab').forEach(b => b.classList.toggle('active', b.dataset.tab === tabName));
@@ -1235,7 +1283,7 @@
     }
 
     /* =====================================================================
-       INTENT ROUTER & GEMINI AI ENGINE (ANTI-FREEZE & FALLBACK)
+       INTENT ROUTER & GEMINI AI ENGINE
        ===================================================================== */
     function handleSendOrStop() {
       if (state.isGenerating) {
@@ -1260,17 +1308,14 @@
       if (!prompt) return;
 
       inp.value = '';
-      inp.style.height = '42px';
+      inp.style.height = '46px';
       document.getElementById('welcomeCard').style.display = 'none';
       appendChatMessage('user', prompt);
-
-      // Snapshot recovery before heavy action
       saveSessionHistory();
 
-      // Detect intent
       const lower = prompt.toLowerCase();
       const wantsVideo = /video|animasi|tiktok|chat story|chat-story|iklan|penjajahan|setan|horor/.test(lower);
-      const wantsExcel = /tabel|excel|hitung|murabahah|mudharabah|musyarakah|zakat|anuitas|bunga|cicilan/.test(lower) && !/makalah|skripsi|disertasi/.test(lower);
+      const wantsExcel = /tabel|excel|hitung|murabahah|mudharabah|musyarakah|zakat|anuitas|bunga|cicilan/.test(lower) && !/makalah|skripsi|disertasi|jurnal/.test(lower);
       const wantsPpt = state.workMode === 'ppt' || /\bppt\b|powerpoint|presentasi|slide/.test(lower);
       const wantsDoc = ['makalah', 's3', 'cv'].includes(state.workMode) || /makalah|jurnal|skripsi|tesis|disertasi|\bcv\b|daftar riwayat hidup/.test(lower);
 
@@ -1283,13 +1328,13 @@
 
       const apiKey = getSettings().geminiKey || APP_CONFIG.DEFAULT_GEMINI_KEY;
       if (!apiKey) {
-        appendChatMessage('ai', 'Masukkan **Gemini API Key** gratis milikmu terlebih dahulu di tombol **⚙️ Pengaturan** pojok kanan atas agar asisten AI dapat menjawab dan menyusun karya secara penuh.');
+        appendMissingKeyPrompt(prompt);
         return;
       }
 
       setGeneratingState(true);
       state.abortController = new AbortController();
-      const timeoutId = setTimeout(() => state.abortController.abort(), 28000);
+      const timeoutId = setTimeout(() => state.abortController.abort(), 30000);
 
       try {
         const systemPrompt = buildSystemInstruction(wantsDoc, wantsPpt, wantsExcel);
@@ -1298,13 +1343,13 @@
 
         if (wantsPpt) {
           renderPptFromAi(reply);
-          appendChatMessage('ai', 'Slide presentasi PPT dan naskah penyampaian lisan sudah siap di bawah. Kamu juga bisa membuka tombol **🎤 Tanya Jawab Kelas** untuk simulasi diskusi.');
+          appendChatMessage('ai', 'Slide presentasi PPT dan naskah penyampaian lisan sudah siap di bawah. Ketuk **🎤 Tanya Jawab Kelas** untuk simulasi diskusi.');
         } else if (wantsExcel) {
           renderExcelFromAi(reply);
-          appendChatMessage('ai', 'Perhitungan dan tabel lembar kerja sudah disusun di panel Mini Excel di bawah. Bisa langsung diedit atau diunduh ke `.xlsx`.');
+          appendChatMessage('ai', 'Perhitungan dan tabel sudah disusun di Mini Excel di bawah. Bisa langsung diedit atau diunduh ke `.xlsx`.');
         } else if (wantsDoc) {
           renderAcademicDocument(prompt, reply);
-          appendChatMessage('ai', 'Naskah sudah disusun ke dalam lembar kerja kertas di bawah. Kamu bebas mengedit langsung teksnya atau langsung mengunduh ke **Word (.doc)** / **PDF**.');
+          appendChatMessage('ai', 'Naskah sudah disusun ke dalam lembar kerja kertas di bawah. Kamu bebas mengedit langsung teksnya atau mengunduh ke **Word (.doc)** / **PDF**.');
         } else {
           appendChatMessage('ai', reply);
         }
@@ -1312,12 +1357,31 @@
         saveSessionHistory();
       } catch (err) {
         if (err.name !== 'AbortError') {
-          appendChatMessage('ai', 'Koneksi sempat melambat atau batas antrean API tercapai. Silakan ketuk Kirim ulang atau periksa koneksi internetmu.');
+          appendChatMessage('ai', 'Koneksi sempat melambat atau kunci API mencapai batas antrean. Silakan periksa API Key di **⚙️ Pengaturan** atau ketuk Kirim ulang.');
         }
       } finally {
         clearTimeout(timeoutId);
         setGeneratingState(false);
       }
+    }
+
+    function appendMissingKeyPrompt(savedPrompt) {
+      const list = document.getElementById('chatList');
+      const div = document.createElement('div');
+      div.className = 'msg-bubble msg-ai';
+      div.innerHTML = `
+        <strong>Mesin AI Belum Terhubung</strong><br>
+        Agar perintahmu langsung diproses, tempelkan <strong>Gemini API Key</strong> gratis (dari Google AI Studio) di menu Pengaturan.<br><br>
+        <button class="tool-chip primary" onclick="openDrawer('settingsDrawer')">⚙️ Buka Pengaturan & Tempel API Key</button>
+        <button class="tool-chip" onclick="restorePromptToInput('${encodeURIComponent(savedPrompt)}')">↩️ Kembalikan Teks ke Kotak Ketik</button>
+      `;
+      list.appendChild(div);
+    }
+
+    function restorePromptToInput(encoded) {
+      const inp = document.getElementById('userInput');
+      inp.value = decodeURIComponent(encoded);
+      inp.focus();
     }
 
     function buildSystemInstruction(wantsDoc, wantsPpt, wantsExcel) {
@@ -1328,7 +1392,7 @@
       return `Anda adalah PustakaKita, asisten serba guna yang memiliki DUA RUANG PERSONA TERPISAH:
 1. RUANG OBROLAN & COMPANION:
 - Jika pengguna bertanya biasa, meminta resep/tutorial, atau curhat tengah malam: jawab santai, hangat, manusiawi, tanpa format makalah.
-- Jika pengguna berduka (kehilangan orang tua/keluarga): gunakan empati tulus, lembut, jangan bercanda.
+- Jika pengguna berduka: gunakan empati tulus, lembut, jangan bercanda.
 - Jika pengguna meminta gaya sarkas/roasting (${isSarkas ? 'AKTIF' : 'sesuai permintaan'}): gunakan gaya teman tongkrongan yang blak-blakan tapi peduli.
 
 2. RUANG AKADEMIK PROFESIONAL (S1 - S3) & OFFICE:
@@ -1395,7 +1459,7 @@
     function formatBasicMarkdown(str) {
       return str
         .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
-        .replace(/```[\s\S]*?```/g, m => `<pre style="background:var(--surface-2);padding:8px;border-radius:8px;overflow-x:auto;font-size:12px;">\${m.replace(/```/g,'')}</pre>`)
+        .replace(/```[\s\S]*?```/g, m => `<pre style="background:var(--surface-2);padding:8px;border-radius:8px;overflow-x:auto;font-size:12px;">${m.replace(/```/g,'')}</pre>`)
         .replace(/\*\*(.*?)\*\*/g, '<strong>$1</strong>')
         .replace(/\*(.*?)\*/g, '<em>$1</em>')
         .replace(/\n/g, '<br>');
@@ -1413,7 +1477,7 @@
     }
 
     /* =====================================================================
-       RENDER DOKUMEN AKADEMIK (COVER, ARAB RTL, FOOTNOTE, S1-S3, CV)
+       RENDER DOKUMEN AKADEMIK
        ===================================================================== */
     function renderAcademicDocument(promptTitle, rawHtmlOrMd) {
       const cfg = getSettings();
@@ -1422,8 +1486,10 @@
       const chapterCtrl = document.getElementById('chapterControls');
 
       docCard.style.display = 'block';
-      const isThesis = state.workMode === 's3' || /skripsi|tesis|disertasi/.test(promptTitle.toLowerCase());
-      const isCv = state.workMode === 'cv' || /\bcv\b|daftar riwayat hidup/.test(promptTitle.toLowerCase());
+      const lower = promptTitle.toLowerCase();
+      const isThesis = state.workMode === 's3' || /skripsi|tesis|disertasi/.test(lower);
+      const isJournal = /jurnal/.test(lower) || cfg.coverStyle === 'journal';
+      const isCv = state.workMode === 'cv' || /\bcv\b|daftar riwayat hidup/.test(lower);
       chapterCtrl.style.display = isThesis ? 'flex' : 'none';
 
       let cleanedBody = rawHtmlOrMd
@@ -1436,7 +1502,7 @@
         .replace(/\n/g, '<br>');
 
       let coverHtml = '';
-      if (!isCv && cfg.coverStyle !== 'journal') {
+      if (!isCv && !isJournal) {
         const authorsLines = (cfg.authors || 'Nama Mahasiswa (NIM: -)').split('\n').map(line => {
           const parts = line.split(':');
           return parts.length > 1
@@ -1476,7 +1542,7 @@
 
     async function generateChapter(chapterTitle) {
       const apiKey = getSettings().geminiKey || APP_CONFIG.DEFAULT_GEMINI_KEY;
-      if (!apiKey) return alert('Isi Gemini API Key dulu di ⚙️ Pengaturan.');
+      if (!apiKey) return openDrawer('settingsDrawer');
 
       const editor = document.getElementById('paperEditor');
       const contextSummary = editor.innerText.slice(0, 2500);
@@ -1676,7 +1742,7 @@
           <div>
             <div style="font-size:11px; opacity:0.75;">Slide ${idx + 1} / ${state.slides.length}</div>
             <h3 contenteditable="true" style="margin:4px 0 8px;">${s.title}</h3>
-            <ul contenteditable="true" style="margin:0; padding-left:18px; font-size:13px;">
+            <ul contenteditable="true" style="margin:0; padding-left:18px; font-size:13.5px;">
               ${(s.bullets || []).map(b => `<li>${b}</li>`).join('')}
             </ul>
           </div>
@@ -1697,7 +1763,7 @@
       const q = document.getElementById('audienceQuestion').value.trim();
       if (!q) return;
       const apiKey = getSettings().geminiKey || APP_CONFIG.DEFAULT_GEMINI_KEY;
-      if (!apiKey) return alert('Isi Gemini API Key dulu di ⚙️ Pengaturan.');
+      if (!apiKey) return openDrawer('settingsDrawer');
 
       const stylePrompt = mode === 'pendapat'
         ? 'Jawab pertanyaan audiens ini dengan gaya "Menurut pendapat kami sebagai penyaji" yang luwes, manusiawi, kritis, dan tidak kaku seperti robot.'
@@ -1738,7 +1804,7 @@
     }
 
     /* =====================================================================
-       IMPORT FILE DARI HP (.DOCX, .XLSX, .CSV, .TXT)
+       IMPORT FILE DARI HP / KOMPUTER
        ===================================================================== */
     function importLocalFile(e) {
       const file = e.target.files[0];
@@ -1774,7 +1840,7 @@
     }
 
     /* =====================================================================
-       PENCARIAN JURNAL (SINTA / SCOPUS / OPENALEX / BUKU) + LAYAR PENUH
+       PENCARIAN JURNAL + LAYAR PENUH
        ===================================================================== */
     function setJournalSource(btn, src) {
       state.journalSource = src;
@@ -1799,7 +1865,7 @@
           return;
         }
 
-        box.innerHTML = items.map((w, idx) => {
+        box.innerHTML = items.map((w) => {
           const authors = (w.authorships || []).slice(0, 3).map(a => a.author?.display_name).filter(Boolean).join(', ') || 'Penulis Tidak Tercatat';
           const source = w.primary_location?.source?.display_name || 'Jurnal Akademik';
           const pdfUrl = w.open_access?.oa_url || w.doi || '#';
@@ -1808,10 +1874,10 @@
 
           return `
             <div class="hero-card">
-              <strong style="font-size:14px; color:var(--primary);">${w.title}</strong>
-              <div style="font-size:12px; color:var(--text-muted); margin:4px 0;">${authors} (${w.publication_year || 'n.d.'}) • <em>${source}</em></div>
-              <p style="font-size:12.5px; margin:6px 0;">${abstract.slice(0, 190)}...</p>
-              <div style="display:flex; gap:6px; flex-wrap:wrap;">
+              <strong style="font-size:15px; color:var(--primary);">${w.title}</strong>
+              <div style="font-size:12.5px; color:var(--text-muted); margin:4px 0;">${authors} (${w.publication_year || 'n.d.'}) • <em>${source}</em></div>
+              <p style="font-size:13.5px; margin:6px 0;">${abstract.slice(0, 190)}...</p>
+              <div style="display:flex; gap:8px; flex-wrap:wrap;">
                 <button class="tool-chip primary" onclick="openJournalReader('${itemObj}')">📖 Baca Layar Penuh</button>
                 <button class="tool-chip" onclick="quickCite('${itemObj}')">+ Kutip ke Naskah</button>
               </div>
@@ -1819,7 +1885,7 @@
           `;
         }).join('');
       } catch {
-        box.innerHTML = '<div class="hero-card">Gagal mengambil data jurnal. Periksa koneksi internet HP.</div>';
+        box.innerHTML = '<div class="hero-card">Gagal mengambil data jurnal. Periksa koneksi internet.</div>';
       }
     }
 
@@ -1839,7 +1905,7 @@
       body.style.fontSize = state.readerFontSize + 'px';
       body.innerHTML = `
         <h2 style="margin-top:0;">${item.title}</h2>
-        <p style="color:var(--text-muted); font-size:13px;">${item.authors} (${item.year}) — <strong>${item.source}</strong></p>
+        <p style="color:var(--text-muted); font-size:13.5px;">${item.authors} (${item.year}) — <strong>${item.source}</strong></p>
         <hr style="border:0; border-top:1px solid var(--border);" />
         <p style="line-height:1.75; text-align:justify;">${item.abstract}</p>
         ${item.pdfUrl !== '#' ? `<a href="${item.pdfUrl}" target="_blank" rel="noopener" class="tool-chip primary" style="text-decoration:none; margin-top:12px;">🔗 Buka PDF / Tautan Resmi Jurnal</a>` : ''}
@@ -1852,7 +1918,7 @@
     }
 
     function adjustReaderFont(delta) {
-      state.readerFontSize = Math.min(22, Math.max(12, state.readerFontSize + delta));
+      state.readerFontSize = Math.min(22, Math.max(13, state.readerFontSize + delta));
       document.getElementById('journalReaderBody').style.fontSize = state.readerFontSize + 'px';
     }
 
@@ -1870,7 +1936,7 @@
     }
 
     /* =====================================================================
-       STUDIO VIDEO ANIMASI KARAKTER & CHAT-STORY (9:16 + AUTO DOWNLOAD)
+       STUDIO VIDEO ANIMASI KARAKTER & CHAT-STORY
        ===================================================================== */
     async function generateStoryAnimation() {
       const prompt = document.getElementById('videoPromptInput').value.trim() || 'Kisah inspiratif mahasiswa menyelesaikan skripsi di tengah malam.';
@@ -1903,11 +1969,10 @@
       const ctx = canvas.getContext('2d');
       let sceneIdx = 0;
       let frameTick = 0;
-      const framesPerScene = 90; // ~3 detik per adegan pada 30fps
+      const framesPerScene = 90;
 
       if (state.animTimer) clearInterval(state.animTimer);
 
-      // Voice Narration
       if ('speechSynthesis' in window) {
         window.speechSynthesis.cancel();
         const utter = new SpeechSynthesisUtterance(scenes.map(s => s.text).join('. '));
@@ -1941,15 +2006,12 @@
           return;
         }
 
-        // Background
         ctx.fillStyle = style === 'kolonial' ? '#3b2f2f' : (style === 'horor' ? '#090d16' : (scene.bg || '#0f172a'));
         ctx.fillRect(0, 0, canvas.width, canvas.height);
 
-        // Animated Character Silhouette / Vector Layer
         const floatY = Math.sin(frameTick * 0.12) * 6;
         drawCharacterAvatar(ctx, style, 180, 235 + floatY);
 
-        // Chat / Subtitle Board
         ctx.fillStyle = 'rgba(255, 255, 255, 0.94)';
         roundRect(ctx, 24, 370, 312, 195, 18);
         ctx.fill();
@@ -1972,13 +2034,11 @@
 
     function drawCharacterAvatar(ctx, style, cx, cy) {
       ctx.save();
-      // Aura / Glow
       ctx.beginPath();
       ctx.arc(cx, cy, 78, 0, Math.PI * 2);
       ctx.fillStyle = style === 'horor' ? 'rgba(220,38,38,0.22)' : 'rgba(25,169,133,0.22)';
       ctx.fill();
 
-      // Head
       ctx.beginPath();
       ctx.arc(cx, cy - 12, 34, 0, Math.PI * 2);
       ctx.fillStyle = style === 'horor' ? '#cbd5e1' : '#fde68a';
@@ -1995,7 +2055,6 @@
         ctx.fillRect(cx - 26, cy - 72, 52, 22);
       }
 
-      // Shoulders
       ctx.beginPath();
       ctx.arc(cx, cy + 68, 52, Math.PI, 0);
       ctx.fillStyle = style === 'kolonial' ? '#78350f' : (style === 'horor' ? '#1e293b' : '#0f766e');
@@ -2082,7 +2141,7 @@
     }
 
     /* =====================================================================
-       MANAJEMEN RIWAYAT (MAX 15) & PROYEK TERSIMPAN PERMANEN (S1-S3)
+       MANAJEMEN RIWAYAT & PROYEK TERSIMPAN PERMANEN
        ===================================================================== */
     function pinCurrentProject() {
       const content = document.getElementById('paperEditor').innerHTML;
@@ -2125,11 +2184,11 @@
 
       document.getElementById('pinnedProjectsList').innerHTML = pinned.length
         ? pinned.map(p => `<button class="quick-item" onclick="loadPinnedProject('${p.id}')">📌 ${p.title}<span>Tersimpan • ${p.updatedAt}</span></button>`).join('')
-        : '<div style="font-size:12px; color:var(--text-muted);">Belum ada proyek yang dikunci.</div>';
+        : '<div style="font-size:13px; color:var(--text-muted);">Belum ada proyek yang dikunci.</div>';
 
       document.getElementById('historyList').innerHTML = history.length
         ? history.map(h => `<button class="quick-item" onclick="loadHistorySession('${h.id}')">💬 ${h.title}<span>Pukul ${h.date}</span></button>`).join('')
-        : '<div style="font-size:12px; color:var(--text-muted);">Belum ada riwayat sesi.</div>';
+        : '<div style="font-size:13px; color:var(--text-muted);">Belum ada riwayat sesi.</div>';
     }
 
     function loadPinnedProject(id) {

@@ -21,6 +21,10 @@
       overflow-wrap: break-word;
       word-break: break-word;
     }
+    .pk-page-card {
+      page-break-after: always;
+      break-after: page;
+    }
   </style>
 </head>
 <body class="bg-slate-100 text-slate-900 min-h-screen transition-colors">
@@ -34,7 +38,7 @@
         <span class="w-8 h-8 rounded-full bg-teal-700 text-white font-bold text-xs flex items-center justify-center">PK</span>
         <div>
           <span class="font-bold text-sm tracking-tight block leading-none">PustakaKita</span>
-          <span class="text-[10px] text-teal-700 dark:text-teal-400 font-semibold">Semantic Scholar · SINTA · Kloning Template</span>
+          <span class="text-[10px] text-teal-700 dark:text-teal-400 font-semibold">Presisi Halaman · Anti-Tumpang Tindih · SINTA/Scholar</span>
         </div>
       </div>
 
@@ -60,7 +64,7 @@
       </div>
 
       <div class="p-2.5 rounded-xl bg-teal-50/80 dark:bg-teal-950/40 border border-teal-200 dark:border-teal-800 text-[11.5px] leading-relaxed">
-        Unggah <strong>Template Acuan (.DOCX/.PDF)</strong> agar logo kampus, letak sampul, dan gaya footnote/bodynote otomatis meniru contoh Anda, lalu ketik perintah dan tekan <strong>Buat Sekarang</strong>.
+        Unggah <strong>Template Acuan (.DOCX/.PDF)</strong> untuk meniru logo, tata letak, sitasi &amp; jumlah halamannya otomatis. Jika <strong>tanpa template</strong>, naskah otomatis disusun rapi <strong>13 halaman penuh</strong> (atau sesuai angka halaman pada perintah Anda) tanpa tumpang tindih footnote.
       </div>
 
       <!-- 3 Tombol Unggah -->
@@ -68,7 +72,7 @@
         <label class="pk-input border rounded-xl p-2 cursor-pointer hover:border-teal-600 transition">
           <input type="file" accept=".docx,.pdf,.txt" onchange="handleStudioTemplateUpload(event)" class="hidden" />
           <div class="font-bold">📄 Template Acuan</div>
-          <div id="lbl-tpl-status" class="text-[10px] opacity-70 mt-0.5">Kloning Logo &amp; Gaya</div>
+          <div id="lbl-tpl-status" class="text-[10px] opacity-70 mt-0.5">Kloning Logo &amp; Halaman</div>
         </label>
 
         <label class="pk-input border rounded-xl p-2 cursor-pointer hover:border-teal-600 transition">
@@ -85,7 +89,7 @@
       </div>
 
       <!-- Kotak Perintah -->
-      <textarea id="universal-input" rows="3" placeholder="Ketik perintah Anda... Contoh: Buatkan makalah 13 halaman kertas B5 berjudul Strategi Manajemen SDM Berbasis Nilai Amanah dalam Perbankan Syariah Digital oleh Samsuriyadi NIM 242504011 pakai footnote dan bodynote" class="w-full p-3 rounded-xl pk-input border text-xs leading-relaxed focus:outline-none focus:border-teal-600"></textarea>
+      <textarea id="universal-input" rows="3" placeholder="Ketik perintah Anda... Contoh: Buatkan makalah kertas B5 berjudul Strategi Manajemen SDM Berbasis Nilai Amanah dalam Perbankan Syariah Digital oleh Samsuriyadi NIM 242504011 pakai footnote dan bodynote" class="w-full p-3 rounded-xl pk-input border text-xs leading-relaxed focus:outline-none focus:border-teal-600"></textarea>
 
       <!-- 3 Tombol Aksi Utama -->
       <div class="grid grid-cols-1 sm:grid-cols-3 gap-2 text-xs">
@@ -96,8 +100,8 @@
 
       <!-- Opsi Edit Lanjutan -->
       <details class="text-xs border-t pt-2.5 border-slate-200 dark:border-slate-800">
-        <summary class="cursor-pointer font-semibold opacity-85">⚙️ Opsi Edit Lanjutan (Kertas, Tata Letak Logo/Sampul, Margin, Font)</summary>
-        <div class="grid grid-cols-2 sm:grid-cols-4 gap-2 pt-2.5">
+        <summary class="cursor-pointer font-semibold opacity-85">⚙️ Opsi Edit Lanjutan (Kertas, Target Halaman, Tata Letak Logo/Sampul, Margin, Font)</summary>
+        <div class="grid grid-cols-2 sm:grid-cols-5 gap-2 pt-2.5">
           <div>
             <label class="block text-[10.5px] font-bold mb-1">Ukuran Kertas</label>
             <select id="st-paper-preset" onchange="applyPaperPreset(false)" class="w-full h-8 px-2 rounded-lg pk-input border">
@@ -107,7 +111,11 @@
             </select>
           </div>
           <div>
-            <label class="block text-[10.5px] font-bold mb-1">Tata Letak Logo &amp; Sampul</label>
+            <label class="block text-[10.5px] font-bold mb-1">Target Halaman</label>
+            <input type="number" id="st-target-pages" min="4" max="50" value="13" class="w-full h-8 px-2 rounded-lg pk-input border font-bold" />
+          </div>
+          <div>
+            <label class="block text-[10.5px] font-bold mb-1">Tata Letak Sampul</label>
             <select id="st-identity-layout" onchange="reapplyIdentityLayout()" class="w-full h-8 px-2 rounded-lg pk-input border">
               <option value="cover-center">Sampul Tengah Klasik</option>
               <option value="top-logo-left-id">Logo Atas + Identitas Kiri</option>
@@ -274,6 +282,7 @@
     let studioLogoDataUrl = '';
     let studioLogoSizePx = Number(localStorage.getItem('pk_logo_size_px') || 110);
     let manualLogoLocked = false;
+    let templateDetectedPageCount = 0; // Menyimpan jumlah halaman asli template yang diunggah
     let pptSlidesData = [];
     let uploadedContextFiles = [];
     let lastGeneratedConfig = null;
@@ -286,7 +295,7 @@
       topicCore: '',
       topicKeywords: [],
       docType: 'makalah',
-      targetPages: 12,
+      targetPages: 13,
       citationMode: 'both',
       bibStyle: 'apa',
       author: '',
@@ -302,7 +311,7 @@
       el.textContent = msg;
       el.classList.remove('hidden');
       clearTimeout(window._toastTimer);
-      window._toastTimer = setTimeout(() => el.classList.add('hidden'), 3200);
+      window._toastTimer = setTimeout(() => el.classList.add('hidden'), 3400);
     }
 
     function escapeHtml(str) {
@@ -485,9 +494,8 @@
       const tasks = [];
 
       if (filterMode === 'all' || filterMode === 'sinta' || filterMode === 'scholar') {
-        // 1. Semantic Scholar Academic Graph API (Setara Indeks Google Scholar + Abstrak Lengkap)
         tasks.push(
-          fetchJsonWithTimeout(`https://api.semanticscholar.org/graph/v1/paper/search?query=${encQ}&limit=6&fields=title,authors,year,venue,abstract,externalIds,openAccessPdf,url`, 3800)
+          fetchJsonWithTimeout(`https://api.semanticscholar.org/graph/v1/paper/search?query=${encQ}&limit=8&fields=title,authors,year,venue,abstract,externalIds,openAccessPdf,url`, 3800)
             .then(data => {
               (data?.data || []).forEach(p => {
                 if (!p.title) return;
@@ -514,10 +522,9 @@
             })
         );
 
-        // 2. OpenAlex API (SINTA / Indonesia & Scopus)
         const countryParam = filterMode === 'sinta' ? '&filter=institutions.country_code:ID' : '';
         tasks.push(
-          fetchJsonWithTimeout(`https://api.openalex.org/works?search=${encQ}${countryParam}&per-page=6&sort=relevance_score:desc`, 3800)
+          fetchJsonWithTimeout(`https://api.openalex.org/works?search=${encQ}${countryParam}&per-page=8&sort=relevance_score:desc`, 3800)
             .then(data => {
               (data?.results || []).forEach(w => {
                 if (!w.title) return;
@@ -547,9 +554,8 @@
             })
         );
 
-        // 3. Crossref DOI Registry
         tasks.push(
-          fetchJsonWithTimeout(`https://api.crossref.org/works?query=${encQ}&rows=5`, 3800)
+          fetchJsonWithTimeout(`https://api.crossref.org/works?query=${encQ}&rows=6`, 3800)
             .then(data => {
               (data?.message?.items || []).forEach(it => {
                 const title = Array.isArray(it.title) ? it.title[0] : it.title;
@@ -739,7 +745,7 @@
         buildPresentationSlides(true);
         showToast(`Referensi "${item.title.slice(0, 28)}..." dimasukkan ke makalah & Daftar Pustaka`);
       } else {
-        document.getElementById('universal-input').value = `Buatkan makalah 12 halaman kertas B5 berjudul ${item.title}`;
+        document.getElementById('universal-input').value = `Buatkan makalah 13 halaman kertas B5 berjudul ${item.title}`;
         showToast('Judul referensi siap dibuatkan makalah — tekan Buat Sekarang');
       }
     }
@@ -777,7 +783,7 @@
       `).join('');
     }
 
-    // === 6. UPLOAD LOGO & KLONING TEMPLATE ACUAN (LOGO, LAYOUT, GAYA SITASI) ===
+    // === 6. UPLOAD LOGO & DETEKSI JUMLAH HALAMAN + LAYOUT + LOGO TEMPLATE ===
     function handleStudioLogoUpload(e) {
       const file = e.target.files[0];
       if (!file) return;
@@ -806,24 +812,29 @@
         let extractedImg = '';
         let detectedLayout = 'cover-center';
         let detectedLogoPx = 110;
+        let detectedPages = 0;
 
         if (file.name.endsWith('.docx') && window.mammoth) {
           const res = await window.mammoth.convertToHtml({ arrayBuffer: await file.arrayBuffer() });
           const div = document.createElement('div');
           div.innerHTML = res.value || '';
           rawText = div.innerText || '';
+          const wordCount = (rawText.match(/\S+/g) || []).length;
+          // Estimasi jumlah halaman dari jumlah kata & pemisah halaman pada .docx
+          detectedPages = Math.min(45, Math.max(6, Math.round(wordCount / 265)));
+
           const img = div.querySelector('img');
           if (img && img.src) {
             extractedImg = img.src;
             if (img.width && img.width >= 40 && img.width <= 240) detectedLogoPx = Math.round(img.width);
           }
-          // Deteksi apakah template acuan memakai gaya header jurnal atau sampul tengah
           const first300 = rawText.slice(0, 350);
           if (/ISSN|Vol\.|No\.|Abstrak|Abstract/i.test(first300)) detectedLayout = 'journal-header';
           else if (/Nama\s*:|NIM\s*:/i.test(first300) && !/MAKALAH/i.test(first300.slice(0, 80))) detectedLayout = 'top-logo-left-id';
         } else if (file.name.endsWith('.pdf') && window.pdfjsLib) {
           window.pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
           const pdf = await window.pdfjsLib.getDocument({ data: await file.arrayBuffer() }).promise;
+          detectedPages = Math.min(45, Math.max(4, pdf.numPages));
           for (let p = 1; p <= Math.min(pdf.numPages, 10); p++) {
             const page = await pdf.getPage(p);
             const txt = await page.getTextContent();
@@ -831,6 +842,8 @@
           }
         } else {
           rawText = await file.text();
+          const wordCount = (rawText.match(/\S+/g) || []).length;
+          detectedPages = Math.min(45, Math.max(6, Math.round(wordCount / 265)));
         }
 
         const hasBodynote = /\([A-Z][a-z]+,\s*\d{4}(?::\s*\d+)?\)/.test(rawText);
@@ -841,19 +854,26 @@
         document.getElementById('pk-cite-style-select').value = detectedCite;
         document.getElementById('st-identity-layout').value = detectedLayout;
 
+        if (detectedPages >= 4) {
+          templateDetectedPageCount = detectedPages;
+          document.getElementById('st-target-pages').value = String(detectedPages);
+        }
+
         if (extractedImg && !manualLogoLocked) {
           studioLogoDataUrl = extractedImg;
           applyLogoSizePx(detectedLogoPx, false);
           document.getElementById('lbl-logo-status').textContent = 'Logo dari Template ✓';
         }
-        lbl.textContent = `Template (${detectedCite.toUpperCase()}) ✓`;
+
+        lbl.textContent = `Template (${detectedPages || 13} Hal · ${detectedCite.toUpperCase()}) ✓`;
         if (lastGeneratedConfig) {
           lastGeneratedConfig.logoUrl = studioLogoDataUrl;
           lastGeneratedConfig.logoSizePx = studioLogoSizePx;
           lastGeneratedConfig.citationMode = detectedCite;
+          if (detectedPages >= 4) lastGeneratedConfig.targetPages = detectedPages;
           renderDocumentFromConfig(lastGeneratedConfig);
         }
-        showToast(`Logo, letak sampul & gaya sitasi (${detectedCite.toUpperCase()}) disamakan dengan template`);
+        showToast(`Template ditiru: ${detectedPages || 13} halaman, logo & gaya ${detectedCite.toUpperCase()}`);
       } catch {
         lbl.textContent = 'Gagal baca file';
       }
@@ -888,7 +908,7 @@
       showToast(`${uploadedContextFiles.length} file soal/materi siap diolah`);
     }
 
-    // === 7. PENYUSUN MAKALAH & MODEL SAMPUL MENYESUAIKAN TEMPLATE ===
+    // === 7. PENYUSUN MAKALAH DENGAN PENGUKUR TINGGI DOM NYATA (0% TUMPANG TINDIH) ===
     function getPaperGeometry() {
       const wMm = Number(document.getElementById('st-width-mm').value) || 210;
       const hMm = Number(document.getElementById('st-height-mm').value) || 297;
@@ -904,14 +924,14 @@
     function createPhysicalPageHtml(innerHtml, pageLabel, isCover = false, footnotesHtml = '') {
       const g = getPaperGeometry();
       const fnBlock = (!isCover && footnotesHtml)
-        ? `<div style="border-top:0.75pt solid #1e293b; margin-top:5pt; padding-top:3pt; font-size:${(g.fontPt - 3).toFixed(1)}pt; line-height:1.3; text-align:left;">${footnotesHtml}</div>`
+        ? `<div style="border-top:0.75pt solid #1e293b; margin-top:6pt; padding-top:4pt; font-size:${(g.fontPt - 3).toFixed(1)}pt; line-height:1.28; text-align:left; color:#1e293b;">${footnotesHtml}</div>`
         : '';
       return `
-        <div class="pk-page-card" style="width:${g.wMm}mm; min-height:${g.hMm}mm; height:${g.hMm}mm; padding:${g.mTop}cm ${g.mRight}cm ${g.mBottom}cm ${g.mLeft}cm; font-family:${g.font}; font-size:${g.fontPt}pt; line-height:1.5; background:#ffffff; color:#090d16; box-sizing:border-box; display:flex; flex-direction:column; justify-content:space-between; margin:0 auto 14px auto; box-shadow:0 2px 12px rgba(0,0,0,0.12); overflow:hidden;">
-          <div class="pk-page-inner" style="flex:1; overflow:hidden;">${innerHtml}</div>
-          <div>
+        <div class="pk-page-card" style="width:${g.wMm}mm; height:${g.hMm}mm; padding:${g.mTop}cm ${g.mRight}cm ${g.mBottom}cm ${g.mLeft}cm; font-family:${g.font}; font-size:${g.fontPt}pt; line-height:1.5; background:#ffffff; color:#090d16; box-sizing:border-box; display:flex; flex-direction:column; justify-content:space-between; margin:0 auto 14px auto; box-shadow:0 2px 12px rgba(0,0,0,0.12); overflow:hidden;">
+          <div class="pk-page-inner" style="flex:1 1 auto; overflow:hidden;">${innerHtml}</div>
+          <div style="flex-shrink:0;">
             ${fnBlock}
-            <div style="text-align:center; font-size:${(g.fontPt - 1.5).toFixed(1)}pt; color:#475569; padding-top:3pt;">${isCover ? '' : escapeHtml(pageLabel)}</div>
+            <div style="text-align:center; font-size:${(g.fontPt - 1.5).toFixed(1)}pt; color:#475569; padding-top:4pt;">${isCover ? '' : escapeHtml(pageLabel)}</div>
           </div>
         </div>
       `;
@@ -920,7 +940,17 @@
     function parseNaturalCommand(prompt) {
       const lower = prompt.toLowerCase();
       const pageMatch = lower.match(/(\d+)\s*(halaman|lembar|hal)/i);
-      const targetPages = pageMatch ? Math.min(Math.max(parseInt(pageMatch[1], 10), 4), 45) : 12;
+      const manualTargetInput = Number(document.getElementById('st-target-pages').value) || 13;
+
+      // Prioritas jumlah halaman:
+      // 1) Angka eksplisit di perintah user ("15 halaman")
+      // 2) Jumlah halaman template acuan yang diunggah
+      // 3) Default minimal 13 halaman penuh (bukan 6 halaman!)
+      const targetPages = pageMatch
+        ? Math.min(Math.max(parseInt(pageMatch[1], 10), 4), 50)
+        : (templateDetectedPageCount >= 4 ? templateDetectedPageCount : Math.max(13, manualTargetInput));
+
+      document.getElementById('st-target-pages').value = String(targetPages);
 
       if (/\bb5\b/i.test(lower)) { document.getElementById('st-paper-preset').value = 'b5'; applyPaperPreset(true); }
       else if (/\bf4\b/i.test(lower)) { document.getElementById('st-paper-preset').value = 'f4'; applyPaperPreset(true); }
@@ -985,11 +1015,57 @@
         buildPresentationSlides(true);
         renderSourceAuditPanel();
         document.getElementById('pk-source-audit-box').classList.remove('hidden');
-        showToast('Naskah, Bukti Scholar/SINTA & Slide PPT Terhubung siap');
+        showToast(`Selesai: ${document.querySelectorAll('.pk-page-card').length} halaman rapi tanpa tumpang tindih`);
       } finally {
         btn.disabled = false;
         btn.textContent = 'Buat Sekarang';
       }
+    }
+
+    // Fungsi pemecah halaman berbasis pengukuran tinggi piksel DOM sesungguhnya
+    function paginateBlocksByRealDomHeight(blocks, g) {
+      const measurer = document.createElement('div');
+      measurer.style.cssText = `position:fixed; left:-9999px; top:0; width:${g.wMm}mm; height:${g.hMm}mm; padding:${g.mTop}cm ${g.mRight}cm ${g.mBottom}cm ${g.mLeft}cm; font-family:${g.font}; font-size:${g.fontPt}pt; line-height:1.5; box-sizing:border-box; visibility:hidden;`;
+      document.body.appendChild(measurer);
+
+      // Hitung tinggi bersih area dalam kertas (dikurangi padding & nomor halaman bawah 26px)
+      const totalInnerHeightPx = measurer.clientHeight - 28;
+      measurer.innerHTML = '';
+
+      const pages = [];
+      let curBodyHtml = '';
+      let curFnHtml = '';
+
+      const testFits = (nextBodyHtml, nextFnHtml) => {
+        const fnPart = nextFnHtml
+          ? `<div style="border-top:0.75pt solid #1e293b; margin-top:6pt; padding-top:4pt; font-size:${(g.fontPt - 3).toFixed(1)}pt; line-height:1.28;">${nextFnHtml}</div>`
+          : '';
+        measurer.innerHTML = `<div>${nextBodyHtml}</div>${fnPart}`;
+        return measurer.scrollHeight <= totalInnerHeightPx;
+      };
+
+      for (const blk of blocks) {
+        if (blk.forcePageBreak && curBodyHtml) {
+          pages.push({ html: curBodyHtml, fn: curFnHtml });
+          curBodyHtml = '';
+          curFnHtml = '';
+        }
+        const candidateBody = curBodyHtml + blk.html;
+        const candidateFn = curFnHtml + (blk.fn || '');
+
+        if (curBodyHtml && !testFits(candidateBody, candidateFn)) {
+          pages.push({ html: curBodyHtml, fn: curFnHtml });
+          curBodyHtml = blk.html;
+          curFnHtml = blk.fn || '';
+        } else {
+          curBodyHtml = candidateBody;
+          curFnHtml = candidateFn;
+        }
+      }
+      if (curBodyHtml) pages.push({ html: curBodyHtml, fn: curFnHtml });
+
+      document.body.removeChild(measurer);
+      return pages;
     }
 
     function renderDocumentFromConfig(cfg) {
@@ -1003,6 +1079,7 @@
         ? `<img class="pk-campus-logo-img" src="${cfg.logoUrl}" crossorigin="anonymous" alt="Logo" style="height:${logoPx}px; max-height:${logoPx}px; width:auto; max-width:${Math.round(logoPx * 2.5)}px; display:inline-block; object-fit:contain;" />`
         : `<div style="display:inline-block; padding:8pt 14pt; border:1pt dashed #94a3b8; color:#64748b; font-size:9pt;">[Area Logo Kampus — Unggah Template atau Logo Khusus di atas]</div>`;
 
+      // 1. Halaman Sampul
       let coverHtml = '';
       if (layoutMode === 'journal-header') {
         coverHtml = `
@@ -1047,66 +1124,99 @@
 
       const pagesOut = [createPhysicalPageHtml(coverHtml, '', true, '')];
 
+      // 2. Susun blok paragraf akademis lengkap hingga mencapai targetPages (default 13 halaman / sesuai template)
+      const targetTotalPages = Math.max(4, cfg.targetPages || 13);
+      const targetBodyPages = Math.max(2, targetTotalPages - 2); // dikurangi 1 Sampul & 1 Daftar Pustaka
+
       const sections = [
-        { chap: 'BAB I PENDAHULUAN', sub: '1.1 Latar Belakang dan Rumusan Masalah' },
-        { chap: 'BAB II PEMBAHASAN', sub: `2.1 Konsep Dasar dan Landasan ${cfg.topicCore}` },
-        { chap: 'BAB II PEMBAHASAN', sub: `2.2 Analisis Mendalam ${cfg.title}` },
-        { chap: 'BAB III PENUTUP', sub: '3.1 Simpulan dan Saran' }
+        { chap: 'BAB I PENDAHULUAN', sub: '1.1 Latar Belakang Masalah', forceBreak: false },
+        { chap: '', sub: '1.2 Rumusan Masalah dan Tujuan Kajian', forceBreak: false },
+        { chap: 'BAB II TINJAUAN PUSTAKA & PEMBAHASAN', sub: `2.1 Landasan Konseptual ${cfg.topicCore}`, forceBreak: true },
+        { chap: '', sub: `2.2 Analisis Implementasi ${cfg.title}`, forceBreak: false },
+        { chap: '', sub: `2.3 Dinamika, Tantangan, dan Solusi Strategis ${cfg.topicCore}`, forceBreak: false },
+        { chap: '', sub: `2.4 Evaluasi Kritis dan Relevansi Kontemporer`, forceBreak: false },
+        { chap: 'BAB III PENUTUP', sub: '3.1 Simpulan', forceBreak: true },
+        { chap: '', sub: '3.2 Rekomendasi Akademik dan Praktis', forceBreak: false }
       ];
 
-      const desiredContentPages = Math.max(3, (cfg.targetPages || 12) - 2);
-      const parasPerSec = Math.max(2, Math.ceil((desiredContentPages * 2.4) / sections.length));
-      let paraIdx = 0;
-      let fnIdx = 1;
-      let curHtml = '';
-      let curFn = '';
-      let lineEst = 0;
-      const contentPages = [];
+      const analyticalAngles = [
+        `Secara konseptual, penguatan kerangka ${cfg.topicCore} menuntut keseimbangan antara kepatuhan terhadap prinsip normatif dan adaptasi terhadap tata kelola modern.`,
+        `Dalam praktik kelembagaan kontemporer, penerapan ${cfg.title} terbukti meningkatkan transparansi operasional serta akuntabilitas pengambilan keputusan.`,
+        `Temuan empiris dari berbagai studi terindeks menunjukkan bahwa integrasi nilai etis dalam ${cfg.topicCore} mampu menekan risiko penyimpangan manajerial secara signifikan.`,
+        `Dari sudut pandang pengembangan strategis, evaluasi berkelanjutan atas indikator kinerja pada ${cfg.title} menjadi prasyarat utama keberhasilan jangka panjang.`,
+        `Sinergi antara sumber daya manusia yang kompeten dan mekanisme pengawasan internal memperkuat efektivitas pelaksanaan ${cfg.topicCore} di lapangan.`
+      ];
 
-      sections.forEach(sec => {
-        curHtml += `<h3 style="font-weight:bold; margin:6pt 0 4pt 0;">${escapeHtml(sec.chap)} — ${escapeHtml(sec.sub)}</h3>`;
-        lineEst += 2;
-        for (let k = 0; k < parasPerSec; k++) {
-          const refObj = refs[paraIdx % Math.max(refs.length, 1)];
-          const pageHint = 15 + ((paraIdx * 7) % 120);
-          const lastName = (refObj?.authors?.[0] || 'Peneliti').split(' ').pop();
-          const inlineCite = cfg.citationMode === 'ieee-num'
-            ? ` [${(paraIdx % Math.max(refs.length, 1)) + 1}]`
-            : (cfg.citationMode === 'footnote' ? '' : ` (${lastName}, ${refObj?.year || yearNow}: ${pageHint})`);
-          const fnSup = (cfg.citationMode === 'both' || cfg.citationMode === 'footnote') && refObj ? `<sup>${fnIdx}</sup>` : '';
-          const absSentence = refObj?.abstract ? refObj.abstract.split(/[.!?]/)[0].trim() : '';
+      const buildBlocksForCount = (parasPerSub) => {
+        const blocks = [];
+        let paraIdx = 0;
+        let fnIdx = 1;
 
-          curHtml += `<p style="text-indent:0.9cm; margin-bottom:6pt; text-align:justify;">${refObj ? `Berdasarkan publikasi <em>"${escapeHtml(refObj.title.slice(0, 85))}"</em> (${escapeHtml(refObj.venue)}, ${escapeHtml(String(refObj.year))}), ` : ''}${absSentence ? `${escapeHtml(absSentence)}. ` : ''}Hal ini mempertegas keterkaitan langsung antara pembahasan <strong>${escapeHtml(cfg.topicCore)}</strong> dengan judul utama <em>${escapeHtml(cfg.title)}</em> secara sistematis dan terukur${escapeHtml(inlineCite)}.${fnSup}</p>`;
-
-          if (fnSup && refObj) {
-            const authorFull = (refObj.authors || ['Tim Peneliti']).slice(0, 2).join(' & ');
-            curFn += `<div><sup>${fnIdx}</sup> ${escapeHtml(authorFull)}, "${escapeHtml(refObj.title)}," <em>${escapeHtml(refObj.venue)}</em> (${escapeHtml(String(refObj.year))}), hlm. ${pageHint}.</div>`;
-            fnIdx++;
+        sections.forEach(sec => {
+          let headingHtml = '';
+          if (sec.chap) {
+            headingHtml += `<h2 style="text-align:center; font-weight:bold; font-size:${(g.fontPt + 1).toFixed(1)}pt; margin:4pt 0 8pt 0;">${escapeHtml(sec.chap)}</h2>`;
           }
-          paraIdx++;
-          lineEst += 5;
+          headingHtml += `<h3 style="font-weight:bold; font-size:${g.fontPt}pt; margin:6pt 0 4pt 0;">${escapeHtml(sec.sub)}</h3>`;
+          blocks.push({ html: headingHtml, fn: '', forcePageBreak: sec.forceBreak });
 
-          if (lineEst >= 25) {
-            contentPages.push({ html: curHtml, fn: curFn });
-            curHtml = '';
-            curFn = '';
-            lineEst = 0;
+          for (let k = 0; k < parasPerSub; k++) {
+            const refObj = refs[paraIdx % Math.max(refs.length, 1)];
+            const pageHint = 15 + ((paraIdx * 7) % 120);
+            const lastName = (refObj?.authors?.[0] || 'Peneliti').split(' ').pop();
+            const inlineCite = cfg.citationMode === 'ieee-num'
+              ? ` [${(paraIdx % Math.max(refs.length, 1)) + 1}]`
+              : (cfg.citationMode === 'footnote' ? '' : ` (${lastName}, ${refObj?.year || yearNow}: ${pageHint})`);
+            const fnSup = (cfg.citationMode === 'both' || cfg.citationMode === 'footnote') && refObj ? `<sup>${fnIdx}</sup>` : '';
+            const absSentence = refObj?.abstract ? refObj.abstract.split(/[.!?]/)[0].trim() : '';
+            const angle = analyticalAngles[paraIdx % analyticalAngles.length];
+
+            const pHtml = `<p style="text-indent:0.9cm; margin-bottom:6pt; text-align:justify;">${angle} ${refObj ? `Hal ini sejalan dengan temuan dalam publikasi <em>"${escapeHtml(refObj.title.slice(0, 90))}"</em> (${escapeHtml(refObj.venue)}, ${escapeHtml(String(refObj.year))}) yang menjelaskan bahwa ` : ''}${absSentence ? `${escapeHtml(absSentence.charAt(0).toLowerCase() + absSentence.slice(1))}. ` : ''}Dengan demikian, keterkaitan antara pembahasan <strong>${escapeHtml(cfg.topicCore)}</strong> dan tema besar <em>${escapeHtml(cfg.title)}</em> tervalidasi secara ilmiah dan sistematis${escapeHtml(inlineCite)}.${fnSup}</p>`;
+
+            let fnLine = '';
+            if (fnSup && refObj) {
+              const authorFull = (refObj.authors || ['Tim Peneliti']).slice(0, 2).join(' & ');
+              fnLine = `<div><sup>${fnIdx}</sup> ${escapeHtml(authorFull)}, "${escapeHtml(refObj.title.slice(0, 80))}," <em>${escapeHtml(refObj.venue)}</em> (${escapeHtml(String(refObj.year))}), hlm. ${pageHint}.</div>`;
+              fnIdx++;
+            }
+
+            blocks.push({ html: pHtml, fn: fnLine, forcePageBreak: false });
+            paraIdx++;
           }
-        }
+        });
+        return blocks;
+      };
+
+      // Kalibrasi otomatis jumlah paragraf agar halaman isi sesuai target (misal 11 halaman isi + 1 sampul + 1 dapus = 13 halaman)
+      let parasPerSub = Math.max(2, Math.ceil((targetBodyPages * 3.4) / sections.length));
+      let contentPages = paginateBlocksByRealDomHeight(buildBlocksForCount(parasPerSub), g);
+
+      if (contentPages.length < targetBodyPages) {
+        const ratio = targetBodyPages / Math.max(1, contentPages.length);
+        parasPerSub = Math.min(12, Math.max(parasPerSub + 1, Math.ceil(parasPerSub * ratio)));
+        contentPages = paginateBlocksByRealDomHeight(buildBlocksForCount(parasPerSub), g);
+      }
+
+      contentPages.forEach((pg, i) => {
+        pagesOut.push(createPhysicalPageHtml(pg.html, String(i + 1), false, pg.fn));
       });
-      if (curHtml) contentPages.push({ html: curHtml, fn: curFn });
 
-      contentPages.forEach((pg, i) => pagesOut.push(createPhysicalPageHtml(pg.html, String(i + 1), false, pg.fn)));
-
-      const bibTitle = `DAFTAR PUSTAKA (STANDAR ${(cfg.bibStyle || 'APA').toUpperCase()})`;
-      const bibHtml = refs.length
-        ? refs.map((r, i) => formatBibliographyEntry(r, cfg.bibStyle, i + 1)).join('')
-        : `<p style="padding-left:1.27cm; text-indent:-1.27cm;">Pustaka Terindeks (${yearNow}). ${escapeHtml(cfg.title)}.</p>`;
-      pagesOut.push(createPhysicalPageHtml(`<h2 style="text-align:center; font-weight:bold; margin-bottom:10pt;">${bibTitle}</h2>${bibHtml}`, String(contentPages.length + 1), false, ''));
+      // 3. Halaman Daftar Pustaka (menggunakan pengukur DOM juga agar tidak pernah meluap)
+      const bibTitle = `<h2 style="text-align:center; font-weight:bold; margin-bottom:10pt;">DAFTAR PUSTAKA (STANDAR ${(cfg.bibStyle || 'APA').toUpperCase()})</h2>`;
+      const bibBlocks = [
+        { html: bibTitle, fn: '', forcePageBreak: false },
+        ...(refs.length
+          ? refs.map((r, i) => ({ html: formatBibliographyEntry(r, cfg.bibStyle, i + 1), fn: '', forcePageBreak: false }))
+          : [{ html: `<p style="padding-left:1.27cm; text-indent:-1.27cm;">Pustaka Terindeks (${yearNow}). ${escapeHtml(cfg.title)}.</p>`, fn: '', forcePageBreak: false }])
+      ];
+      const bibPages = paginateBlocksByRealDomHeight(bibBlocks, g);
+      bibPages.forEach((bp, idx) => {
+        pagesOut.push(createPhysicalPageHtml(bp.html, String(contentPages.length + idx + 1), false, ''));
+      });
 
       document.getElementById('doc-editable-body').innerHTML = pagesOut.join('');
       applyResponsiveViewportScale();
-      document.getElementById('doc-page-estimate').textContent = `${pagesOut.length} Halaman (${g.wMm}×${g.hMm}mm) · Daftar Pustaka: ${(cfg.bibStyle || 'APA').toUpperCase()}`;
+      document.getElementById('doc-page-estimate').textContent = `${pagesOut.length} Halaman Penuh (${g.wMm}×${g.hMm}mm · Anti-Tumpang Tindih) · Daftar Pustaka: ${(cfg.bibStyle || 'APA').toUpperCase()}`;
     }
 
     function renderSourceAuditPanel() {
@@ -1270,12 +1380,14 @@
       document.getElementById('doc-editable-body').innerHTML = createPhysicalPageHtml(`
         <div style="text-align:center; padding-top:55mm; color:#64748b; font-size:11pt;">
           <p style="font-weight:bold; color:#0f172a; margin-bottom:6pt;">LEMBAR KERJA PUSTAKAKITA SIAP DIGUNAKAN</p>
-          <p>Unggah <strong>Template Acuan</strong> agar logo dan format sampul menyesuaikan contoh Anda, atau langsung ketik perintah dan tekan <strong>Buat Sekarang</strong>.</p>
+          <p>Unggah <strong>Template Acuan</strong> agar logo, gaya sitasi &amp; jumlah halaman otomatis mengikuti contoh Anda. Tanpa template, naskah otomatis disusun <strong>13 halaman penuh</strong> tanpa tumpang tindih.</p>
         </div>
       `, '', true, '');
       applyResponsiveViewportScale();
       if (!isBoot) {
         lastGeneratedConfig = null;
+        templateDetectedPageCount = 0;
+        document.getElementById('st-target-pages').value = '13';
         showToast('Lembar kerja dibersihkan');
       }
     }

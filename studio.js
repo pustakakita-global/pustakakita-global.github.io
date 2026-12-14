@@ -1,4 +1,4 @@
-// === STUDIO.JS — GLOBAL BOOK & JOURNAL SEARCH HUB, READER, DATA NEGARA & AI WORKSPACE ===
+// === STUDIO.JS — GLOBAL BOOK & JOURNAL HUB, DYNAMIC LOGO RESIZER & AI WORKSPACE ===
 let userProfile = JSON.parse(localStorage.getItem('pk_profile') || '{"name":"Pengguna","role":"Peneliti"}');
 let searchHistory = JSON.parse(localStorage.getItem('pk_search_history') || '[]');
 let savedShelf = JSON.parse(localStorage.getItem('pk_shelf') || '[]');
@@ -6,6 +6,7 @@ let studioVerifiedRefs = [];
 let catalogSearchResults = [];
 let activeCatalogTab = 'all';
 let studioLogoDataUrl = '';
+let studioLogoSizePx = Number(localStorage.getItem('pk_logo_size_px') || 96);
 let manualLogoLocked = false;
 let studioExcelTables = [];
 let pptSlidesData = [];
@@ -81,7 +82,36 @@ function addSearchHistory(q) {
 }
 
 // =========================================================================
-// 1. GLOBAL BOOK & JOURNAL SEARCH + READER HUB (OPENALEX, CROSSREF, OPENLIBRARY, GUTENDEX)
+// DYNAMIC LOGO RESIZE CONTROLLER (SLIDER, +/- BUTTONS & AI COMMANDS)
+// =========================================================================
+function setStudioLogoSize(px, notify = false) {
+  const clamped = Math.min(200, Math.max(36, Math.round(Number(px) || 96)));
+  studioLogoSizePx = clamped;
+  localStorage.setItem('pk_logo_size_px', String(clamped));
+
+  const slider = document.getElementById('pk-logo-size-slider');
+  const label = document.getElementById('pk-logo-size-val');
+  if (slider) slider.value = String(clamped);
+  if (label) label.textContent = `${clamped}px`;
+
+  document.querySelectorAll('.pk-campus-logo-img').forEach(img => {
+    img.style.height = `${clamped}px`;
+    img.style.maxHeight = `${clamped}px`;
+    img.style.maxWidth = `${Math.round(clamped * 2.2)}px`;
+  });
+
+  if (lastGeneratedConfig) {
+    lastGeneratedConfig.logoSizePx = clamped;
+  }
+  if (notify) showToast(`Ukuran logo diatur ke ${clamped}px`);
+}
+
+function stepStudioLogoSize(delta) {
+  setStudioLogoSize(studioLogoSizePx + delta, true);
+}
+
+// =========================================================================
+// 1. GLOBAL BOOK & JOURNAL SEARCH + READER HUB
 // =========================================================================
 function decodeOpenAlexAbstract(invertedIndex) {
   if (!invertedIndex || typeof invertedIndex !== 'object') return '';
@@ -491,7 +521,7 @@ function useLiteratureInActivePaper(idx) {
 }
 
 // =========================================================================
-// 2. GLOBAL COUNTRY DATA & INSTITUTION LOGO RESOLVER (REAL WORLD DATA)
+// 2. GLOBAL COUNTRY DATA & INSTITUTION LOGO RESOLVER
 // =========================================================================
 const COUNTRY_ISO_MAP = {
   'indonesia': 'IDN', 'malaysia': 'MYS', 'singapura': 'SGP', 'singapore': 'SGP',
@@ -622,7 +652,7 @@ function buildCleanAcademicSealSvg(institutionName) {
 }
 
 // =========================================================================
-// 3. UNIFIED AI INTERFACE & CANVA-STYLE VISUAL TOOLBAR
+// 3. UNIFIED AI INTERFACE & CANVA-STYLE VISUAL TOOLBAR (WITH LOGO RESIZER)
 // =========================================================================
 function initUnifiedAiInterface() {
   injectBookAndJournalSearchHub();
@@ -651,17 +681,17 @@ function initUnifiedAiInterface() {
   if (!thread.children.length) {
     addConversationBubble(
       'Asisten AI Global PustakaKita',
-      `<p>Gunakan <strong>Pusat Pencarian Buku &amp; Jurnal</strong> di atas untuk membaca koleksi ilmiah global, atau ketik perintah penyusunan makalah, skripsi, jurnal, slide presentasi, maupun data ekonomi setiap negara di dunia:</p>
+      `<p>Gunakan <strong>Pusat Pencarian Buku &amp; Jurnal</strong> di atas untuk membaca koleksi ilmiah global, atau ketik perintah penyusunan makalah, skripsi, jurnal, slide presentasi, maupun pengaturan ukuran logo:</p>
        <ul class="list-disc pl-4 space-y-0.5 text-[11px] mt-1">
          <li><strong>Baca &amp; Cari Jurnal/Buku:</strong> Ketik topik pada panel pencarian buku/jurnal untuk membaca abstrak, membuka teks penuh, menyalin sitasi APA/IEEE, atau langsung menjadikannya sumber naskah.</li>
-         <li><strong>Data Resmi Negara Dunia:</strong> Sebutkan nama negara (misalnya <em>Indonesia, Malaysia, Arab Saudi, Jepang</em>) untuk menarik data resmi World Bank.</li>
+         <li><strong>Atur Ukuran Logo Bebas:</strong> Gunakan penggeser <strong>Logo (36px–200px)</strong> di bilah alat lembar kerja atau ketik perintah <em>"perbesar logo jadi 140px"</em>.</li>
          <li><strong>Kalibrasi Kertas Otomatis:</strong> Mendukung <strong>A4, B5, dan F4</strong> lengkap dengan logo kampus resmi seluruh dunia.</li>
        </ul>`,
       true,
       [
         'Buatkan makalah 13 halaman kertas B5 tentang Digitalisasi Perbankan Syariah di Indonesia dengan logo Institut Binamadani Indonesia',
-        'Tampilkan data ekonomi dan penetrasi digital negara Jepang dan Korea Selatan',
-        'Buatkan skripsi 20 halaman BAB I-V tentang Manajemen SDM Syariah logo Universitas Indonesia'
+        'Perbesar ukuran logo kampus menjadi 135px',
+        'Tampilkan data ekonomi dan penetrasi digital negara Jepang dan Korea Selatan'
       ]
     );
   }
@@ -674,13 +704,22 @@ function injectCanvaStudioQuickToolbar() {
   if (!editableBody) return;
 
   editableBody.insertAdjacentHTML('beforebegin', `
-    <div id="pk-canva-studio-bar" class="flex flex-wrap items-center justify-between gap-1.5 p-2 mb-2 rounded-xl themed-subtle border themed-border text-[11px]">
+    <div id="pk-canva-studio-bar" class="flex flex-wrap items-center justify-between gap-2 p-2 mb-2 rounded-xl themed-subtle border themed-border text-[11px]">
       <div class="flex flex-wrap items-center gap-1">
         <button type="button" onclick="insertCanvaCalloutCard()" class="px-2 py-1 rounded-lg themed-card border themed-border hover:border-teal-600 font-semibold">+ Kartu Sorotan</button>
         <button type="button" onclick="insertCanvaTwoColGrid()" class="px-2 py-1 rounded-lg themed-card border themed-border hover:border-teal-600 font-semibold">+ Kolom Ganda</button>
         <button type="button" onclick="insertCustomTableIntoPaper()" class="px-2 py-1 rounded-lg themed-card border themed-border hover:border-teal-600 font-semibold">+ Tabel</button>
         <button type="button" onclick="insertUserDataBlockPrompt()" class="px-2 py-1 rounded-lg bg-teal-700 text-white font-semibold">+ Input Data Saya</button>
       </div>
+
+      <div class="flex items-center gap-1.5 px-2 py-1 rounded-lg themed-card border themed-border">
+        <span class="font-bold text-teal-800 dark:text-teal-300">🖼️ Logo:</span>
+        <button type="button" onclick="stepStudioLogoSize(-12)" class="px-1.5 py-0.5 rounded themed-subtle border themed-border font-bold" title="Perkecil Logo">−</button>
+        <input type="range" id="pk-logo-size-slider" min="36" max="200" value="${studioLogoSizePx}" oninput="setStudioLogoSize(this.value, false)" class="w-20 accent-teal-700 cursor-pointer" />
+        <button type="button" onclick="stepStudioLogoSize(12)" class="px-1.5 py-0.5 rounded themed-subtle border themed-border font-bold" title="Perbesar Logo">+</button>
+        <span id="pk-logo-size-val" class="font-mono font-bold w-10 text-right">${studioLogoSizePx}px</span>
+      </div>
+
       <div class="flex items-center gap-1">
         <button type="button" onclick="autoCleanAndReassembleLayout()" class="px-2 py-1 rounded-lg bg-slate-800 text-white font-semibold" title="Rakit ulang batas baris & margin sesuai ukuran kertas">📐 Rakit Baris &amp; Kertas</button>
         <button type="button" onclick="toggleResponsivePaperZoom()" id="btn-paper-zoom" class="px-2 py-1 rounded-lg themed-card border themed-border font-semibold">🔍 Fit Layar</button>
@@ -1133,7 +1172,7 @@ function handleStudioLogoUpload(e) {
       renderDocumentFromConfig(lastGeneratedConfig);
       buildPresentationSlides(true);
     }
-    showToast('Logo kustom berhasil dipasang');
+    showToast('Logo kustom dipasang — gunakan slider Logo untuk mengatur ukuran');
   };
   reader.readAsDataURL(file);
 }
@@ -1147,7 +1186,7 @@ function handleSmartSubmit(e) {
   if (!val) return;
   if (/^(cari\s+(buku|novel|jurnal|artikel|referensi|literatur)|katalog)\b/i.test(val)) return runAsCatalogSearch();
 
-  const isDocVerb = /\b(buatkan|buat|susunkan|susun|tuliskan|tulis|revisi|perbaiki|ubah|ganti|tambahkan|tambah|masukkan|sisipkan|perluas|perpanjang|kurangi|hapus|hilangkan|potong|ringkas|persingkat|padatkan|jadikan|jadi\s+\d+|rapikan|rakit|kertas\s+(a4|b5|f4)|margin|model\s+(kartu|visual|makalah|jurnal|skripsi|proposal)|logo|lambang|slide|ppt|presentasi|hubungkan pembahasan)\b/i.test(val);
+  const isDocVerb = /\b(buatkan|buat|susunkan|susun|tuliskan|tulis|revisi|perbaiki|ubah|ganti|tambahkan|tambah|masukkan|sisipkan|perluas|perpanjang|kurangi|hapus|hilangkan|potong|ringkas|persingkat|padatkan|jadikan|jadi\s+\d+|rapikan|rakit|kertas\s+(a4|b5|f4)|margin|model\s+(kartu|visual|makalah|jurnal|skripsi|proposal)|logo|lambang|perbesar|perkecil|ukuran\s+logo|slide|ppt|presentasi|hubungkan pembahasan)\b/i.test(val);
   const isPureQuestion = /^(apa|siapa|kapan|dimana|di mana|mengapa|kenapa|bagaimana|jelaskan|bedah|bandingkan|analisis|tampilkan data|cek data|data negara|perkembangan|sejarah|teori|what|how|why|explain|compare)\b/i.test(val) || val.endsWith('?');
 
   if (isPureQuestion && !isDocVerb) {
@@ -1217,7 +1256,7 @@ async function runUnifiedAiQuestionAnswer(question) {
 }
 
 // =========================================================================
-// 8. CONVERSATIONAL REVISION & USER DATA INJECTION ENGINE
+// 8. CONVERSATIONAL REVISION & USER DATA INJECTION ENGINE (WITH LOGO RESIZE)
 // =========================================================================
 function isExplicitNewDocumentRequest(prompt) {
   return /^(tolong\s+)?(buatkan|buat|susunkan|susun|tuliskan|tulis)\s+(makalah|jurnal|skripsi|tesis|proposal|laporan|esai|tugas|kartu|handout)(\s+baru)?\s+(berjudul|judul|tentang|mengenai)/i.test(prompt.trim());
@@ -1226,13 +1265,30 @@ function isExplicitNewDocumentRequest(prompt) {
 function isConversationalRevision(prompt) {
   if (!lastGeneratedConfig) return false;
   if (isExplicitNewDocumentRequest(prompt)) return false;
-  return /\b(revisi|perbaiki|ubah|ganti|tambahkan|tambah|masukkan|sisipkan|perluas|perpanjang|kurangi|hapus|hilangkan|potong|ringkas|persingkat|padatkan|jadikan|jadi\s+\d+|rapikan|rakit|kertas\s+(a4|b5|f4)|margin|model\s+(kartu|visual|makalah|jurnal|skripsi|proposal)|logo|lambang|dosen|pembimbing|mata kuliah|matkul|nama|nim|kampus|institut|universitas|judulnya|judul|pembahasan|bab|metodologi|tabel|footnote|bodynote|slide|ppt|presentasi|data\s+berikut|data\s+resmi|hubungkan pembahasan)\b/i.test(prompt);
+  return /\b(revisi|perbaiki|ubah|ganti|tambahkan|tambah|masukkan|sisipkan|perluas|perpanjang|kurangi|hapus|hilangkan|potong|ringkas|persingkat|padatkan|jadikan|jadi\s+\d+|rapikan|rakit|kertas\s+(a4|b5|f4)|margin|model\s+(kartu|visual|makalah|jurnal|skripsi|proposal)|logo|lambang|perbesar|perkecil|ukuran\s+logo|dosen|pembimbing|mata kuliah|matkul|nama|nim|kampus|institut|universitas|judulnya|judul|pembahasan|bab|metodologi|tabel|footnote|bodynote|slide|ppt|presentasi|data\s+berikut|data\s+resmi|hubungkan pembahasan)\b/i.test(prompt);
 }
 
 async function applyConversationalRevision(prompt) {
   const lower = prompt.toLowerCase();
   const cfg = { ...lastGeneratedConfig };
   const changesApplied = [];
+
+  // Handle Logo Resize via Chat Command
+  const exactLogoPx = lower.match(/(?:ukuran\s+logo|logo(?:\s+kampus)?)\s*(?:jadi|menjadi|ke|=|:)?\s*(\d{2,3})\s*(?:px|piksel)?/i);
+  if (exactLogoPx && exactLogoPx[1]) {
+    const newPx = parseInt(exactLogoPx[1], 10);
+    setStudioLogoSize(newPx, false);
+    cfg.logoSizePx = studioLogoSizePx;
+    changesApplied.push(`Ukuran logo kampus diatur ke ${studioLogoSizePx}px`);
+  } else if (/\b(perbesar|besarkan|lebih besar)\s+(?:ukuran\s+)?(logo|lambang)\b/i.test(lower)) {
+    setStudioLogoSize(studioLogoSizePx + 28, false);
+    cfg.logoSizePx = studioLogoSizePx;
+    changesApplied.push(`Logo kampus diperbesar menjadi ${studioLogoSizePx}px`);
+  } else if (/\b(perkecil|kecilkan|lebih kecil)\s+(?:ukuran\s+)?(logo|lambang)\b/i.test(lower)) {
+    setStudioLogoSize(studioLogoSizePx - 24, false);
+    cfg.logoSizePx = studioLogoSizePx;
+    changesApplied.push(`Logo kampus diperkecil menjadi ${studioLogoSizePx}px`);
+  }
 
   const cData = await fetchGlobalCountryRealData(prompt);
   if (cData) {
@@ -1260,11 +1316,11 @@ async function applyConversationalRevision(prompt) {
   } else if (exactPage) {
     cfg.targetPages = Math.min(60, Math.max(4, parseInt(exactPage[1], 10)));
     changesApplied.push(`Mengatur panjang naskah menjadi ${cfg.targetPages} halaman`);
-  } else if (/\b(perpanjang|perluas|lebih panjang|lebih mendalam)\b/.test(lower)) {
+  } else if (/\b(perpanjang|perluas|lebih panjang|lebih mendalam)\b/.test(lower) && !/\b(logo|lambang)\b/.test(lower)) {
     cfg.targetPages = Math.min(60, (cfg.targetPages || 13) + 4);
     cfg.compactMode = false;
     changesApplied.push(`Memperluas pembahasan menjadi ${cfg.targetPages} halaman`);
-  } else if (/\b(kurangi|persingkat|ringkas|padatkan|lebih singkat|lebih pendek)\b/.test(lower)) {
+  } else if (/\b(kurangi|persingkat|ringkas|padatkan|lebih singkat|lebih pendek)\b/.test(lower) && !/\b(logo|lambang)\b/.test(lower)) {
     cfg.targetPages = Math.max(4, (cfg.targetPages || 13) - 3);
     cfg.compactMode = true;
     changesApplied.push(`Meringkas naskah menjadi ${cfg.targetPages} halaman padat`);
@@ -1272,7 +1328,7 @@ async function applyConversationalRevision(prompt) {
 
   if (!userDataMatch && !cData) {
     const addTopicMatch = prompt.match(/(?:tambahkan|tambah|masukkan|sisipkan|perluas|hubungkan)\s+(?:pembahasan\s+(?:dengan|tentang|mengenai)?|hasil\s+analisis\s+|materi\s+(?:tentang|mengenai)?|subbab\s+|bab\s+)?["“]?([^"”\n.;]+)["”]?/i);
-    if (addTopicMatch && addTopicMatch[1] && !/^\d+\s*(halaman|hal|lembar)|tabel|footnote|bodynote|slide|logo|lambang/i.test(addTopicMatch[1].trim())) {
+    if (addTopicMatch && addTopicMatch[1] && !/^\d+\s*(halaman|hal|lembar|px)|tabel|footnote|bodynote|slide|logo|lambang/i.test(addTopicMatch[1].trim())) {
       const newTopic = addTopicMatch[1].replace(/\s+(ke dalam|pada|di)\s+(makalah|jurnal|skripsi|proposal|naskah|bab).*$/i, '').trim();
       if (newTopic.length > 2) {
         cfg.extraTopics = [...(cfg.extraTopics || []), newTopic];
@@ -1364,9 +1420,9 @@ async function applyConversationalRevision(prompt) {
      </div>`,
     true,
     [
-      'Ubah ukuran kertas ke B5 agar siap dijilid',
-      'Tambahkan tabel perbandingan & analisis global',
-      'Tampilkan versi slide presentasi kartu visual'
+      'Perbesar logo kampus menjadi 140px',
+      'Perkecil logo kampus menjadi 75px',
+      'Ubah ukuran kertas ke B5 agar siap dijilid'
     ]
   );
   showToast('Naskah & tata letak diperbarui');
@@ -1458,6 +1514,7 @@ function parseNaturalCommand(prompt) {
     hideTable: false,
     compactMode: false,
     visualTemplate: isVisual,
+    logoSizePx: studioLogoSizePx,
     countryData: null
   };
   return lastParsedMeta;
@@ -1540,7 +1597,8 @@ async function executeDocumentGeneration(prompt, isVariation) {
     fileFacts,
     countryData,
     variation: variationCounter,
-    logoUrl: studioLogoDataUrl
+    logoUrl: studioLogoDataUrl,
+    logoSizePx: studioLogoSizePx
   };
   renderDocumentFromConfig(lastGeneratedConfig);
 
@@ -1562,8 +1620,8 @@ async function executeDocumentGeneration(prompt, isVariation) {
      </div>`,
     true,
     [
+      'Perbesar logo kampus menjadi 140px',
       'Ubah ukuran kertas ke B5 agar siap dijilid',
-      'Hubungkan pembahasan dengan tren digitalisasi global dan standar internasional terbaru',
       'Tampilkan versi slide presentasi kartu visual'
     ]
   );
@@ -1585,8 +1643,9 @@ function buildVisualCardDeckPaper(cfg) {
   const courseLabel = escapeHtml((cfg.course || 'KAJIAN AKADEMIK').toUpperCase());
   const lecturerLabel = cfg.lecturer ? `Dosen Pengampu : ${escapeHtml(cfg.lecturer)}` : '';
   const authorLines = cfg.author ? escapeHtml(cfg.author.toUpperCase()).replace(/\s*&\s*|\s*,\s*/g, '<br/>') : '';
+  const logoH = Math.round((cfg.logoSizePx || studioLogoSizePx) * 0.65);
   const logoBadge = cfg.logoUrl
-    ? `<img src="${cfg.logoUrl}" crossorigin="anonymous" alt="Logo" style="height:${Math.round(52 * s)}px; width:auto; object-fit:contain; background:#ffffff; padding:4pt; border-radius:6pt;" />`
+    ? `<img class="pk-campus-logo-img" src="${cfg.logoUrl}" crossorigin="anonymous" alt="Logo" style="height:${logoH}px; max-height:${logoH}px; width:auto; object-fit:contain; background:#ffffff; padding:4pt; border-radius:6pt;" />`
     : '';
 
   const coverInner = `
@@ -1710,16 +1769,16 @@ function buildVisualCardDeckPaper(cfg) {
 }
 
 // =========================================================================
-// 11. BUILDER 2: STANDARD ACADEMIC PAPER (CALIBRATED MARGINS & COUNTRY DATA)
+// 11. BUILDER 2: STANDARD ACADEMIC PAPER (DYNAMIC LOGO RESIZE)
 // =========================================================================
 function renderIdentityCoverBlock(cfg) {
   const g = getPaperGeometry();
-  const s = g.scaleRatio;
   const mode = document.getElementById('st-identity-layout')?.value || 'cover-center';
   const yearNow = new Date().getFullYear();
   const hasRealAuthor = cfg.author && cfg.author.toLowerCase() !== 'pengguna' && cfg.author.toLowerCase() !== 'penulis';
+  const logoPx = cfg.logoSizePx || studioLogoSizePx || 96;
   const logoHtml = cfg.logoUrl
-    ? `<img src="${cfg.logoUrl}" crossorigin="anonymous" alt="Logo Resmi" style="max-height: ${Math.round(92 * s)}px; max-width: ${Math.round(200 * s)}px; display: inline-block; object-fit: contain;" />`
+    ? `<img class="pk-campus-logo-img" src="${cfg.logoUrl}" crossorigin="anonymous" alt="Logo Resmi" style="height: ${logoPx}px; max-height: ${logoPx}px; max-width: ${Math.round(logoPx * 2.2)}px; width: auto; display: inline-block; object-fit: contain;" />`
     : `<div style="display:inline-block; padding: 6pt 12pt; border: 1pt dashed #94a3b8; color: #64748b; font-size: 9pt;">[Area Logo Institusi]</div>`;
 
   if (mode === 'journal-header') {
@@ -1727,8 +1786,8 @@ function renderIdentityCoverBlock(cfg) {
       <div id="doc-identity-block" style="margin-bottom: 10pt; padding-bottom: 7pt; border-bottom: 1.5pt solid #0f172a;">
         <table style="width: 100%; border: none; border-collapse: collapse;">
           <tr>
-            <td style="width: 22%; border: none; text-align: center; vertical-align: middle;">${logoHtml}</td>
-            <td style="width: 78%; border: none; padding-left: 10pt; vertical-align: middle;">
+            <td style="width: 24%; border: none; text-align: center; vertical-align: middle;">${logoHtml}</td>
+            <td style="width: 76%; border: none; padding-left: 10pt; vertical-align: middle;">
               <h1 id="doc-main-title" style="font-weight: bold; font-size: ${(g.autoFontPt + 1).toFixed(1)}pt; text-transform: uppercase; margin: 0 0 4pt 0;">${escapeHtml(cfg.title)}</h1>
               ${hasRealAuthor ? `<p style="font-size: ${(g.autoFontPt - 1.5).toFixed(1)}pt; font-weight: bold; margin: 0;">${escapeHtml(cfg.author)}${cfg.nim ? ` · NIM: ${escapeHtml(cfg.nim)}` : ''}</p>` : ''}
               <p style="font-size: ${(g.autoFontPt - 2.5).toFixed(1)}pt; color: #334155; margin: 2pt 0 0 0;">${escapeHtml(cfg.institution || 'Institusi Akademik')} · ${yearNow}</p>
@@ -1745,13 +1804,13 @@ function renderIdentityCoverBlock(cfg) {
         <div style="text-align: center; margin-bottom: 10pt;">${logoHtml}</div>
         <p style="text-align: center; font-weight: bold; font-size: ${(g.autoFontPt + 0.5).toFixed(1)}pt; text-transform: uppercase;">${escapeHtml(cfg.docType.toUpperCase())}</p>
         <h1 id="doc-main-title" style="text-align: center; font-weight: bold; font-size: ${(g.autoFontPt + 2).toFixed(1)}pt; text-transform: uppercase; line-height: 1.38; margin: 10pt auto;">${escapeHtml(cfg.title)}</h1>
-        <div style="margin-top: 18pt; padding-left: 0.6cm; font-size: ${g.autoFontPt}pt; line-height: 1.72;">
+        <div style="margin-top: 16pt; padding-left: 0.6cm; font-size: ${g.autoFontPt}pt; line-height: 1.72;">
           ${hasRealAuthor ? `<p style="font-weight: normal;"><strong>Nama Mahasiswa</strong> : ${escapeHtml(cfg.author)}</p>` : ''}
           ${cfg.nim ? `<p style="font-weight: normal;"><strong>NIM</strong> : ${escapeHtml(cfg.nim)}</p>` : ''}
           ${cfg.course ? `<p style="font-weight: normal;"><strong>${cfg.docType === 'skripsi' ? 'Program Studi' : 'Mata Kuliah'}</strong> : ${escapeHtml(cfg.course)}</p>` : ''}
           ${cfg.lecturer ? `<p style="font-weight: normal;"><strong>${cfg.docType === 'skripsi' ? 'Dosen Pembimbing' : 'Dosen Pengampu'}</strong> : ${escapeHtml(cfg.lecturer)}</p>` : ''}
         </div>
-        <p style="text-align: center; font-weight: bold; font-size: ${(g.autoFontPt + 0.5).toFixed(1)}pt; text-transform: uppercase; margin-top: 22pt;">${escapeHtml(cfg.institution || 'INSTITUSI PENDIDIKAN TINGGI')}<br/>${yearNow}</p>
+        <p style="text-align: center; font-weight: bold; font-size: ${(g.autoFontPt + 0.5).toFixed(1)}pt; text-transform: uppercase; margin-top: 20pt;">${escapeHtml(cfg.institution || 'INSTITUSI PENDIDIKAN TINGGI')}<br/>${yearNow}</p>
       </div>
     `;
   }
@@ -1763,18 +1822,18 @@ function renderIdentityCoverBlock(cfg) {
   return `
     <div id="doc-identity-block" style="text-align: center; padding: 4pt 0;">
       <p style="font-weight: bold; font-size: ${(g.autoFontPt + 1).toFixed(1)}pt; text-transform: uppercase; margin-bottom: 4pt;">${escapeHtml(cfg.docType.toUpperCase())}</p>
-      ${purposeText ? `<p style="font-size: ${(g.autoFontPt - 1).toFixed(1)}pt; font-weight: normal; margin-bottom: 9pt;">${purposeText}</p>` : ''}
-      <h1 id="doc-main-title" style="font-weight: bold; font-size: ${(g.autoFontPt + 2).toFixed(1)}pt; text-transform: uppercase; line-height: 1.38; margin: 12pt auto; max-width: 92%;">${escapeHtml(cfg.title)}</h1>
-      <div style="margin: 15pt 0;">${logoHtml}</div>
+      ${purposeText ? `<p style="font-size: ${(g.autoFontPt - 1).toFixed(1)}pt; font-weight: normal; margin-bottom: 8pt;">${purposeText}</p>` : ''}
+      <h1 id="doc-main-title" style="font-weight: bold; font-size: ${(g.autoFontPt + 2).toFixed(1)}pt; text-transform: uppercase; line-height: 1.38; margin: 10pt auto; max-width: 92%;">${escapeHtml(cfg.title)}</h1>
+      <div style="margin: 12pt 0;">${logoHtml}</div>
       ${cfg.lecturer ? `<p style="font-size: ${g.autoFontPt}pt; font-weight: normal; margin-top: 6pt;">${cfg.docType === 'skripsi' ? 'Dosen Pembimbing:' : 'Dosen Pengampu:'}<br/><strong>${escapeHtml(cfg.lecturer)}</strong></p>` : ''}
       ${hasRealAuthor || cfg.nim ? `
-        <div style="margin-top: 14pt; font-size: ${g.autoFontPt}pt;">
+        <div style="margin-top: 12pt; font-size: ${g.autoFontPt}pt;">
           <p style="font-weight: normal;">Disusun Oleh:</p>
           ${hasRealAuthor ? `<p style="font-weight: bold; font-size: ${(g.autoFontPt + 0.5).toFixed(1)}pt; margin-top: 2pt;">${escapeHtml(cfg.author)}</p>` : ''}
           ${cfg.nim ? `<p style="font-weight: bold;">NIM: ${escapeHtml(cfg.nim)}</p>` : ''}
         </div>
       ` : ''}
-      <p style="font-weight: bold; font-size: ${(g.autoFontPt + 0.5).toFixed(1)}pt; text-transform: uppercase; margin-top: 20pt;">${escapeHtml(cfg.institution || 'INSTITUSI PENDIDIKAN TINGGI')}<br/>${yearNow}</p>
+      <p style="font-weight: bold; font-size: ${(g.autoFontPt + 0.5).toFixed(1)}pt; text-transform: uppercase; margin-top: 18pt;">${escapeHtml(cfg.institution || 'INSTITUSI PENDIDIKAN TINGGI')}<br/>${yearNow}</p>
     </div>
   `;
 }
@@ -2083,7 +2142,7 @@ function buildSubmissionReadyAcademicPaper(cfg) {
 }
 
 // =========================================================================
-// 12. VISUAL CARD PRESENTATION BUILDER & PPTX EXPORTER
+// 12. VISUAL CARD PRESENTATION BUILDER & PPTX EXPORTER (DYNAMIC LOGO SIZE)
 // =========================================================================
 function buildPresentationSlides(silent = false) {
   const titleEl = document.getElementById('doc-main-title');
@@ -2262,6 +2321,7 @@ function exportPptxFile() {
   };
   const pal = pals[document.getElementById('ppt-theme-select')?.value] || pals['academic-teal'];
   const logoPos = document.getElementById('ppt-logo-pos')?.value || 'top-right';
+  const logoInches = Math.min(1.4, Math.max(0.45, +(studioLogoSizePx / 120).toFixed(2)));
 
   pptSlidesData.forEach((sl, idx) => {
     const slide = pptx.addSlide();
@@ -2304,7 +2364,7 @@ function exportPptxFile() {
 
     if (studioLogoDataUrl && logoPos !== 'none' && studioLogoDataUrl.startsWith('data:')) {
       const logoX = logoPos === 'top-left' ? 0.5 : logoPos === 'top-center' ? 4.55 : 8.75;
-      slide.addImage({ data: studioLogoDataUrl, x: logoX, y: 0.22, w: 0.75, h: 0.75, sizing: { type: 'contain', w: 0.75, h: 0.75 } });
+      slide.addImage({ data: studioLogoDataUrl, x: logoX, y: 0.22, w: logoInches, h: logoInches, sizing: { type: 'contain', w: logoInches, h: logoInches } });
     }
   });
 

@@ -4,14 +4,12 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0, interactive-widget=resizes-content" />
   <title>PustakaKita — Perpustakaan Digital, Template Kampus & Asisten Akademik S1–S3</title>
-  <meta name="description" content="Perpustakaan digital SINTA, Scopus, buku terbuka, generator makalah sesuai template kampus, skripsi S1, tesis S2, disertasi S3, Mini Excel Syariah, PPT & Studio." />
+  <meta name="description" content="Pencarian jurnal SINTA, Scopus, Crossref, buku terbuka, generator makalah sesuai template kampus, skripsi S1, tesis S2, disertasi S3, Mini Excel Syariah, PPT & Studio." />
 
-  <!-- Fonts: Latin + Arabic Support -->
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Amiri:ital,wght@0,400;0,700;1,400&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
 
-  <!-- Export & Template Libraries -->
   <script src="https://cdn.jsdelivr.net/npm/pptxgenjs@3.12.0/dist/pptxgen.bundle.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/mammoth@1.6.0/mammoth.browser.min.js"></script>
@@ -38,78 +36,57 @@
     }
 
     body.theme-sepia {
-      --bg: #efe7d8;
-      --surface: #fbf7ef;
-      --surface-2: #ece2d0;
-      --text: #2c241b;
-      --text-muted: #6b5d4d;
-      --border: #dcd0ba;
+      --bg: #efe7d8; --surface: #fbf7ef; --surface-2: #ece2d0;
+      --text: #2c241b; --text-muted: #6b5d4d; --border: #dcd0ba;
     }
 
     body.theme-dark {
-      --bg: #0c1118;
-      --surface: #161e29;
-      --surface-2: #202b3a;
-      --text: #f1f5f9;
-      --text-muted: #9aa7b8;
-      --primary: #19a985;
-      --primary-dark: #128568;
-      --primary-soft: #13352d;
-      --border: #2a3749;
+      --bg: #0c1118; --surface: #161e29; --surface-2: #202b3a;
+      --text: #f1f5f9; --text-muted: #9aa7b8; --primary: #19a985;
+      --primary-dark: #128568; --primary-soft: #13352d; --border: #2a3749;
     }
 
     * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
     html { font-size: 16px; }
-
     html, body {
-      margin: 0; padding: 0;
-      height: 100dvh; width: 100%;
-      overflow: hidden;
+      margin: 0; padding: 0; height: 100dvh; width: 100%; overflow: hidden;
       background: var(--bg); color: var(--text);
       font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
       font-size: 15px; line-height: 1.55;
     }
 
     .app-shell {
-      display: flex; flex-direction: column;
-      height: 100dvh; width: 100%; max-width: 960px;
-      margin: 0 auto; background: var(--bg); position: relative;
+      display: flex; flex-direction: column; height: 100dvh; width: 100%;
+      max-width: 960px; margin: 0 auto; background: var(--bg); position: relative;
     }
 
     @media (min-width: 961px) {
       body { padding: 10px 0; }
       .app-shell {
-        height: calc(100dvh - 20px);
-        border: 1px solid var(--border);
-        border-radius: 18px; overflow: hidden;
-        box-shadow: 0 12px 36px rgba(15, 23, 42, 0.12);
+        height: calc(100dvh - 20px); border: 1px solid var(--border);
+        border-radius: 18px; overflow: hidden; box-shadow: 0 12px 36px rgba(15, 23, 42, 0.12);
       }
     }
 
-    /* Top Bar */
     .topbar {
-      flex: 0 0 auto; min-height: 58px;
-      background: var(--surface); border-bottom: 1px solid var(--border);
-      display: flex; align-items: center; justify-content: space-between;
-      padding: 6px 10px; gap: 6px; z-index: 20;
+      flex: 0 0 auto; min-height: 58px; background: var(--surface);
+      border-bottom: 1px solid var(--border); display: flex; align-items: center;
+      justify-content: space-between; padding: 6px 10px; gap: 6px; z-index: 20;
     }
 
     .brand {
-      display: flex; align-items: center; gap: 7px;
-      font-weight: 700; font-size: 15.5px; color: var(--primary);
-      white-space: nowrap; cursor: pointer;
+      display: flex; align-items: center; gap: 7px; font-weight: 700;
+      font-size: 15.5px; color: var(--primary); white-space: nowrap; cursor: pointer;
     }
 
     .brand-badge {
-      background: var(--primary); color: #fff;
-      width: 30px; height: 30px; border-radius: 8px;
-      display: grid; place-items: center; font-size: 15px; font-weight: 800;
+      background: var(--primary); color: #fff; width: 30px; height: 30px;
+      border-radius: 8px; display: grid; place-items: center; font-size: 15px; font-weight: 800;
     }
 
     .nav-tabs {
-      display: flex; align-items: center; gap: 3px;
-      background: var(--surface-2); padding: 3px; border-radius: 10px;
-      overflow-x: auto; scrollbar-width: none;
+      display: flex; align-items: center; gap: 3px; background: var(--surface-2);
+      padding: 3px; border-radius: 10px; overflow-x: auto; scrollbar-width: none;
     }
     .nav-tabs::-webkit-scrollbar { display: none; }
 
@@ -118,27 +95,19 @@
       font-weight: 600; font-size: 12.5px; padding: 6px 10px;
       border-radius: 7px; cursor: pointer; white-space: nowrap;
     }
-
-    .nav-tab.active {
-      background: var(--surface); color: var(--primary);
-      box-shadow: 0 1px 4px rgba(0,0,0,0.08);
-    }
+    .nav-tab.active { background: var(--surface); color: var(--primary); box-shadow: 0 1px 4px rgba(0,0,0,0.08); }
 
     .top-actions { display: flex; align-items: center; gap: 5px; }
-
     .icon-btn {
-      border: 1px solid var(--border); background: var(--surface);
-      color: var(--text); height: 36px; min-width: 36px; padding: 0 9px;
-      border-radius: 9px; font-size: 14px; font-weight: 600;
-      display: inline-flex; align-items: center; justify-content: center;
-      gap: 4px; cursor: pointer;
+      border: 1px solid var(--border); background: var(--surface); color: var(--text);
+      height: 36px; min-width: 36px; padding: 0 9px; border-radius: 9px;
+      font-size: 14px; font-weight: 600; display: inline-flex; align-items: center;
+      justify-content: center; gap: 4px; cursor: pointer;
     }
 
-    /* Main Viewport */
     .main-viewport {
-      flex: 1 1 auto; overflow-y: auto; overflow-x: hidden;
-      padding: 14px; scroll-behavior: auto; overscroll-behavior: contain;
-      display: flex; flex-direction: column;
+      flex: 1 1 auto; overflow-y: auto; overflow-x: hidden; padding: 14px;
+      scroll-behavior: auto; overscroll-behavior: contain; display: flex; flex-direction: column;
     }
 
     .view-panel { display: none; flex-direction: column; gap: 14px; flex: 1 1 auto; }
@@ -148,7 +117,6 @@
       background: var(--surface); border: 1px solid var(--border);
       border-radius: var(--radius); padding: 16px; box-shadow: var(--shadow);
     }
-
     .hero-card h2 { margin: 0 0 6px 0; font-size: 17.5px; color: var(--text); }
     .hero-card p { margin: 0 0 12px 0; color: var(--text-muted); font-size: 13.5px; }
 
@@ -156,10 +124,9 @@
     @media (min-width: 600px) { .quick-grid { grid-template-columns: repeat(2, 1fr); } }
 
     .quick-item {
-      border: 1px solid var(--border); background: var(--surface-2);
-      color: var(--text); padding: 12px 14px; border-radius: 12px;
-      text-align: left; font-size: 14px; font-weight: 600;
-      cursor: pointer; display: flex; flex-direction: column; gap: 3px;
+      border: 1px solid var(--border); background: var(--surface-2); color: var(--text);
+      padding: 12px 14px; border-radius: 12px; text-align: left; font-size: 14px;
+      font-weight: 600; cursor: pointer; display: flex; flex-direction: column; gap: 3px;
     }
     .quick-item span { font-weight: 400; font-size: 12.5px; color: var(--text-muted); }
 
@@ -167,36 +134,27 @@
     @media (min-width: 600px) { .template-grid { grid-template-columns: repeat(2, 1fr); } }
 
     .tpl-badge {
-      display: inline-flex; align-items: center; gap: 6px;
-      background: var(--primary-soft); color: var(--primary);
-      padding: 6px 10px; border-radius: 8px; font-size: 12.5px; font-weight: 600;
+      display: inline-flex; align-items: center; gap: 6px; background: var(--primary-soft);
+      color: var(--primary); padding: 6px 10px; border-radius: 8px; font-size: 12.5px; font-weight: 600;
     }
 
     .status-banner {
-      display: none; align-items: center; justify-content: space-between;
-      gap: 10px; background: var(--primary-soft); color: var(--primary-dark);
-      border: 1px solid var(--primary); padding: 10px 14px;
-      border-radius: 12px; font-size: 13.5px; font-weight: 600;
+      display: none; align-items: center; justify-content: space-between; gap: 10px;
+      background: var(--primary-soft); color: var(--primary-dark); border: 1px solid var(--primary);
+      padding: 10px 14px; border-radius: 12px; font-size: 13.5px; font-weight: 600;
     }
     .status-banner.active { display: flex; }
 
-    /* Chat Stream */
     .chat-list { display: flex; flex-direction: column; gap: 12px; }
-
     .msg-bubble {
       max-width: 94%; padding: 13px 16px; border-radius: 15px;
       font-size: 14.5px; line-height: 1.6; word-wrap: break-word;
     }
-    .msg-user {
-      align-self: flex-end; background: var(--primary); color: #ffffff;
-      border-bottom-right-radius: 4px;
-    }
+    .msg-user { align-self: flex-end; background: var(--primary); color: #ffffff; border-bottom-right-radius: 4px; }
     .msg-ai {
       align-self: flex-start; background: var(--surface); color: var(--text);
-      border: 1px solid var(--border); border-bottom-left-radius: 4px;
-      box-shadow: var(--shadow);
+      border: 1px solid var(--border); border-bottom-left-radius: 4px; box-shadow: var(--shadow);
     }
-
     .msg-tools {
       margin-top: 10px; padding-top: 8px; border-top: 1px dashed var(--border);
       display: flex; flex-wrap: wrap; gap: 8px;
@@ -209,65 +167,49 @@
 
     .toolbar-strip {
       display: flex; flex-wrap: wrap; gap: 7px; padding: 9px;
-      background: var(--surface-2); border-radius: 11px; margin-bottom: 12px;
-      align-items: center;
+      background: var(--surface-2); border-radius: 11px; margin-bottom: 12px; align-items: center;
     }
 
     .tool-chip {
-      border: 1px solid var(--border); background: var(--surface);
-      color: var(--text); padding: 8px 12px; border-radius: 9px;
-      font-size: 13px; font-weight: 600; cursor: pointer;
-      display: inline-flex; align-items: center; gap: 5px;
+      border: 1px solid var(--border); background: var(--surface); color: var(--text);
+      padding: 8px 12px; border-radius: 9px; font-size: 13px; font-weight: 600;
+      cursor: pointer; display: inline-flex; align-items: center; gap: 5px; text-decoration: none;
     }
     .tool-chip.primary { background: var(--primary); color: #fff; border-color: var(--primary); }
     .tool-chip.accent { background: var(--accent); color: #fff; border-color: var(--accent); }
 
-    /* Realistic Academic Paper Canvas */
-    .paper-wrapper {
-      background: #cfd6e0; padding: 10px; border-radius: 12px; overflow-x: auto;
-    }
-
+    .paper-wrapper { background: #cfd6e0; padding: 10px; border-radius: 12px; overflow-x: auto; }
     .paper-sheet {
-      background: #ffffff; color: #111111;
-      width: 100%; max-width: 794px; min-height: 620px;
-      margin: 0 auto 14px auto; padding: 26px 22px;
-      box-shadow: 0 4px 18px rgba(0,0,0,0.14);
-      font-family: var(--paper-font); font-size: var(--paper-size);
-      line-height: var(--paper-leading); outline: none;
+      background: #ffffff; color: #111111; width: 100%; max-width: 794px; min-height: 620px;
+      margin: 0 auto 14px auto; padding: 26px 22px; box-shadow: 0 4px 18px rgba(0,0,0,0.14);
+      font-family: var(--paper-font); font-size: var(--paper-size); line-height: var(--paper-leading); outline: none;
     }
     .paper-sheet h1, .paper-sheet h2, .paper-sheet h3 { font-family: var(--paper-font); color: #000; }
 
     .paper-cover {
-      text-align: center; display: flex; flex-direction: column;
-      justify-content: space-between; min-height: 700px;
-      page-break-after: always; border-bottom: 2px dashed #cbd5e1;
+      text-align: center; display: flex; flex-direction: column; justify-content: space-between;
+      min-height: 700px; page-break-after: always; border-bottom: 2px dashed #cbd5e1;
       padding-bottom: 24px; margin-bottom: 24px;
     }
-
     .cover-logo { width: var(--logo-size); height: var(--logo-size); margin: 14px auto; object-fit: contain; }
     .cover-meta-table { margin: 14px auto; text-align: left; border-collapse: collapse; font-size: 11.5pt; }
     .cover-meta-table td { padding: 3px 6px; vertical-align: top; }
 
     .arabic-rtl, [dir="rtl"] {
       direction: rtl; unicode-bidi: isolate; text-align: right;
-      font-family: 'Amiri', 'Traditional Arabic', serif;
-      font-size: 15pt; line-height: 2.1; margin: 10px 0;
+      font-family: 'Amiri', 'Traditional Arabic', serif; font-size: 15pt; line-height: 2.1; margin: 10px 0;
     }
-
     .block-quote { margin: 10px 0 10px 28px; font-size: 10.5pt; line-height: 1.35; text-align: justify; }
 
-    /* Mini Excel */
     .excel-grid-wrap { overflow-x: auto; border: 1px solid var(--border); border-radius: 10px; background: var(--surface); }
     .excel-table { width: 100%; border-collapse: collapse; font-size: 13.5px; }
     .excel-table th, .excel-table td { border: 1px solid var(--border); padding: 9px 11px; min-width: 110px; }
     .excel-table th { background: var(--surface-2); font-weight: 700; text-align: center; }
     .excel-table td[contenteditable="true"]:focus { background: var(--primary-soft); outline: 2px solid var(--primary); }
 
-    /* PPT Studio */
     .slide-card {
-      background: #1e293b; color: #f8fafc; border-radius: 12px;
-      padding: 20px; margin-bottom: 12px; aspect-ratio: 16 / 9;
-      display: flex; flex-direction: column; justify-content: space-between;
+      background: #1e293b; color: #f8fafc; border-radius: 12px; padding: 20px; margin-bottom: 12px;
+      aspect-ratio: 16 / 9; display: flex; flex-direction: column; justify-content: space-between;
       position: relative; overflow: hidden; box-shadow: 0 6px 18px rgba(0,0,0,0.18);
     }
     .slide-card.theme-emerald { background: linear-gradient(135deg, #064e3b, #0f766e); }
@@ -279,32 +221,25 @@
       padding: 11px 14px; border-radius: 9px; font-size: 13.5px; margin-bottom: 14px;
     }
 
-    /* Video Studio */
     .video-studio-wrap { display: flex; flex-direction: column; align-items: center; gap: 10px; }
     #animCanvas {
-      width: 100%; max-width: 310px; aspect-ratio: 9 / 16;
-      background: #0f172a; border-radius: 16px; box-shadow: 0 8px 24px rgba(0,0,0,0.25);
+      width: 100%; max-width: 310px; aspect-ratio: 9 / 16; background: #0f172a;
+      border-radius: 16px; box-shadow: 0 8px 24px rgba(0,0,0,0.25);
     }
 
-    /* IG Story Card Preview */
     .ig-card-preview {
-      width: 270px; aspect-ratio: 9 / 16;
-      background: linear-gradient(160deg, #064e3b, #0f172a);
-      color: #fff; border-radius: 16px; padding: 22px;
-      display: flex; flex-direction: column; justify-content: space-between;
-      margin: 10px auto; box-shadow: 0 8px 24px rgba(0,0,0,0.22);
+      width: 270px; aspect-ratio: 9 / 16; background: linear-gradient(160deg, #064e3b, #0f172a);
+      color: #fff; border-radius: 16px; padding: 22px; display: flex; flex-direction: column;
+      justify-content: space-between; margin: 10px auto; box-shadow: 0 8px 24px rgba(0,0,0,0.22);
     }
 
-    /* Monetization Footer */
     .monetize-footer {
-      margin-top: auto; padding: 10px 12px; border: 1px solid var(--border);
-      border-radius: 12px; background: var(--surface); text-align: center;
-      font-size: 12.5px; color: var(--text-muted); overflow: hidden;
+      margin-top: auto; padding: 10px 12px; border: 1px solid var(--border); border-radius: 12px;
+      background: var(--surface); text-align: center; font-size: 12.5px; color: var(--text-muted); overflow: hidden;
     }
     .ad-label { font-size: 10px; text-transform: uppercase; letter-spacing: 0.6px; opacity: 0.7; margin-bottom: 4px; }
     .ad-container-slim { width: 100%; min-height: 44px; max-height: 90px; display: flex; align-items: center; justify-content: center; overflow: hidden; }
 
-    /* Bottom Dock */
     .bottom-dock {
       flex: 0 0 auto; background: var(--surface); border-top: 1px solid var(--border);
       padding: 10px 12px calc(10px + env(safe-area-inset-bottom)); z-index: 25;
@@ -321,49 +256,42 @@
 
     .input-row { display: flex; align-items: flex-end; gap: 8px; }
     .chat-input {
-      flex: 1 1 auto; min-height: 46px; max-height: 120px;
-      border: 1px solid var(--border); background: var(--bg); color: var(--text);
-      border-radius: 13px; padding: 11px 14px; font-family: inherit;
-      font-size: 15px; resize: none; outline: none;
+      flex: 1 1 auto; min-height: 46px; max-height: 120px; border: 1px solid var(--border);
+      background: var(--bg); color: var(--text); border-radius: 13px; padding: 11px 14px;
+      font-family: inherit; font-size: 15px; resize: none; outline: none;
     }
     .chat-input:focus { border-color: var(--primary); }
 
     .send-btn {
-      flex: 0 0 auto; height: 46px; min-width: 68px; padding: 0 16px;
-      border: none; border-radius: 13px; background: var(--primary);
-      color: #ffffff; font-weight: 700; font-size: 14px; cursor: pointer;
+      flex: 0 0 auto; height: 46px; min-width: 68px; padding: 0 16px; border: none;
+      border-radius: 13px; background: var(--primary); color: #ffffff; font-weight: 700; font-size: 14px; cursor: pointer;
     }
     .send-btn.stop { background: var(--danger); }
 
-    /* Drawers */
     .drawer-backdrop { position: fixed; inset: 0; background: rgba(15, 23, 42, 0.45); display: none; z-index: 40; }
     .drawer-backdrop.open { display: block; }
 
     .drawer-panel {
-      position: fixed; top: 0; right: 0; bottom: 0;
-      width: min(92vw, 420px); background: var(--surface); color: var(--text);
-      z-index: 50; transform: translateX(100%); transition: transform 0.22s ease;
+      position: fixed; top: 0; right: 0; bottom: 0; width: min(92vw, 420px);
+      background: var(--surface); color: var(--text); z-index: 50;
+      transform: translateX(100%); transition: transform 0.22s ease;
       display: flex; flex-direction: column; box-shadow: -8px 0 28px rgba(0,0,0,0.18);
     }
     .drawer-panel.open { transform: translateX(0); }
 
     .drawer-header {
-      padding: 16px; border-bottom: 1px solid var(--border);
-      display: flex; justify-content: space-between; align-items: center;
-      font-weight: 700; font-size: 16px;
+      padding: 16px; border-bottom: 1px solid var(--border); display: flex;
+      justify-content: space-between; align-items: center; font-weight: 700; font-size: 16px;
     }
-
     .drawer-body { flex: 1 1 auto; overflow-y: auto; padding: 16px; display: flex; flex-direction: column; gap: 14px; }
 
     .field-group { display: flex; flex-direction: column; gap: 5px; }
     .field-group label { font-size: 13px; font-weight: 600; color: var(--text-muted); }
     .field-group input, .field-group select, .field-group textarea {
-      width: 100%; padding: 10px 12px; border: 1px solid var(--border);
-      border-radius: 10px; background: var(--bg); color: var(--text);
-      font-family: inherit; font-size: 14px;
+      width: 100%; padding: 10px 12px; border: 1px solid var(--border); border-radius: 10px;
+      background: var(--bg); color: var(--text); font-family: inherit; font-size: 14px;
     }
 
-    /* Fullscreen Reader */
     .reader-modal { position: fixed; inset: 0; background: var(--surface); z-index: 60; display: none; flex-direction: column; }
     .reader-modal.open { display: flex; }
     .reader-content { flex: 1 1 auto; overflow-y: auto; padding: 20px 16px; max-width: 780px; margin: 0 auto; width: 100%; }
@@ -380,7 +308,6 @@
 </head>
 <body>
   <div class="app-shell">
-    <!-- Top Bar -->
     <header class="topbar no-print">
       <div class="brand" onclick="resetWorkspaceCards()">
         <div class="brand-badge">P</div>
@@ -400,19 +327,17 @@
       </div>
     </header>
 
-    <!-- Main Viewport -->
     <main class="main-viewport" id="mainViewport">
-      <!-- PANEL 1: KARYA & CHAT (ONE ACTIVE CARD AT A TIME) -->
+      <!-- PANEL 1: KARYA & CHAT -->
       <section class="view-panel active" id="panel-workspace">
         <div class="status-banner no-print" id="statusBanner">
           <span id="statusBannerText">⏳ Sedang menyusun karya...</span>
           <button class="tool-chip" style="padding:4px 9px;" onclick="handleSendOrStop()">Hentikan</button>
         </div>
 
-        <!-- Home Menu Card -->
         <div class="hero-card" id="welcomeCard">
           <h2>Ruang Kerja & Sahabat Akademik</h2>
-          <p>Langsung ketik judul di kolom bawah untuk membuat karya otomatis, atau pilih salah satu studio di bawah ini.</p>
+          <p>Ketik judul di kolom bawah untuk langsung membuat naskah lengkap dengan referensi jurnal nyata, atau pilih studio di bawah ini.</p>
           <div class="quick-grid">
             <button class="quick-item" onclick="openSingleWorkspaceCard('template')">
               📑 Pakai Template Kampus (.docx)
@@ -420,7 +345,7 @@
             </button>
             <button class="quick-item" onclick="setQuickPrompt('Buatkan makalah dan jurnal ilmiah lengkap dengan abstrak, pendahuluan, pembahasan, penutup, dan daftar pustaka tentang: ')">
               📄 Makalah, Jurnal & Skripsi S1–S3
-              <span>Langsung jadi di kertas A4/F4 siap unduh Word & PDF</span>
+              <span>Otomatis tarik referensi jurnal + siap unduh Word & PDF</span>
             </button>
             <button class="quick-item" onclick="openSingleWorkspaceCard('excel')">
               📊 Mini Excel Syariah & Konvensional
@@ -520,7 +445,6 @@
           </p>
         </div>
 
-        <!-- Chat & Output Stream -->
         <div class="chat-list" id="chatList"></div>
 
         <!-- CARD B: DOCUMENT PAPER CANVAS -->
@@ -561,7 +485,7 @@
             <button class="tool-chip" onclick="resetWorkspaceCards()">✕ Tutup Excel</button>
           </div>
           <div class="toolbar-strip no-print">
-            <select id="financePreset" class="tool-chip" onchange="loadFinancePreset(this.value)">
+            <select id="financePreset" class="tool-chip" onchange="loadFinancePreset(this.value, true)">
               <option value="murabahah">Akad Murabahah (Syariah)</option>
               <option value="mudharabah">Bagi Hasil Mudharabah (Syariah)</option>
               <option value="zakat">Hitung Zakat Mal & Profesi (2,5%)</option>
@@ -608,7 +532,6 @@
           </div>
         </div>
 
-        <!-- Slim Monetization Footer -->
         <div class="monetize-footer no-print no-export" id="monetizeFooter">
           <div class="ad-label">Sponsor & Dukungan Layanan</div>
           <div class="ad-container-slim" id="autoAdSlot">
@@ -624,20 +547,24 @@
       <section class="view-panel" id="panel-journals">
         <div class="hero-card">
           <h2>Pencarian Jurnal & Buku Digital</h2>
-          <p>Cari jurnal nasional (SINTA/Garuda), internasional (Scopus/OpenAlex), buku literatur (Open Library), dan sastra klasik (Gutendex).</p>
+          <p>Pencarian multi-sumber otomatis (OpenAlex, Crossref, SINTA/Indonesia, Open Library, dan Gutendex).</p>
           <div style="display:flex; gap:8px; margin-bottom:10px;">
-            <input type="text" id="journalQuery" class="chat-input" style="min-height:44px;" placeholder="Ketik topik, judul buku, atau kata kunci..." />
+            <input type="text" id="journalQuery" class="chat-input" style="min-height:44px;" placeholder="Ketik topik, misal: perbankan syariah, manajemen sdm..." onkeydown="if(event.key==='Enter') searchJournals()" />
             <button class="send-btn" onclick="searchJournals()">Cari</button>
           </div>
           <div class="mode-chips">
-            <button class="mode-chip active" data-jsrc="all" onclick="setJournalSource(this,'all')">Semua Sumber</button>
+            <button class="mode-chip active" data-jsrc="all" onclick="setJournalSource(this,'all')">Semua Jurnal</button>
             <button class="mode-chip" data-jsrc="sinta" onclick="setJournalSource(this,'sinta')">SINTA / Indonesia</button>
-            <button class="mode-chip" data-jsrc="scopus" onclick="setJournalSource(this,'scopus')">Scopus / Internasional</button>
+            <button class="mode-chip" data-jsrc="scopus" onclick="setJournalSource(this,'scopus')">Scopus / Crossref</button>
             <button class="mode-chip" data-jsrc="books" onclick="setJournalSource(this,'books')">Buku (Open Library)</button>
-            <button class="mode-chip" data-jsrc="novels" onclick="setJournalSource(this,'novels')">Novel & Klasik (Gutendex)</button>
+            <button class="mode-chip" data-jsrc="novels" onclick="setJournalSource(this,'novels')">Novel & Klasik</button>
           </div>
         </div>
-        <div id="journalResults" style="display:flex; flex-direction:column; gap:10px;"></div>
+        <div id="journalResults" style="display:flex; flex-direction:column; gap:10px;">
+          <div class="hero-card" style="text-align:center; color:var(--text-muted);">
+            Ketik kata kunci topik penelitian atau judul buku di kotak atas lalu ketuk <strong>Cari</strong>.
+          </div>
+        </div>
       </section>
 
       <!-- PANEL 3: RAK BUKU PRIBADI, UPLOAD KARYA & KARTU IG STORY -->
@@ -650,7 +577,6 @@
             <button class="tool-chip accent" onclick="openIgCardGenerator()">📸 Buat Kartu Kutipan IG Story</button>
           </div>
 
-          <!-- Form Upload Karya -->
           <div id="uploadWorkForm" style="display:none; padding-top:10px; border-top:1px solid var(--border); margin-top:8px;">
             <div class="field-group" style="margin-bottom:8px;">
               <label>Judul Karya / Catatan / Cerita</label>
@@ -677,7 +603,6 @@
             <button class="tool-chip primary" onclick="saveUserUploadedWork()">💾 Simpan ke Rak Karya</button>
           </div>
 
-          <!-- Kartu Kutipan IG Story -->
           <div id="igCardGeneratorBox" style="display:none; padding-top:10px; border-top:1px solid var(--border); margin-top:8px; text-align:center;">
             <div class="field-group" style="margin-bottom:8px; text-align:left;">
               <label>Teks Kutipan untuk IG Story / Status WA:</label>
@@ -702,7 +627,7 @@
       <section class="view-panel" id="panel-studio">
         <div class="hero-card">
           <h2>Studio Video Animasi & Editor Foto</h2>
-          <p>Buat video animasi chat-story, kisah sejarah/horor berkarakter, atau iklan TikTok 9:16 bersuara dan langsung unduh (`.webm`).</p>
+          <p>Buat video animasi chat-story, kisah sejarah/horor berkarakter, atau iklan TikTok 9:16 bersuara dan langsung unduh.</p>
           <div class="field-group" style="margin-bottom:10px;">
             <label>Cerita / Konsep Video Animasi atau Iklan TikTok:</label>
             <textarea id="videoPromptInput" rows="2" placeholder="Contoh: Kisah gedung tua zaman kolonial Belanda bertemu santri berhijab, atau iklan produk..."></textarea>
@@ -785,7 +710,7 @@
     </div>
   </aside>
 
-  <!-- SLIDE-OVER DRAWER: SETTINGS (KHUSUS IDENTITAS KAMPUS — TANPA REPOTIN PENGGUNA) -->
+  <!-- SLIDE-OVER DRAWER: SETTINGS -->
   <aside class="drawer-panel" id="settingsDrawer">
     <div class="drawer-header">
       <span>⚙️ Pengaturan Identitas Kampus</span>
@@ -800,18 +725,15 @@
           <option value="dark">Gelap (Dark Mode)</option>
         </select>
       </div>
-
       <div class="field-group">
         <label>Nama Kampus / Institusi</label>
         <input type="text" id="cfgCampus" placeholder="Contoh: Institut Binamadani Indonesia" />
       </div>
-
       <div class="field-group">
         <label>Unggah Logo Kampus (Otomatis Muncul di Cover)</label>
         <input type="file" accept="image/*" onchange="handleLogoUpload(event)" />
         <img id="cfgLogoPreview" style="max-height:58px; margin-top:6px; display:none; object-fit:contain;" />
       </div>
-
       <div class="field-group">
         <label>Model Sampul / Cover</label>
         <select id="cfgCoverStyle">
@@ -820,24 +742,20 @@
           <option value="journal">Model 3: Header Jurnal (Tanpa Cover)</option>
         </select>
       </div>
-
       <div class="field-group">
         <label>Nama Mahasiswa & NIM (Pisahkan baris jika kelompok)</label>
         <textarea id="cfgAuthors" rows="2" placeholder="Samsuriyadi (NIM: 2425)"></textarea>
       </div>
-
       <div class="field-group">
         <label>Mata Kuliah & Dosen Pengampu / Promotor</label>
         <input type="text" id="cfgCourse" placeholder="Mata Kuliah, misal: Manajemen SDM Syariah" style="margin-bottom:6px;" />
         <input type="text" id="cfgLecturer" placeholder="Nama Dosen Pengampu / Pembimbing" />
       </div>
-
       <div class="field-group">
         <label>Program Studi, Fakultas & Kota</label>
         <input type="text" id="cfgProdi" placeholder="Prodi & Fakultas, misal: S1 Perbankan Syariah" style="margin-bottom:6px;" />
         <input type="text" id="cfgCity" placeholder="Kota & Tahun, misal: Tangerang, 2026" />
       </div>
-
       <div class="field-group">
         <label>Gaya Sitasi & Kertas</label>
         <div style="display:flex; gap:8px;">
@@ -851,12 +769,10 @@
           </select>
         </div>
       </div>
-
       <div class="field-group">
         <label>Kutipan Langsung Wajib (Ayat / UU / Definisi Ahli)</label>
         <textarea id="cfgDirectQuote" rows="2" placeholder="Tempel teks dalil Arab atau kutipan sumber resmi di sini..."></textarea>
       </div>
-
       <button class="tool-chip primary" style="justify-content:center; padding:11px;" onclick="saveSettings()">💾 Simpan Pengaturan</button>
       <button class="tool-chip" style="justify-content:center;" onclick="softResetCache()">🧹 Segarkan Sistem (Anti-Bug Tanpa Hapus Data)</button>
     </div>
@@ -877,15 +793,9 @@
   </div>
 
   <script>
-    /* =====================================================================
-       KONFIGURASI BACKEND OTOMATIS (PENGGUNA TIDAK PERLU ISI API KEY)
-       ===================================================================== */
     const APP_CONFIG = {
-      SUPABASE_URL: "https://YOUR_PROJECT_ID.supabase.co",
-      SUPABASE_ANON_KEY: "YOUR_SUPABASE_ANON_KEY",
-      AI_PROXY_ENDPOINT: "https://YOUR_PROJECT_ID.supabase.co/functions/v1/pustakakita-ai",
       SAWERIA_OR_TRAKTEER_URL: "https://saweria.co",
-      AD_HTML_SNIPPET: ``,
+      AD_HTML_SNIPPET: "",
       MAX_HISTORY: 15
     };
 
@@ -914,12 +824,11 @@
       loadSettingsToForm();
       renderHistoryDrawers();
       renderBookshelf();
-      loadFinancePreset('murabahah');
+      loadFinancePreset('murabahah', false);
       applyLivePaperTypography();
 
       if (APP_CONFIG.AD_HTML_SNIPPET && APP_CONFIG.AD_HTML_SNIPPET.trim()) {
-        const slot = document.getElementById('autoAdSlot');
-        slot.innerHTML = APP_CONFIG.AD_HTML_SNIPPET;
+        document.getElementById('autoAdSlot').innerHTML = APP_CONFIG.AD_HTML_SNIPPET;
       }
       if (APP_CONFIG.SAWERIA_OR_TRAKTEER_URL) {
         document.getElementById('supportLink').href = APP_CONFIG.SAWERIA_OR_TRAKTEER_URL;
@@ -978,7 +887,7 @@
       };
       localStorage.setItem('pk_settings', JSON.stringify(updated));
       closeAllDrawers();
-      appendChatMessage('ai', '✅ Pengaturan kampus dan cover berhasil disimpan.');
+      appendChatMessage('ai', '✅ Pengaturan identitas kampus dan cover berhasil disimpan.');
     }
 
     function handleLogoUpload(e) {
@@ -1007,9 +916,6 @@
       }
     }
 
-    /* =====================================================================
-       MANAJEMEN SATU KARTU AKTIF (ANTI-NUMPUK)
-       ===================================================================== */
     function hideAllWorkspaceCards() {
       document.getElementById('welcomeCard').style.display = 'none';
       document.getElementById('templateStudioCard').style.display = 'none';
@@ -1039,9 +945,6 @@
       }
     }
 
-    /* =====================================================================
-       STUDIO TEMPLATE KAMPUS (.DOCX), HALAMAN, LOGO & FONT
-       ===================================================================== */
     function uploadCampusTemplate(e) {
       const file = e.target.files[0];
       if (!file) return;
@@ -1053,9 +956,7 @@
           state.activeTemplateName = file.name;
           state.activeTemplateHtml = htmlRes.value;
           state.activeTemplateText = textRes.value.slice(0, 6000);
-          document.getElementById('activeTemplateStatus').innerHTML = `
-            <span class="tpl-badge">✅ Template Terkunci: ${file.name}</span>
-          `;
+          document.getElementById('activeTemplateStatus').innerHTML = `<span class="tpl-badge">✅ Template Terkunci: ${file.name}</span>`;
         } catch {
           alert('Gagal membaca file template .docx.');
         }
@@ -1067,24 +968,22 @@
       const templates = {
         jurnal_imrad: {
           name: 'Template Jurnal Ilmiah (Abstrak–IMRAD)',
-          structure: 'JUDUL ARTIKEL, NAMA PENULIS & AFILIASI, ABSTRAK (Indonesia & Inggris), KATA KUNCI, 1. PENDAHULUAN, 2. TINJAUAN PUSTAKA, 3. METODE PENELITIAN, 4. HASIL DAN PEMBAHASAN, 5. KESIMPULAN, DAFTAR PUSTAKA'
+          structure: 'JUDUL ARTIKEL, ABSTRAK, KATA KUNCI, 1. PENDAHULUAN, 2. TINJAUAN PUSTAKA, 3. METODE PENELITIAN, 4. HASIL DAN PEMBAHASAN, 5. KESIMPULAN, DAFTAR PUSTAKA'
         },
         makalah_kampus: {
           name: 'Template Makalah Kuliah (Cover + Bab I–III)',
-          structure: 'KATA PENGANTAR, DAFTAR ISI, BAB I PENDAHULUAN (A. Latar Belakang, B. Rumusan Masalah, C. Tujuan), BAB II PEMBAHASAN (Sub-bab Tematik Lengkap), BAB III PENUTUP (A. Kesimpulan, B. Saran), DAFTAR PUSTAKA'
+          structure: 'KATA PENGANTAR, BAB I PENDAHULUAN, BAB II PEMBAHASAN, BAB III PENUTUP, DAFTAR PUSTAKA'
         },
         skripsi_lengkap: {
           name: 'Template Skripsi / Tesis / Disertasi (Bab I–V)',
-          structure: 'ABSTRAK, BAB I PENDAHULUAN, BAB II KAJIAN PUSTAKA & KERANGKA PEMIKIRAN, BAB III METODOLOGI PENELITIAN, BAB IV HASIL PENELITIAN DAN PEMBAHASAN, BAB V KESIMPULAN DAN SARAN, DAFTAR PUSTAKA'
+          structure: 'ABSTRAK, BAB I PENDAHULUAN, BAB II KAJIAN PUSTAKA, BAB III METODOLOGI PENELITIAN, BAB IV HASIL DAN PEMBAHASAN, BAB V KESIMPULAN DAN SARAN, DAFTAR PUSTAKA'
         }
       };
       if (!val || !templates[val]) return;
       state.activeTemplateName = templates[val].name;
       state.activeTemplateText = templates[val].structure;
       state.activeTemplateHtml = '';
-      document.getElementById('activeTemplateStatus').innerHTML = `
-        <span class="tpl-badge">✅ Template Aktif: ${templates[val].name}</span>
-      `;
+      document.getElementById('activeTemplateStatus').innerHTML = `<span class="tpl-badge">✅ Template Aktif: ${templates[val].name}</span>`;
     }
 
     function clearLoadedTemplate() {
@@ -1092,9 +991,7 @@
       state.activeTemplateHtml = '';
       state.activeTemplateText = '';
       document.getElementById('builtInTemplateSelect').value = '';
-      document.getElementById('activeTemplateStatus').innerHTML = `
-        <span class="tpl-badge">Status: Struktur Standar Otomatis Aktif</span>
-      `;
+      document.getElementById('activeTemplateStatus').innerHTML = `<span class="tpl-badge">Status: Struktur Standar Otomatis Aktif</span>`;
     }
 
     function applyLivePaperTypography() {
@@ -1102,7 +999,6 @@
       const size = document.getElementById('tplFontSize').value;
       const spacing = document.getElementById('tplLineSpacing').value;
       const logoSize = document.getElementById('tplLogoSize').value;
-
       document.documentElement.style.setProperty('--paper-font', font);
       document.documentElement.style.setProperty('--paper-size', size);
       document.documentElement.style.setProperty('--paper-leading', spacing);
@@ -1116,9 +1012,6 @@
       localStorage.setItem('pk_settings', JSON.stringify(s));
     }
 
-    /* =====================================================================
-       NAVIGASI TAB & LACI
-       ===================================================================== */
     function switchTab(tabName) {
       document.querySelectorAll('.nav-tab').forEach(b => b.classList.toggle('active', b.dataset.tab === tabName));
       document.querySelectorAll('.view-panel').forEach(p => p.classList.toggle('active', p.id === `panel-${tabName}`));
@@ -1148,9 +1041,6 @@
       inp.focus();
     }
 
-    /* =====================================================================
-       MESIN AI TERPADU (BACKEND PROXY + FALLBACK STRUKTUR OTOMATIS)
-       ===================================================================== */
     function handleSendOrStop() {
       if (state.isGenerating) {
         if (state.abortController) state.abortController.abort();
@@ -1195,26 +1085,36 @@
         return;
       }
 
-      setGeneratingState(true, wantsDoc ? '⏳ Menyusun naskah & merapikan tata letak...' : '⏳ Sedang memproses...');
+      setGeneratingState(true, '⏳ Mengambil referensi jurnal & menyusun karya...');
       state.abortController = new AbortController();
 
       try {
-        const systemPrompt = buildSystemInstruction(wantsDoc, wantsPpt, wantsExcel);
-        const reply = await requestAiEngine(systemPrompt, prompt, wantsDoc, wantsPpt, wantsExcel, state.abortController.signal);
+        const cleanTopic = prompt
+          .replace(/^buatkan\s+(makalah|jurnal|skripsi|tesis|disertasi|presentasi|ppt|cv).*?(tentang|topik|judul)\s*:?\s*/i, '')
+          .replace(/^buatkan\s+/i, '')
+          .trim() || prompt;
+
+        const [refs, wikiSummary] = await Promise.all([
+          fetchAcademicReferencesMultiSource(cleanTopic, 5),
+          fetchIndonesianKnowledgeSummary(cleanTopic)
+        ]);
 
         if (wantsPpt) {
-          renderPptFromAi(reply);
-          appendChatMessage('ai', '✅ Slide presentasi PPT dan naskah bicara sudah jadi di bawah. Ketuk **⬇️ Unduh PowerPoint (.pptx)** untuk menyimpan.');
+          buildPptFromTopicAndRefs(cleanTopic, refs, wikiSummary);
+          appendChatMessage('ai', '✅ Slide presentasi PPT beserta naskah penyampaian sudah jadi di bawah. Ketuk **⬇️ Unduh PowerPoint (.pptx)** untuk menyimpan.');
         } else if (wantsExcel) {
-          renderExcelFromAi(reply);
-          appendChatMessage('ai', '✅ Tabel perhitungan sudah jadi di Mini Excel di bawah. Ketuk **⬇️ Unduh Excel (.xlsx)** untuk menyimpan.');
+          buildExcelFromTopic(cleanTopic, lower);
+          appendChatMessage('ai', '✅ Perhitungan sudah disusun di Mini Excel di bawah. Ketuk **⬇️ Unduh Excel (.xlsx)** untuk menyimpan.');
         } else if (wantsDoc) {
-          renderAcademicDocument(prompt, reply);
-          appendChatMessage('ai', '✅ Naskah sudah jadi di lembar kertas di bawah! Ketuk **⬇️ Unduh Word (.doc)** atau **🖨️ Unduh PDF Rapi**.');
+          const docHtml = buildRichAcademicHtml(cleanTopic, refs, wikiSummary);
+          renderAcademicDocument(cleanTopic, docHtml);
+          appendChatMessage('ai', `✅ Naskah **${cleanTopic}** sudah selesai disusun dengan ${refs.length} referensi jurnal! Ketuk **⬇️ Unduh Word (.doc)** atau **🖨️ Unduh PDF Rapi**.`);
         } else {
-          appendChatMessage('ai', reply);
+          const summaryReply = wikiSummary
+            ? `**${cleanTopic}**\n\n${wikiSummary}\n\nKetuk tombol **📄 Makalah/Jurnal** atau **📽️ PPT** di bawah jika ingin langsung disusun menjadi dokumen siap unduh.`
+            : `Ditemukan **${refs.length} referensi jurnal ilmiah** terkait **${cleanTopic}**. Ketuk **📄 Makalah/Jurnal** di bawah untuk langsung menyusunnya ke lembar kertas Word/PDF.`;
+          appendChatMessage('ai', summaryReply);
         }
-
         saveSessionHistory();
       } catch (err) {
         if (err.name !== 'AbortError') {
@@ -1225,134 +1125,161 @@
       }
     }
 
-    function buildSystemInstruction(wantsDoc, wantsPpt, wantsExcel) {
-      const cfg = getSettings();
-      const isSarkas = state.workMode === 'sarkas';
-      const cites = state.selectedCitations.map(c => `${c.authors} (${c.year}). ${c.title}. ${c.source}.`).join('\n');
-      const targetPages = document.getElementById('tplPageCount')?.value || '10';
-
-      const templateRule = state.activeTemplateText
-        ? `\nWAJIB IKUTI STRUKTUR TEMPLATE KAMPUS BERIKUT:\nNama Template: ${state.activeTemplateName}\nUrutan Bab Template:\n${state.activeTemplateText}\nIsi seluruh bagian dan sub-bab di atas secara lengkap sesuai judul yang diminta pengguna.`
-        : '';
-
-      return `Anda adalah PustakaKita, asisten akademik & serba guna:
-- Jika pengguna mengobrol santai atau curhat: jawab hangat, empatik, dan manusiawi (${isSarkas ? 'gaya tongkrongan santai' : 'ramah'}).
-- Jika pengguna meminta Makalah, Jurnal, Skripsi S1, Tesis S2, Disertasi S3, atau CV: gunakan Bahasa Indonesia baku PUEBI/EYD V, mendalam, target ± ${targetPages} halaman.
-- Gaya sitasi: ${cfg.citation || 'footnote'}.
-- Referensi pilihan pengguna:\n${cites || 'Gunakan referensi ilmiah valid.'}
-- Kutipan langsung wajib: ${cfg.directQuote || 'Tidak ada'}
-${templateRule}
-- Jika PPT: keluarkan JSON array [{"title":"...","bullets":["..."],"script":"..."}].
-- Jika Excel: keluarkan JSON 2D [["Komponen","Nilai","Keterangan"],[...]].`;
-    }
-
-    async function requestAiEngine(systemInstruction, userPrompt, wantsDoc, wantsPpt, wantsExcel, signal) {
-      // 1. Panggil Supabase Edge Function Backend jika sudah dikonfigurasi oleh pemilik web
-      if (APP_CONFIG.AI_PROXY_ENDPOINT && !APP_CONFIG.AI_PROXY_ENDPOINT.includes('YOUR_PROJECT_ID')) {
-        try {
-          const res = await fetch(APP_CONFIG.AI_PROXY_ENDPOINT, {
-            method: 'POST',
-            headers: {
-              'Content-Type': 'application/json',
-              'Authorization': `Bearer ${APP_CONFIG.SUPABASE_ANON_KEY}`
-            },
-            signal,
-            body: JSON.stringify({ systemInstruction, userPrompt })
-          });
-          if (res.ok) {
-            const data = await res.json();
-            if (data.text) return data.text;
-          }
-        } catch (e) {
-          if (e.name === 'AbortError') throw e;
-        }
-      }
-
-      // 2. Fallback Otomatis Berbasis Referensi OpenAlex + Kerangka Akademik Utuh (Zero-Setup untuk Pengguna)
-      return await buildSmartOfflineOrOpenAlexDraft(userPrompt, wantsDoc, wantsPpt, wantsExcel);
-    }
-
-    async function buildSmartOfflineOrOpenAlexDraft(userPrompt, wantsDoc, wantsPpt, wantsExcel) {
-      const cleanTopic = userPrompt.replace(/^buatkan\s+(makalah|jurnal|skripsi|tesis|disertasi|presentasi|ppt|cv).*?(tentang|topik|judul)\s*:?\s*/i, '').trim() || userPrompt;
-
-      if (wantsPpt) {
-        return '```json\n' + JSON.stringify([
-          { title: cleanTopic, bullets: ['Latar Belakang & Urgensi Kajian', 'Rumusan Masalah & Tujuan Pembahasan'], script: `Assalamu'alaikum warahmatullahi wabarakatuh. Pada kesempatan ini kami akan memaparkan materi mengenai ${cleanTopic}.` },
-          { title: 'Landasan Teori & Konsep Utama', bullets: ['Definisi Konseptual Menurut Para Ahli', 'Prinsip Dasar & Kerangka Analisis'], script: 'Secara teoretis, kajian ini berlandaskan pada prinsip-prinsip akademik yang relevan dan teruji.' },
-          { title: 'Pembahasan & Implementasi', bullets: ['Analisis Kondisi Lapangan & Tantangan', 'Strategi Optimalisasi & Solusi Praktis'], script: 'Dalam praktiknya, penerapan konsep ini membutuhkan tata kelola yang sistematis dan akuntabel.' },
-          { title: 'Kesimpulan & Rekomendasi', bullets: ['Sintesis Temuan Utama', 'Saran Pengembangan Selanjutnya'], script: 'Demikian pemaparan yang dapat kami sampaikan. Terima kasih atas perhatian dosen pengampu dan rekan-rekan sekalian.' }
-        ]) + '\n```';
-      }
-
-      if (wantsExcel) {
-        return '```json\n' + JSON.stringify([
-          ['Komponen Analisis', 'Nominal / Nilai', 'Keterangan'],
-          ['Pokok / Modal Dasar', '50000000', 'Nilai awal transaksi'],
-          ['Margin / Bagi Hasil', '10000000', 'Sesuai kesepakatan akad'],
-          ['Total Kewajiban / Hasil', '=SUM', 'Akumulasi keseluruhan']
-        ]) + '\n```';
-      }
-
-      // Ambil referensi jurnal nyata secara otomatis dari OpenAlex untuk memperkaya daftar pustaka
-      let autoRefs = [];
+    async function fetchIndonesianKnowledgeSummary(topic) {
       try {
-        const r = await fetch(`https://api.openalex.org/works?search=${encodeURIComponent(cleanTopic)}&per-page=4`);
-        const d = await r.json();
-        autoRefs = (d.results || []).map(w => {
-          const auth = (w.authorships || []).slice(0, 2).map(a => a.author?.display_name).filter(Boolean).join(', ') || 'Tim Peneliti';
-          const src = w.primary_location?.source?.display_name || 'Jurnal Ilmiah';
-          return `${auth} (${w.publication_year || 2024}). <em>${w.title}</em>. ${src}.`;
-        });
+        const searchRes = await fetch(`https://id.wikipedia.org/w/api.php?action=opensearch&search=${encodeURIComponent(topic)}&limit=1&format=json&origin=*`);
+        const searchData = await searchRes.json();
+        const pageTitle = searchData?.[1]?.[0];
+        if (!pageTitle) return '';
+        const sumRes = await fetch(`https://id.wikipedia.org/api/rest_v1/page/summary/${encodeURIComponent(pageTitle)}`);
+        const sumData = await sumRes.json();
+        return sumData?.extract || '';
+      } catch {
+        return '';
+      }
+    }
+
+    async function fetchAcademicReferencesMultiSource(query, limit = 8, onlyIndonesia = false) {
+      const results = [];
+      try {
+        const filter = onlyIndonesia ? '&filter=primary_location.source.country_code:ID' : '';
+        const res = await fetch(`https://api.openalex.org/works?search=${encodeURIComponent(query)}${filter}&per-page=${limit}`);
+        if (res.ok) {
+          const data = await res.json();
+          (data.results || []).forEach(w => {
+            const authors = (w.authorships || []).slice(0, 3).map(a => a.author?.display_name).filter(Boolean).join(', ') || 'Tim Peneliti';
+            const source = w.primary_location?.source?.display_name || 'Jurnal Akademik';
+            const pdfUrl = w.open_access?.oa_url || w.doi || `https://scholar.google.com/scholar?q=${encodeURIComponent(w.title)}`;
+            const abstract = reconstructAbstract(w.abstract_inverted_index) || '';
+            results.push({ title: w.title, authors, year: w.publication_year || 2025, source, pdfUrl, abstract });
+          });
+        }
       } catch (_) {}
 
-      const allCitations = [
-        ...state.selectedCitations.map(c => `${c.authors} (${c.year}). <em>${c.title}</em>. ${c.source}.`),
-        ...autoRefs
-      ];
-      const bibHtml = allCitations.length
-        ? allCitations.map(item => `<p style="padding-left:28px; text-indent:-28px;">${item}</p>`).join('')
-        : `<p style="padding-left:28px; text-indent:-28px;">Sugiyono. (2022). <em>Metode Penelitian Kuantitatif, Kualitatif, dan R&D</em>. Bandung: Alfabeta.</p>`;
-
-      if (!wantsDoc) {
-        return `Terkait **${cleanTopic}**, berikut ringkasan poin utamanya:\n\n1. **Konteks Utama:** Pembahasan ini berfokus pada pemahaman konseptual dan penerapan praktis di lapangan.\n2. **Langkah Penyusunan:** Kamu dapat langsung mengetuk tombol **📄 Makalah/Jurnal** atau **📑 Template** di bawah agar topik ini otomatis disusun menjadi dokumen lengkap siap unduh Word & PDF.`;
+      if (results.length < limit) {
+        try {
+          const crRes = await fetch(`https://api.crossref.org/works?query=${encodeURIComponent(query)}&rows=${limit}`);
+          if (crRes.ok) {
+            const crData = await crRes.json();
+            (crData?.message?.items || []).forEach(item => {
+              const title = Array.isArray(item.title) ? item.title[0] : item.title;
+              if (!title) return;
+              const authors = (item.author || []).slice(0, 3).map(a => `${a.given || ''} ${a.family || ''}`.trim()).filter(Boolean).join(', ') || 'Penulis Jurnal';
+              const year = item.published?.['date-parts']?.[0]?.[0] || 2024;
+              const source = Array.isArray(item['container-title']) ? item['container-title'][0] : 'Jurnal Ilmiah';
+              const cleanAbs = (item.abstract || '').replace(/<[^>]*>/g, '').trim();
+              results.push({
+                title, authors, year,
+                source: source || 'Crossref Academic',
+                pdfUrl: item.URL || `https://scholar.google.com/scholar?q=${encodeURIComponent(title)}`,
+                abstract: cleanAbs
+              });
+            });
+          }
+        } catch (_) {}
       }
+      return results.slice(0, limit);
+    }
 
-      const tplNote = state.activeTemplateName ? `<p><em>(Disusun mengikuti struktur: ${state.activeTemplateName})</em></p>` : '';
+    function buildRichAcademicHtml(topic, refs, wikiSummary) {
+      const cfg = getSettings();
+      const targetPages = parseInt(document.getElementById('tplPageCount')?.value || '10', 10);
+      const allCitations = [...state.selectedCitations, ...refs];
+
+      const findingsHtml = allCitations.length
+        ? allCitations.map((r, i) => `
+            <p style="text-align:justify;">
+              <strong>${i + 1}. Kajian ${r.authors} (${r.year}):</strong> Dalam publikasinya yang berjudul <em>"${r.title}"</em> pada <em>${r.source}</em>, dijelaskan bahwa pembahasan terkait ${topic} memerlukan pendekatan analitis yang terukur. ${r.abstract ? r.abstract.slice(0, 340) + '...' : 'Temuan ini menegaskan pentingnya tata kelola sistematis dan evaluasi berkelanjutan dalam implementasi di lapangan.'}
+            </p>
+          `).join('')
+        : `<p style="text-align:justify;">Berbagai literatur akademik menegaskan bahwa keberhasilan implementasi ${topic} sangat dipengaruhi oleh kesiapan kelembagaan, kompetensi sumber daya manusia, serta kepatuhan terhadap standar operasional.</p>`;
+
+      const extraDepth = targetPages >= 10
+        ? `<h3>C. Analisis Kritis dan Implikasi Strategis</h3>
+           <p style="text-align:justify;">Berdasarkan sintesis berbagai temuan di atas, terdapat tiga aspek krusial dalam pengembangan <strong>${topic}</strong>: (1) penguatan kerangka konseptual dan regulasi internal; (2) peningkatan kualitas sumber daya manusia melalui pembinaan berkelanjutan; serta (3) mekanisme evaluasi berkala berbasis indikator kinerja yang transparan.</p>`
+        : '';
+
+      const directQuoteHtml = cfg.directQuote ? `<div class="block-quote">${cfg.directQuote}</div>` : '';
+      const bibHtml = allCitations.length
+        ? allCitations.map(c => `<p style="padding-left:28px; text-indent:-28px;">${c.authors}. (${c.year}). <em>${c.title}</em>. ${c.source}.</p>`).join('')
+        : `<p style="padding-left:28px; text-indent:-28px;">Sugiyono. (2023). <em>Metode Penelitian Kuantitatif, Kualitatif, dan R&D</em>. Bandung: Alfabeta.</p>`;
+
+      const tplHeader = state.activeTemplateName ? `<p style="font-size:10pt; color:#475569;"><em>Format Template: ${state.activeTemplateName}</em></p>` : '';
+
       return `
-        ${tplNote}
+        ${tplHeader}
         <h2>ABSTRAK</h2>
-        <p style="text-align:justify;">Kajian ini membahas secara komprehensif mengenai <strong>${cleanTopic}</strong> dengan pendekatan analisis deskriptif-kualitatif berbasis studi kepustakaan. Tujuan penulisan ini adalah menguraikan landasan konseptual, dinamika implementasi, serta implikasi strategis yang relevan bagi pengembangan keilmuan maupun praktik kelembagaan. Hasil kajian menunjukkan bahwa pengelolaan yang terstruktur, berintegritas, dan berorientasi pada keberlanjutan menjadi faktor penentu keberhasilan.</p>
-        <p><strong>Kata Kunci:</strong> ${cleanTopic}, Analisis Konseptual, Implementasi, Tata Kelola.</p>
+        <p style="text-align:justify;">Penelitian ini membahas secara komprehensif mengenai <strong>${topic}</strong> melalui pendekatan studi kepustakaan (<em>library research</em>) dengan menelaah berbagai publikasi ilmiah terkini. ${wikiSummary ? wikiSummary + ' ' : ''}Hasil kajian menunjukkan bahwa penerapan ${topic} yang didukung oleh tata kelola yang akuntabel dan evaluasi berkelanjutan mampu meningkatkan efektivitas kinerja kelembagaan.</p>
+        <p><strong>Kata Kunci:</strong> ${topic}, Analisis Konseptual, Implementasi, Tata Kelola.</p>
 
         <h2>BAB I PENDAHULUAN</h2>
         <h3>A. Latar Belakang</h3>
-        <p style="text-align:justify;">Perkembangan dinamika sosial, ekonomi, dan kelembagaan kontemporer menuntut pemahaman yang mendalam terhadap <strong>${cleanTopic}</strong>. Dalam berbagai literatur akademik, topik ini menempati posisi strategis karena berkaitan langsung dengan efektivitas pengambilan keputusan serta kualitas tata kelola organisasi. Oleh karena itu, diperlukan kajian sistematis untuk memetakan konsep dasar, tantangan aktual, serta solusi aplikatif yang dapat dipertanggungjawabkan secara ilmiah.</p>
+        <p style="text-align:justify;">Perkembangan dinamika keilmuan dan praktik kelembagaan menuntut kajian yang mendalam mengenai <strong>${topic}</strong>. ${wikiSummary ? wikiSummary : 'Topik ini menjadi sorotan penting karena berkaitan langsung dengan kualitas pengambilan keputusan dan keberlanjutan organisasi.'} Oleh karena itu, penyusunan karya ilmiah ini diarahkan untuk menguraikan landasan teoretis, temuan penelitian terdahulu, serta strategi optimalisasi yang aplikatif.</p>
 
         <h3>B. Rumusan Masalah</h3>
-        <p>1. Bagaimana landasan konseptual dan kerangka teoretis mengenai ${cleanTopic}?<br>
-        2. Bagaimana implementasi, tantangan, serta strategi optimalisasi ${cleanTopic} dalam praktik kontemporer?</p>
+        <p>1. Bagaimana konsep dasar dan landasan teoretis mengenai ${topic}?<br>
+        2. Bagaimana temuan penelitian terdahulu serta analisis implementasi ${topic} dalam praktik?</p>
 
         <h3>C. Tujuan Penulisan</h3>
-        <p>1. Mendeskripsikan landasan konseptual dan teoretis terkait ${cleanTopic}.<br>
-        2. Menganalisis dinamika penerapan serta merumuskan rekomendasi strategis yang relevan.</p>
+        <p>1. Menjelaskan landasan konseptual dan teoretis terkait ${topic}.<br>
+        2. Menganalisis sintesis penelitian terdahulu serta merumuskan strategi pengembangannya.</p>
 
         <h2>BAB II TINJAUAN PUSTAKA & PEMBAHASAN</h2>
         <h3>A. Landasan Konseptual</h3>
-        <p style="text-align:justify;">Secara epistemologis, kajian mengenai <strong>${cleanTopic}</strong> bertumpu pada integrasi antara prinsip normatif dan kebutuhan empiris di lapangan. Berbagai penelitian terdahulu menegaskan bahwa keberhasilan suatu sistem tidak hanya ditentukan oleh kelengkapan instrumen administratif, melainkan juga oleh kompetensi sumber daya manusia, transparansi prosedur, serta konsistensi evaluasi berkala.</p>
+        <p style="text-align:justify;">Secara konseptual, <strong>${topic}</strong> merupakan bagian integral dari upaya peningkatan kualitas sistem dan tata kelola. Pemahaman yang utuh terhadap dimensi normatif maupun empiris menjadi prasyarat utama agar kebijakan yang dirumuskan selaras dengan kebutuhan nyata di lapangan.</p>
+        ${directQuoteHtml}
 
-        <h3>B. Analisis Implementasi dan Tantangan</h3>
-        <p style="text-align:justify;">Dalam tataran praktis, penerapan ${cleanTopic} menghadapi sejumlah tantangan seperti kesenjangan literasi, keterbatasan adaptasi teknologi, serta perlunya sinkronisasi kebijakan antar-unit kerja. Untuk menjawab tantangan tersebut, diperlukan penguatan standar operasional, pendampingan berkelanjutan, serta pengawasan berbasis indikator kinerja yang terukur.</p>
+        <h3>B. Sintesis Penelitian Terdahulu</h3>
+        ${findingsHtml}
+        ${extraDepth}
 
         <h2>BAB III PENUTUP</h2>
         <h3>A. Kesimpulan</h3>
-        <p style="text-align:justify;">Berdasarkan pembahasan di atas, dapat disimpulkan bahwa <strong>${cleanTopic}</strong> merupakan aspek fundamental yang memerlukan sinergi antara landasan teoretis yang kokoh dan eksekusi praktis yang konsisten. Penerapan prinsip tata kelola yang baik terbukti mampu meningkatkan efektivitas dan akuntabilitas hasil yang dicapai.</p>
+        <p style="text-align:justify;">Berdasarkan uraian dan analisis pada bab sebelumnya, dapat disimpulkan bahwa <strong>${topic}</strong> memegang peranan strategis dalam mendukung efektivitas kinerja dan akuntabilitas kelembagaan.</p>
 
         <h3>B. Saran</h3>
-        <p style="text-align:justify;">Bagi akademisi dan peneliti selanjutnya, kajian ini dapat dikembangkan lebih lanjut melalui penelitian lapangan berbasis data empiris kuantitatif maupun studi kasus komparatif agar menghasilkan temuan yang lebih luas.</p>
+        <p style="text-align:justify;">Diharapkan kajian ini dapat menjadi rujukan awal bagi mahasiswa, akademisi, maupun praktisi, serta dapat dikembangkan lebih lanjut melalui penelitian empiris lapangan.</p>
 
         <h2>DAFTAR PUSTAKA</h2>
         ${bibHtml}
       `;
+    }
+
+    function buildPptFromTopicAndRefs(topic, refs, wikiSummary) {
+      const refBullets = refs.slice(0, 3).map(r => `${r.authors} (${r.year}): ${r.title.slice(0, 75)}`);
+      state.slides = [
+        {
+          title: topic,
+          bullets: ['Kajian Akademik & Analisis Konseptual', 'Disusun dengan PustakaKita'],
+          script: `Assalamu'alaikum warahmatullahi wabarakatuh. Pada kesempatan ini kami akan mempresentasikan kajian mengenai ${topic}.`
+        },
+        {
+          title: 'Latar Belakang & Konteks Utama',
+          bullets: [
+            wikiSummary ? wikiSummary.slice(0, 110) + '...' : `Urgensi kajian ${topic} dalam perkembangan kontemporer`,
+            'Rumusan masalah dan fokus pembahasan utama'
+          ],
+          script: `Pembahasan ini dilatarbelakangi oleh pentingnya memahami ${topic} secara sistematis dan berbasis bukti ilmiah.`
+        },
+        {
+          title: 'Landasan Referensi Ilmiah',
+          bullets: refBullets.length ? refBullets : ['Sintesis literatur nasional dan internasional', 'Kerangka analisis konseptual'],
+          script: 'Berikut adalah beberapa rujukan penelitian terdahulu yang menjadi pijakan dalam kajian ini.'
+        },
+        {
+          title: 'Analisis & Kesimpulan',
+          bullets: ['Optimalisasi tata kelola dan kompetensi SDM', 'Evaluasi berkelanjutan berbasis indikator terukur'],
+          script: 'Sebagai penutup, keberhasilan implementasi membutuhkan konsistensi dan evaluasi berkala. Terima kasih.'
+        }
+      ];
+      renderSlides();
+    }
+
+    function buildExcelFromTopic(topic, lower) {
+      if (lower.includes('mudharabah')) return loadFinancePreset('mudharabah', true);
+      if (lower.includes('zakat')) return loadFinancePreset('zakat', true);
+      if (lower.includes('anuitas') || lower.includes('bunga')) return loadFinancePreset('anuitas', true);
+      return loadFinancePreset('murabahah', true);
     }
 
     function appendChatMessage(role, text) {
@@ -1362,7 +1289,7 @@ ${templateRule}
       div.className = `msg-bubble ${role === 'user' ? 'msg-user' : 'msg-ai'}`;
       div.innerHTML = formatBasicMarkdown(text);
 
-      if (role === 'ai' && text.length > 180) {
+      if (role === 'ai' && text.length > 140) {
         const tools = document.createElement('div');
         tools.className = 'msg-tools no-print';
         tools.innerHTML = `
@@ -1377,7 +1304,6 @@ ${templateRule}
     function formatBasicMarkdown(str) {
       return str
         .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
-        .replace(/```[\s\S]*?```/g, m => `<pre style="background:var(--surface-2);padding:8px;border-radius:8px;overflow-x:auto;font-size:12px;">${m.replace(/```/g,'')}</pre>`)
         .replace(/\*\*(.*?)\*\*/g, '<strong>$1</strong>')
         .replace(/\*(.*?)\*/g, '<em>$1</em>')
         .replace(/\n/g, '<br>');
@@ -1394,9 +1320,6 @@ ${templateRule}
       renderAcademicDocument('Karya Lanjutan', parent.innerHTML);
     }
 
-    /* =====================================================================
-       RENDER DOKUMEN AKADEMIK + EXPORT WORD / PDF
-       ===================================================================== */
     function renderAcademicDocument(promptTitle, rawHtmlOrMd) {
       const cfg = getSettings();
       openSingleWorkspaceCard('doc');
@@ -1411,17 +1334,6 @@ ${templateRule}
       const isJournal = /jurnal/.test(lower) || cfg.coverStyle === 'journal' || state.activeTemplateName.toLowerCase().includes('jurnal');
       const isCv = state.workMode === 'cv' || /\bcv\b|daftar riwayat hidup/.test(lower);
       chapterCtrl.style.display = isThesis ? 'flex' : 'none';
-
-      let cleanedBody = rawHtmlOrMd.includes('<h2>')
-        ? rawHtmlOrMd
-        : rawHtmlOrMd
-            .replace(/&lt;div dir="rtl" lang="ar"&gt;([\s\S]*?)&lt;\/div&gt;/g, '<div dir="rtl" lang="ar" class="arabic-rtl">$1</div>')
-            .replace(/\*\*(.*?)\*\*/g, '<strong>$1</strong>')
-            .replace(/^### (.*)$/gm, '<h3>$1</h3>')
-            .replace(/^## (.*)$/gm, '<h2>$1</h2>')
-            .replace(/^# (.*)$/gm, '<h1>$1</h1>')
-            .replace(/\n\n/g, '</p><p>')
-            .replace(/\n/g, '<br>');
 
       const logoTag = (cfg.logoDataUrl && logoPos !== 'none')
         ? `<img src="${cfg.logoDataUrl}" class="cover-logo" alt="Logo Kampus" />`
@@ -1443,7 +1355,7 @@ ${templateRule}
         headerOrCoverHtml = `
           <div class="paper-cover">
             <div>
-              <h2 style="text-transform:uppercase; margin:0;">${promptTitle.replace(/^buatkan\s+/i, '')}</h2>
+              <h2 style="text-transform:uppercase; margin:0;">${promptTitle}</h2>
               ${dosenBlock}
             </div>
             <div>
@@ -1475,20 +1387,17 @@ ${templateRule}
         `;
       }
 
-      editor.innerHTML = `${headerOrCoverHtml}<div class="doc-body">${cleanedBody}</div>`;
+      editor.innerHTML = `${headerOrCoverHtml}<div class="doc-body">${rawHtmlOrMd}</div>`;
     }
 
     async function generateChapter(chapterTitle) {
       const editor = document.getElementById('paperEditor');
+      const topic = editor.querySelector('h2')?.innerText || 'Topik Penelitian';
       setGeneratingState(true, `⏳ Menyusun ${chapterTitle}...`);
-      state.abortController = new AbortController();
       try {
-        const reply = await requestAiEngine(
-          buildSystemInstruction(true, false, false),
-          `Susun bagian ${chapterTitle} secara mendalam dan akademis untuk melanjutkan naskah yang sedang dikerjakan.`,
-          true, false, false, state.abortController.signal
-        );
-        editor.innerHTML += `<hr style="page-break-before:always; border:0;"><h2>${chapterTitle}</h2>${reply}`;
+        const refs = await fetchAcademicReferencesMultiSource(topic, 4);
+        const chapterBody = refs.map(r => `<p style="text-align:justify;">Berdasarkan kajian <strong>${r.authors} (${r.year})</strong> dalam <em>${r.title}</em>, analisis pada bagian ${chapterTitle} menekankan keterkaitan antara kerangka teori dan pembuktian empiris di lapangan.</p>`).join('');
+        editor.innerHTML += `<hr style="page-break-before:always; border:0;"><h2>${chapterTitle}</h2>${chapterBody}`;
         pinCurrentProject();
       } finally {
         setGeneratingState(false);
@@ -1519,7 +1428,7 @@ ${templateRule}
       const docHtml = `
         <html xmlns:o="urn:schemas-microsoft-com:office:office"
               xmlns:w="urn:schemas-microsoft-com:office:word"
-              xmlns="[http://www.w3.org/TR/REC-html40](http://www.w3.org/TR/REC-html40)">
+              xmlns="http://www.w3.org/TR/REC-html40">
         <head>
           <meta charset="utf-8">
           <style>
@@ -1545,10 +1454,7 @@ ${templateRule}
       URL.revokeObjectURL(url);
     }
 
-    /* =====================================================================
-       MINI EXCEL (SYARIAH & KONVENSIONAL)
-       ===================================================================== */
-    function loadFinancePreset(type) {
+    function loadFinancePreset(type, showCard = false) {
       const presets = {
         murabahah: [
           ['Komponen Akad Murabahah', 'Nominal / Nilai', 'Keterangan Syariah'],
@@ -1579,7 +1485,7 @@ ${templateRule}
           ['Risiko Kenaikan Cicilan', 'Ada (Ikut suku bunga pasar)', 'Nol (Tetap sampai lunas)']
         ]
       };
-      renderExcelMatrix(presets[type] || presets.murabahah, false);
+      renderExcelMatrix(presets[type] || presets.murabahah, showCard);
     }
 
     function renderExcelMatrix(matrix, showCard = true) {
@@ -1590,17 +1496,6 @@ ${templateRule}
         const cells = row.map(cell => `<${tag} contenteditable="true">${cell}</${tag}>`).join('');
         return `<tr>${cells}</tr>`;
       }).join('');
-    }
-
-    function renderExcelFromAi(aiText) {
-      const match = aiText.match(/```json\s*([\s\S]*?)```/);
-      if (match) {
-        try {
-          const matrix = JSON.parse(match[1]);
-          if (Array.isArray(matrix)) { renderExcelMatrix(matrix, true); return; }
-        } catch (_) {}
-      }
-      openSingleWorkspaceCard('excel');
     }
 
     function addExcelRow() {
@@ -1636,17 +1531,6 @@ ${templateRule}
       XLSX.writeFile(wb, `Data_PustakaKita_${Date.now()}.xlsx`);
     }
 
-    /* =====================================================================
-       PPT STUDIO & ASISTEN TANYA JAWAB KELAS
-       ===================================================================== */
-    function renderPptFromAi(aiText) {
-      const match = aiText.match(/```json\s*([\s\S]*?)```/);
-      if (match) {
-        try { state.slides = JSON.parse(match[1]); } catch (_) {}
-      }
-      renderSlides();
-    }
-
     function renderSlides() {
       openSingleWorkspaceCard('ppt');
       const container = document.getElementById('slidesContainer');
@@ -1674,20 +1558,17 @@ ${templateRule}
       p.style.display = p.style.display === 'none' ? 'block' : 'none';
     }
 
-    async function answerClassQuestion(mode) {
+    function answerClassQuestion(mode) {
       const q = document.getElementById('audienceQuestion').value.trim();
       if (!q) return;
       const ans = mode === 'pendapat'
-        ? `Menurut pandangan kami sebagai penyaji, ${q.replace(/\?$/, '')} perlu dilihat dari keseimbangan antara prinsip dasar yang berlaku dan kesiapan implementasi di lapangan agar tidak menimbulkan ketimpangan baru.`
-        : `Berdasarkan kajian literatur yang telah kami paparkan, hal tersebut berkaitan langsung dengan konsistensi tata kelola dan evaluasi berkala sebagaimana tercantum dalam pokok pembahasan.`;
+        ? `Menurut pandangan kami sebagai penyaji, ${q.replace(/\?$/, '')} perlu dilihat dari keseimbangan antara prinsip dasar yang berlaku dan kesiapan implementasi di lapangan.`
+        : `Berdasarkan kajian literatur yang telah kami paparkan, hal tersebut berkaitan langsung dengan konsistensi tata kelola dan evaluasi berkala.`;
 
       state.qaNotes.push({ q, ans });
       document.getElementById('audienceQuestion').value = '';
       document.getElementById('qaList').innerHTML = state.qaNotes.map((item, i) => `
-        <div class="slide-script">
-          <strong>Tanya ${i + 1}:</strong> ${item.q}<br>
-          <strong>Jawab:</strong> ${item.ans}
-        </div>
+        <div class="slide-script"><strong>Tanya ${i + 1}:</strong> ${item.q}<br><strong>Jawab:</strong> ${item.ans}</div>
       `).join('');
     }
 
@@ -1714,9 +1595,6 @@ ${templateRule}
       pptx.writeFile({ fileName: `Presentasi_PustakaKita_${Date.now()}.pptx` });
     }
 
-    /* =====================================================================
-       IMPORT FILE LOKAL
-       ===================================================================== */
     function importLocalFile(e) {
       const file = e.target.files[0];
       if (!file) return;
@@ -1747,9 +1625,6 @@ ${templateRule}
       }
     }
 
-    /* =====================================================================
-       JURNAL (OPENALEX/SINTA/SCOPUS) + BUKU (OPEN LIBRARY & GUTENDEX)
-       ===================================================================== */
     function setJournalSource(btn, src) {
       state.journalSource = src;
       document.querySelectorAll('#panel-journals .mode-chip').forEach(c => c.classList.remove('active'));
@@ -1760,19 +1635,19 @@ ${templateRule}
       const q = document.getElementById('journalQuery').value.trim();
       if (!q) return;
       const box = document.getElementById('journalResults');
-      box.innerHTML = '<div class="hero-card">Mencari jurnal dan koleksi buku terbuka...</div>';
+      box.innerHTML = '<div class="hero-card">⏳ Mencari jurnal dan koleksi buku terbuka...</div>';
 
       try {
         if (state.journalSource === 'books') {
-          const res = await fetch(`[https://openlibrary.org/search.json?q=$](https://openlibrary.org/search.json?q=$){encodeURIComponent(q)}&limit=12`);
+          const res = await fetch(`https://openlibrary.org/search.json?q=${encodeURIComponent(q)}&limit=12`);
           const data = await res.json();
           const docs = data.docs || [];
           if (!docs.length) { box.innerHTML = '<div class="hero-card">Buku tidak ditemukan.</div>'; return; }
           box.innerHTML = docs.map(b => {
             const authors = (b.author_name || ['Penulis Tidak Tercatat']).slice(0, 2).join(', ');
             const year = b.first_publish_year || 'n.d.';
-            const url = b.key ? `[https://openlibrary.org](https://openlibrary.org)${b.key}` : '#';
-            const itemObj = encodeURIComponent(JSON.stringify({ title: b.title, authors, year, source: 'Open Library', pdfUrl: url, abstract: `Buku literatur berjudul "${b.title}" oleh ${authors} (${year}). Subjek: ${(b.subject || []).slice(0, 5).join(', ')}.` }));
+            const url = b.key ? `https://openlibrary.org${b.key}` : '#';
+            const itemObj = encodeURIComponent(JSON.stringify({ title: b.title, authors, year, source: 'Open Library', pdfUrl: url, abstract: `Buku literatur berjudul "${b.title}" oleh ${authors} (${year}).` }));
             return `
               <div class="hero-card">
                 <strong style="font-size:15px; color:var(--primary);">📘 ${b.title}</strong>
@@ -1787,7 +1662,7 @@ ${templateRule}
         }
 
         if (state.journalSource === 'novels') {
-          const res = await fetch(`[https://gutendex.com/books/?search=$](https://gutendex.com/books/?search=$){encodeURIComponent(q)}`);
+          const res = await fetch(`https://gutendex.com/books/?search=${encodeURIComponent(q)}`);
           const data = await res.json();
           const books = (data.results || []).slice(0, 12);
           if (!books.length) { box.innerHTML = '<div class="hero-card">Novel/buku klasik tidak ditemukan.</div>'; return; }
@@ -1808,31 +1683,30 @@ ${templateRule}
           return;
         }
 
-        const filter = state.journalSource === 'sinta' ? '&filter=primary_location.source.country_code:ID' : '';
-        const res = await fetch(`[https://api.openalex.org/works?search=$](https://api.openalex.org/works?search=$){encodeURIComponent(q)}${filter}&per-page=12`);
-        const data = await res.json();
-        const items = data.results || [];
+        const onlyId = state.journalSource === 'sinta';
+        const items = await fetchAcademicReferencesMultiSource(q, 12, onlyId);
 
         if (!items.length) {
-          box.innerHTML = '<div class="hero-card">Tidak ditemukan hasil yang cocok. Coba kata kunci lebih umum.</div>';
+          box.innerHTML = `
+            <div class="hero-card">
+              Tidak ditemukan di indeks otomatis. Buka langsung di portal resmi:<br><br>
+              <a href="https://scholar.google.com/scholar?q=${encodeURIComponent(q)}" target="_blank" rel="noopener" class="tool-chip primary">🔍 Cari di Google Scholar</a>
+              <a href="https://garuda.kemdikbud.go.id/documents?q=${encodeURIComponent(q)}" target="_blank" rel="noopener" class="tool-chip">🇮🇩 Cari di Garuda / SINTA</a>
+            </div>`;
           return;
         }
 
         box.innerHTML = items.map((w) => {
-          const authors = (w.authorships || []).slice(0, 3).map(a => a.author?.display_name).filter(Boolean).join(', ') || 'Penulis Tidak Tercatat';
-          const source = w.primary_location?.source?.display_name || 'Jurnal Akademik';
-          const pdfUrl = w.open_access?.oa_url || w.doi || '#';
-          const abstract = reconstructAbstract(w.abstract_inverted_index) || 'Abstrak lengkap tersedia pada tautan jurnal sumber.';
-          const itemObj = encodeURIComponent(JSON.stringify({ title: w.title, authors, year: w.publication_year || 2025, source, pdfUrl, abstract }));
-
+          const itemObj = encodeURIComponent(JSON.stringify(w));
           return `
             <div class="hero-card">
               <strong style="font-size:15px; color:var(--primary);">${w.title}</strong>
-              <div style="font-size:12.5px; color:var(--text-muted); margin:4px 0;">${authors} (${w.publication_year || 'n.d.'}) • <em>${source}</em></div>
-              <p style="font-size:13.5px; margin:6px 0;">${abstract.slice(0, 190)}...</p>
+              <div style="font-size:12.5px; color:var(--text-muted); margin:4px 0;">${w.authors} (${w.year}) • <em>${w.source}</em></div>
+              <p style="font-size:13.5px; margin:6px 0;">${(w.abstract || 'Klik Baca Layar Penuh atau Buka Sumber PDF untuk melihat isi lengkap jurnal ini.').slice(0, 190)}...</p>
               <div style="display:flex; gap:8px; flex-wrap:wrap;">
                 <button class="tool-chip primary" onclick="openJournalReader('${itemObj}')">📖 Baca Layar Penuh</button>
                 <button class="tool-chip" onclick="quickCite('${itemObj}')">+ Kutip ke Naskah</button>
+                <a href="${w.pdfUrl}" target="_blank" rel="noopener" class="tool-chip">🔗 Sumber PDF</a>
               </div>
             </div>
           `;
@@ -1860,8 +1734,8 @@ ${templateRule}
         <h2 style="margin-top:0;">${item.title}</h2>
         <p style="color:var(--text-muted); font-size:13.5px;">${item.authors} (${item.year}) — <strong>${item.source}</strong></p>
         <hr style="border:0; border-top:1px solid var(--border);" />
-        <p style="line-height:1.75; text-align:justify;">${item.abstract}</p>
-        ${item.pdfUrl !== '#' ? `<a href="${item.pdfUrl}" target="_blank" rel="noopener" class="tool-chip primary" style="text-decoration:none; margin-top:12px;">🔗 Buka PDF / Tautan Resmi</a>` : ''}
+        <p style="line-height:1.75; text-align:justify;">${item.abstract || 'Abstrak lengkap dapat dibaca langsung melalui tautan resmi jurnal di bawah ini.'}</p>
+        <a href="${item.pdfUrl}" target="_blank" rel="noopener" class="tool-chip primary" style="margin-top:12px;">🔗 Buka PDF / Tautan Resmi Jurnal</a>
       `;
       document.getElementById('journalReaderModal').classList.add('open');
     }
@@ -1886,9 +1760,6 @@ ${templateRule}
       citeSelectedJournal();
     }
 
-    /* =====================================================================
-       RAK BUKU PRIBADI, UPLOAD KARYA & KARTU IG STORY
-       ===================================================================== */
     function saveSelectedToBookshelf() {
       if (!state.selectedJournal) return;
       const shelf = JSON.parse(localStorage.getItem('pk_bookshelf') || '[]');
@@ -1897,7 +1768,7 @@ ${templateRule}
         title: state.selectedJournal.title,
         category: state.selectedJournal.source,
         visibility: 'private',
-        body: state.selectedJournal.abstract,
+        body: state.selectedJournal.abstract || state.selectedJournal.title,
         date: new Date().toLocaleDateString('id-ID')
       });
       localStorage.setItem('pk_bookshelf', JSON.stringify(shelf));
@@ -1987,10 +1858,7 @@ ${templateRule}
         : '<div style="font-size:13.5px; color:var(--text-muted);">Belum ada karya atau buku yang disimpan ke rak.</div>';
     }
 
-    /* =====================================================================
-       STUDIO VIDEO ANIMASI KARAKTER & EDIT FOTO
-       ===================================================================== */
-    async function generateStoryAnimation() {
+    function generateStoryAnimation() {
       const prompt = document.getElementById('videoPromptInput').value.trim() || 'Kisah inspiratif mahasiswa menyelesaikan skripsi di tengah malam.';
       const style = document.getElementById('videoCharacterStyle').value;
       document.getElementById('videoStatus').textContent = 'Memutar animasi vertikal 9:16...';
@@ -2000,7 +1868,6 @@ ${templateRule}
         { speaker: 'Bagian 2', text: 'Setiap langkah kecil yang konsisten akan membawa perubahan besar.', bg: '#1e1b4b' },
         { speaker: 'Penutup', text: 'Dibuat dengan Studio PustakaKita.', bg: '#064e3b' }
       ];
-
       state.animFrames = scenes;
       playCanvasAnimation(scenes, style, false);
     }
@@ -2023,19 +1890,24 @@ ${templateRule}
 
       let mediaRecorder = null;
       const recordedChunks = [];
-      if (recordMode && canvas.captureStream) {
-        const stream = canvas.captureStream(30);
-        mediaRecorder = new MediaRecorder(stream, { mimeType: 'video/webm' });
-        mediaRecorder.ondataavailable = e => { if (e.data.size > 0) recordedChunks.push(e.data); };
-        mediaRecorder.onstop = () => {
-          const blob = new Blob(recordedChunks, { type: 'video/webm' });
-          const a = document.createElement('a');
-          a.href = URL.createObjectURL(blob);
-          a.download = `Animasi_PustakaKita_${Date.now()}.webm`;
-          a.click();
-          document.getElementById('videoStatus').textContent = '✅ Video selesai dirender dan diunduh (.webm)!';
-        };
-        mediaRecorder.start();
+      if (recordMode && canvas.captureStream && window.MediaRecorder) {
+        try {
+          const stream = canvas.captureStream(30);
+          const mime = MediaRecorder.isTypeSupported('video/webm') ? 'video/webm' : '';
+          mediaRecorder = mime ? new MediaRecorder(stream, { mimeType: mime }) : new MediaRecorder(stream);
+          mediaRecorder.ondataavailable = e => { if (e.data.size > 0) recordedChunks.push(e.data); };
+          mediaRecorder.onstop = () => {
+            const blob = new Blob(recordedChunks, { type: mime || 'video/webm' });
+            const a = document.createElement('a');
+            a.href = URL.createObjectURL(blob);
+            a.download = `Animasi_PustakaKita_${Date.now()}.webm`;
+            a.click();
+            document.getElementById('videoStatus').textContent = '✅ Video selesai dirender dan diunduh!';
+          };
+          mediaRecorder.start();
+        } catch {
+          document.getElementById('videoStatus').textContent = 'Animasi diputar (perekaman langsung tidak didukung browser ini).';
+        }
       }
 
       state.animTimer = setInterval(() => {
@@ -2166,9 +2038,6 @@ ${templateRule}
       a.click();
     }
 
-    /* =====================================================================
-       RIWAYAT & PROYEK PERMANEN
-       ===================================================================== */
     function pinCurrentProject() {
       const content = document.getElementById('paperEditor').innerHTML;
       if (!content.trim()) return;

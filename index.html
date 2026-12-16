@@ -3,10 +3,10 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
-  <title>PustakaKita — Ruang Lengkap Untuk Semua Keperluan</title>
+  <title>PustakaKita — Buku Karya, Beasiswa Real-Time &amp; Ruang Kerja Terpadu</title>
   <style>
     :root {
-      --bg: #f3f5f8;
+      --bg: #f4f6f8;
       --surface: #ffffff;
       --surface-soft: #f8fafc;
       --text: #0f172a;
@@ -64,7 +64,7 @@
       color: var(--text);
       line-height: 1.58;
       -webkit-font-smoothing: antialiased;
-      padding-bottom: 72px;
+      padding-bottom: 92px;
     }
 
     .topbar {
@@ -94,7 +94,7 @@
 
     .brand p {
       margin: 2px 0 0;
-      font-size: 0.77rem;
+      font-size: 0.76rem;
       color: var(--muted);
     }
 
@@ -152,7 +152,7 @@
 
     @media (min-width: 980px) {
       .main-grid {
-        grid-template-columns: minmax(0, 1.02fr) minmax(0, 0.98fr);
+        grid-template-columns: minmax(0, 1fr) minmax(0, 1.04fr);
         align-items: start;
       }
     }
@@ -230,7 +230,7 @@
     }
 
     textarea {
-      min-height: 104px;
+      min-height: 100px;
       resize: vertical;
     }
 
@@ -359,54 +359,123 @@
       word-break: break-word;
     }
 
-    .paper-sheet {
+    /* Tampilan Buku untuk Makalah / Tugas / Hasil */
+    .book-shell {
       border: 1px solid var(--border);
+      border-radius: 16px;
       background: var(--surface-soft);
-      border-radius: var(--radius-sm);
-      padding: 16px;
-      min-height: 280px;
-      max-height: 540px;
-      overflow-y: auto;
-      white-space: pre-wrap;
-      word-break: break-word;
-      font-size: 0.9rem;
-      line-height: 1.65;
+      overflow: hidden;
     }
 
-    .paper-sheet[dir="rtl"] {
+    .book-header {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding: 10px 14px;
+      border-bottom: 1px solid var(--border);
+      background: var(--surface);
+      font-size: 0.78rem;
+      color: var(--muted);
+    }
+
+    .book-pages {
+      padding: 18px 20px;
+      min-height: 300px;
+      max-height: 560px;
+      overflow-y: auto;
+      font-family: Georgia, "Times New Roman", serif;
+      font-size: 0.98rem;
+      line-height: 1.75;
+    }
+
+    .book-pages[dir="rtl"] {
       text-align: right;
     }
 
-    .story-card {
-      margin-top: 12px;
-      padding: 16px;
-      border-radius: 16px;
-      background: linear-gradient(135deg, var(--accent), #1e3a5f);
-      color: #ffffff;
-      display: none;
+    .book-page-block {
+      padding-bottom: 14px;
+      margin-bottom: 14px;
+      border-bottom: 1px dashed var(--border);
+      white-space: pre-wrap;
+      word-break: break-word;
     }
 
-    .story-card.show {
+    .book-page-block:last-child {
+      border-bottom: none;
+      margin-bottom: 0;
+      padding-bottom: 0;
+    }
+
+    .book-page-tag {
+      display: inline-block;
+      font-family: system-ui, sans-serif;
+      font-size: 0.72rem;
+      font-weight: 700;
+      color: var(--accent);
+      background: var(--accent-soft);
+      padding: 2px 8px;
+      border-radius: 999px;
+      margin-bottom: 6px;
+    }
+
+    /* Bar Ketik + Menu Upload di Bawah */
+    .quick-composer {
+      position: fixed;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      z-index: 45;
+      background: var(--surface);
+      border-top: 1px solid var(--border);
+      padding: 8px 14px calc(8px + env(safe-area-inset-bottom));
+    }
+
+    .quick-composer-inner {
+      max-width: 1180px;
+      margin: 0 auto;
+      display: flex;
+      gap: 8px;
+      align-items: center;
+    }
+
+    .quick-composer input {
+      flex: 1 1 auto;
+      min-width: 0;
+      padding: 9px 12px;
+      font-size: 0.9rem;
+    }
+
+    .upload-drawer {
+      display: none;
+      position: fixed;
+      left: 0;
+      right: 0;
+      bottom: 62px;
+      z-index: 46;
+      padding: 0 14px;
+    }
+
+    .upload-drawer.open {
       display: block;
     }
 
-    .story-card h3 {
-      margin: 0 0 6px;
-      font-size: 1rem;
-    }
-
-    .story-card p {
-      margin: 0 0 8px;
-      font-size: 0.84rem;
-      opacity: 0.95;
-      white-space: pre-wrap;
+    .upload-drawer-card {
+      max-width: 760px;
+      margin: 0 auto;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 14px;
+      box-shadow: 0 10px 28px rgba(15, 23, 42, 0.16);
     }
 
     @media print {
-      .topbar, .nav-wrap, .left-col, .btn-bar, .story-card, .no-print {
+      .topbar, .nav-wrap, .left-col, .quick-composer, .upload-drawer, .no-print {
         display: none !important;
       }
-      body, .main-grid, .card, .paper-sheet {
+      body, .main-grid, .card, .book-shell, .book-pages {
         display: block !important;
         background: #ffffff !important;
         color: #000000 !important;
@@ -418,6 +487,10 @@
         margin: 0 !important;
         width: 100% !important;
       }
+      .book-page-block {
+        break-inside: avoid;
+        page-break-inside: avoid;
+      }
     }
   </style>
 </head>
@@ -426,7 +499,7 @@
     <div class="topbar-inner">
       <div class="brand">
         <h1>PustakaKita</h1>
-        <p>Satu Web Untuk Semua Keperluan — Beasiswa &amp; Harian, Pustaka, Dokumen/PPT, Rak &amp; Diskusi</p>
+        <p>Beasiswa &amp; Info Real-Time • Buku Karya &amp; Dokumen/PPT • Pustaka Terbuka • Rak &amp; Diskusi</p>
       </div>
       <div class="toolbar">
         <select id="themeSelect" aria-label="Tema baca">
@@ -434,154 +507,61 @@
           <option value="sepia">Sepia</option>
           <option value="dark">Gelap</option>
         </select>
-        <button type="button" id="focusBtn" class="soft">Mode Baca</button>
+        <button type="button" id="focusBtn" class="soft">Mode Buku Penuh</button>
         <button type="button" id="printBtn" class="soft">Cetak / PDF</button>
       </div>
     </div>
   </header>
 
-  <nav class="nav-wrap" aria-label="Navigasi utama">
+  <nav class="nav-wrap" aria-label="Menu utama">
     <div class="nav-tabs" role="tablist">
-      <button type="button" class="nav-tab active" data-view="beasiswa_harian">Beasiswa &amp; Harian</button>
+      <button type="button" class="nav-tab active" data-view="beasiswa_realtime">Beasiswa &amp; Info</button>
+      <button type="button" class="nav-tab" data-view="dokumen">Makalah &amp; PPT</button>
       <button type="button" class="nav-tab" data-view="cari">Pustaka &amp; Cari</button>
-      <button type="button" class="nav-tab" data-view="rak">Rak &amp; Upload</button>
-      <button type="button" class="nav-tab" data-view="dokumen">Dokumen &amp; PPT</button>
-      <button type="button" class="nav-tab" data-view="layanan_diskusi">Layanan &amp; Diskusi</button>
+      <button type="button" class="nav-tab" data-view="rak">Rak &amp; Harian</button>
+      <button type="button" class="nav-tab" data-view="diskusi">Diskusi &amp; Layanan</button>
     </div>
   </nav>
 
   <main class="main-grid">
     <section class="card left-col" id="leftCol">
-      <!-- 1. BEASISWA & KEHIDUPAN SEHARI-HARI -->
-      <div id="view-beasiswa_harian" class="view-panel active">
-        <h2>Beasiswa &amp; Kehidupan Sehari-Hari</h2>
-        <p class="sub">Setara untuk siapa saja tanpa melihat latar belakang—menyusun rencana &amp; langkah lanjutan.</p>
+      <!-- 1. BEASISWA & INFORMASI REAL-TIME -->
+      <div id="view-beasiswa_realtime" class="view-panel active">
+        <h2>Beasiswa &amp; Informasi Real-Time</h2>
+        <p class="sub">Pantau peluang beasiswa, topik riset, dan pembaruan rak/diskusi langsung secara real-time.</p>
 
-        <div class="chips" id="bhChips">
-          <button type="button" class="chip active" data-bh="beasiswa">Beasiswa &amp; Studi</button>
-          <button type="button" class="chip" data-bh="harian">Kehidupan Sehari-Hari</button>
-          <button type="button" class="chip" data-bh="keduanya">Beasiswa &amp; Harian</button>
+        <div class="chips" id="rtChips">
+          <button type="button" class="chip active" data-rt="scholarship">Beasiswa &amp; Studi</button>
+          <button type="button" class="chip" data-rt="research">Riset &amp; Publikasi Terbuka</button>
+          <button type="button" class="chip" data-rt="books">Buku &amp; Rujukan Terbuka</button>
         </div>
 
         <div class="field">
-          <label for="bhGoalInput">Tujuan, Target Beasiswa, atau Kebutuhan Harian</label>
-          <textarea id="bhGoalInput" placeholder="Tuliskan target beasiswa, persiapan berkas/esai, atau kebutuhan harian..."></textarea>
-        </div>
-
-        <div class="field">
-          <label for="bhStepInput">Langkah Lanjutan / Penajaman</label>
-          <input id="bhStepInput" type="text" placeholder="Contoh: Susun jadwal mingguan, daftar berkas, atau prioritas tindakan" />
+          <label for="rtTopicInput">Kata Kunci Topik / Beasiswa / Bidang Studi</label>
+          <input id="rtTopicInput" type="search" value="scholarship education" placeholder="Contoh: scholarship, pendidikan, ekonomi syariah, teknologi..." />
         </div>
 
         <div class="btn-bar">
-          <button type="button" class="primary" id="bhGenerateBtn">Susun Rencana</button>
-          <button type="button" class="soft" id="bhSaveBtn">Simpan ke Rak</button>
-          <button type="button" id="bhClearBtn">Bersihkan</button>
+          <button type="button" class="primary" id="rtFetchBtn">Muat Info Real-Time</button>
+          <button type="button" class="soft" id="rtToggleAutoBtn">Auto-Sync: Aktif</button>
         </div>
+
+        <div class="meta" id="rtSyncStatus" style="margin-top:8px;">Status: Siap menyinkronkan informasi real-time.</div>
+        <div id="rtFeedList" class="stack"></div>
       </div>
 
-      <!-- 2. PENCARIAN SUMBER TERBUKA, NOVEL/TOPIK & SITASI -->
-      <div id="view-cari" class="view-panel">
-        <h2>Pencarian Sumber Terbuka &amp; Rujukan</h2>
-        <p class="sub">OpenAlex, Gutendex &amp; Open Library dengan pemeringkatan relevansi, pencocokan judul &amp; sitasi.</p>
-
-        <div class="chips" id="sourceChips">
-          <button type="button" class="chip active" data-src="all">Semua Sumber</button>
-          <button type="button" class="chip" data-src="openalex">OpenAlex</button>
-          <button type="button" class="chip" data-src="gutendex">Gutendex</button>
-          <button type="button" class="chip" data-src="openlibrary">Open Library</button>
-        </div>
-
-        <div class="row-2">
-          <div class="field">
-            <label for="searchQueryInput">Kata Kunci / Judul</label>
-            <input id="searchQueryInput" type="search" placeholder="Cari buku, jurnal, novel, atau topik..." />
-          </div>
-          <div class="field">
-            <label for="genreFilterSelect">Pemisahan Koleksi</label>
-            <select id="genreFilterSelect">
-              <option value="all">Semua (Novel &amp; Topik)</option>
-              <option value="topik">Topik Ilmiah</option>
-              <option value="novel">Novel / Sastra</option>
-            </select>
-          </div>
-        </div>
-
-        <div class="btn-bar">
-          <button type="button" class="primary" id="runSearchBtn">Cari</button>
-          <button type="button" class="soft" id="matchTitleBtn">Cocokkan Judul</button>
-          <button type="button" id="showReadingListBtn">Daftar Bacaan</button>
-        </div>
-
-        <div id="searchResultsList" class="stack"></div>
-      </div>
-
-      <!-- 3. RAK KUSTOM & UPLOAD PRIVAT / BERSAMA + TEMPLATE -->
-      <div id="view-rak" class="view-panel">
-        <h2>Rak Kustom, Template &amp; Upload</h2>
-        <p class="sub">Pilih template siap pakai atau unggah karya/bacaan sebagai Bersama (Publik) atau Privat.</p>
-
-        <div class="chips" id="tplChips">
-          <button type="button" class="chip" data-tpl="beasiswa">Template Beasiswa</button>
-          <button type="button" class="chip" data-tpl="dokumen">Template Dokumen</button>
-          <button type="button" class="chip" data-tpl="ppt">Template PPT</button>
-          <button type="button" class="chip" data-tpl="harian">Template Harian</button>
-        </div>
-
-        <div class="row-2">
-          <div class="field">
-            <label for="upTitleInput">Judul Bacaan / Karya / Template</label>
-            <input id="upTitleInput" type="text" placeholder="Judul catatan, materi, atau bacaan" />
-          </div>
-          <div class="field">
-            <label for="upShelfNameInput">Nama Rak Kustom</label>
-            <input id="upShelfNameInput" type="text" placeholder="Contoh: Rak Beasiswa / Rak Novel / Rak Studi" />
-          </div>
-        </div>
-
-        <div class="row-2">
-          <div class="field">
-            <label for="upTypeSelect">Jenis Koleksi</label>
-            <select id="upTypeSelect">
-              <option value="topik">Topik / Akademik</option>
-              <option value="novel">Novel / Bacaan</option>
-              <option value="beasiswa">Beasiswa / Panduan</option>
-            </select>
-          </div>
-          <div class="field">
-            <label for="upVisSelect">Akses</label>
-            <select id="upVisSelect">
-              <option value="shared">Bersama / Publik</option>
-              <option value="private">Privat (Perangkat Ini)</option>
-            </select>
-          </div>
-        </div>
-
-        <div class="field">
-          <label for="upContentInput">Isi / Ringkasan / Template</label>
-          <textarea id="upContentInput" placeholder="Tuliskan ringkasan, template, atau teks bacaan..."></textarea>
-        </div>
-
-        <div class="btn-bar">
-          <button type="button" class="primary" id="uploadShelfBtn">Upload ke Rak</button>
-          <button type="button" class="soft" id="refreshShelfBtn">Muat Rak</button>
-        </div>
-
-        <div id="shelfItemsList" class="stack"></div>
-      </div>
-
-      <!-- 4. DOKUMEN PANJANG, SLIDE PPT, REVISI, SITASI & CETAK -->
+      <!-- 2. PENYUSUN MAKALAH, TUGAS, PPT & REVISI -->
       <div id="view-dokumen" class="view-panel">
-        <h2>Penyusun Dokumen, PPT &amp; Revisi</h2>
-        <p class="sub">Sitasi APA / Bodynote / Footnote, revisi bagian tertentu, ukuran A4/F4/Letter/Custom &amp; LTR/RTL.</p>
+        <h2>Penyusun Makalah, Tugas &amp; PPT</h2>
+        <p class="sub">Hasil otomatis tampil sebagai buku terstruktur dengan sitasi, revisi bagian, dan cetak rapi.</p>
 
         <div class="row-2">
           <div class="field">
-            <label for="docModeSelect">Mode Keluaran</label>
+            <label for="docModeSelect">Jenis Hasil</label>
             <select id="docModeSelect">
-              <option value="dokumen">Dokumen Panjang</option>
-              <option value="ppt">Kerangka Slide PPT</option>
-              <option value="soal">Modul Ajar &amp; Soal</option>
+              <option value="makalah">Makalah / Tugas Buku</option>
+              <option value="ppt">Slide Presentasi (PPT)</option>
+              <option value="beasiswa_rencana">Rencana Beasiswa &amp; Esai</option>
             </select>
           </div>
           <div class="field">
@@ -596,7 +576,7 @@
 
         <div class="row-2">
           <div class="field">
-            <label for="docPaperSelect">Ukuran Kertas</label>
+            <label for="docPaperSelect">Ukuran Kertas Cetak</label>
             <select id="docPaperSelect">
               <option value="A4">A4</option>
               <option value="F4">F4</option>
@@ -614,119 +594,213 @@
         </div>
 
         <div class="field">
-          <label for="docPromptInput">Topik atau Perintah</label>
-          <textarea id="docPromptInput" placeholder="Tuliskan judul, topik, poin utama, atau kerangka yang ingin disusun..."></textarea>
+          <label for="docPromptInput">Judul / Topik / Instruksi Makalah atau Tugas</label>
+          <textarea id="docPromptInput" placeholder="Tuliskan topik makalah, tugas, atau materi PPT yang ingin dikerjakan..."></textarea>
         </div>
 
         <div class="field">
           <label for="docReviseInput">Revisi Bagian Tertentu</label>
-          <input id="docReviseInput" type="text" placeholder="Contoh: Perjelas bagian analisis atau tambahkan poin kesimpulan" />
+          <input id="docReviseInput" type="text" placeholder="Contoh: Perdalam bagian pembahasan atau tambahkan kesimpulan praktis" />
         </div>
 
         <div class="btn-bar">
-          <button type="button" class="primary" id="buildDocBtn">Susun</button>
-          <button type="button" class="soft" id="applyReviseBtn">Terapkan Revisi</button>
+          <button type="button" class="primary" id="buildBookBtn">Kerjakan &amp; Buka Buku</button>
+          <button type="button" class="soft" id="reviseBookBtn">Revisi Bagian Ini</button>
+          <button type="button" id="saveBookToShelfBtn">Simpan Buku ke Rak</button>
         </div>
       </div>
 
-      <!-- 5. LAYANAN / ANTReAN / PO & DISKUSI PUBLIK -->
-      <div id="view-layanan_diskusi" class="view-panel">
-        <h2>Layanan, Antrean / PO &amp; Diskusi Publik</h2>
-        <p class="sub">Catat antrean/PO/catatan (pustaka_records) dan diskusi terbuka antar pengguna (pustaka_discussions).</p>
+      <!-- 3. PENCARIAN SUMBER TERBUKA -->
+      <div id="view-cari" class="view-panel">
+        <h2>Pencarian Pustaka Terbuka</h2>
+        <p class="sub">OpenAlex, Gutendex &amp; Open Library dengan pemeringkatan relevansi &amp; pemisahan novel/topik.</p>
+
+        <div class="chips" id="srcChips">
+          <button type="button" class="chip active" data-src="all">Semua Sumber</button>
+          <button type="button" class="chip" data-src="openalex">OpenAlex</button>
+          <button type="button" class="chip" data-src="gutendex">Gutendex</button>
+          <button type="button" class="chip" data-src="openlibrary">Open Library</button>
+        </div>
 
         <div class="row-2">
           <div class="field">
-            <label for="recTypeSelect">Jenis Catatan Layanan</label>
-            <select id="recTypeSelect">
-              <option value="queue">Antrean</option>
-              <option value="preorder">Pre-Order (PO)</option>
-              <option value="relief">Bantuan / Sosial</option>
-              <option value="note">Catatan</option>
-            </select>
+            <label for="searchInput">Kata Kunci / Judul</label>
+            <input id="searchInput" type="search" placeholder="Cari jurnal, buku, novel, atau topik..." />
           </div>
           <div class="field">
-            <label for="recRefInput">Nama / Nomor / Topik Diskusi</label>
-            <input id="recRefInput" type="text" placeholder="Contoh: #01 / Diskusi Beasiswa &amp; Harian" />
+            <label for="kindSelect">Kategori Koleksi</label>
+            <select id="kindSelect">
+              <option value="all">Semua</option>
+              <option value="topik">Topik Ilmiah</option>
+              <option value="novel">Novel / Sastra</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="btn-bar">
+          <button type="button" class="primary" id="doSearchBtn">Cari</button>
+          <button type="button" class="soft" id="exactMatchBtn">Cocokkan Judul</button>
+          <button type="button" id="openReadingBtn">Daftar Bacaan</button>
+        </div>
+
+        <div id="searchOutList" class="stack"></div>
+      </div>
+
+      <!-- 4. RAK KUSTOM & KEHIDUPAN SEHARI-HARI -->
+      <div id="view-rak" class="view-panel">
+        <h2>Rak Bersama / Privat &amp; Langkah Harian</h2>
+        <p class="sub">Akses setara untuk semua—kelola rak karya/template dan langkah kehidupan sehari-hari.</p>
+
+        <div class="field">
+          <label for="dailyNeedInput">Kebutuhan Harian / Rencana Langkah</label>
+          <input id="dailyNeedInput" type="text" placeholder="Tuliskan kebutuhan harian atau langkah yang ingin disusun..." />
+        </div>
+
+        <div class="btn-bar" style="margin-bottom:12px;">
+          <button type="button" class="primary" id="makeDailyBtn">Susun Langkah Harian</button>
+          <button type="button" id="reloadShelfBtn">Segarkan Rak</button>
+        </div>
+
+        <div id="shelfListBox" class="stack"></div>
+      </div>
+
+      <!-- 5. DISKUSI & LAYANAN -->
+      <div id="view-diskusi" class="view-panel">
+        <h2>Diskusi Publik &amp; Catatan Layanan</h2>
+        <p class="sub">Ruang diskusi terbuka (pustaka_discussions) dan pencatatan antrean/PO/catatan (pustaka_records).</p>
+
+        <div class="row-2">
+          <div class="field">
+            <label for="discTopicInput">Topik Diskusi / Layanan</label>
+            <input id="discTopicInput" type="text" placeholder="Contoh: Beasiswa / Tugas / Layanan" />
+          </div>
+          <div class="field">
+            <label for="discKindSelect">Tipe Catatan</label>
+            <select id="discKindSelect">
+              <option value="discussion">Diskusi Publik</option>
+              <option value="queue">Antrean</option>
+              <option value="preorder">Pre-Order (PO)</option>
+              <option value="note">Catatan</option>
+            </select>
           </div>
         </div>
 
         <div class="field">
-          <label for="recMsgInput">Pesan / Detail Catatan</label>
-          <textarea id="recMsgInput" style="min-height:82px;" placeholder="Tuliskan pesan diskusi atau catatan layanan..."></textarea>
+          <label for="discMsgInput">Pesan / Catatan</label>
+          <textarea id="discMsgInput" style="min-height:80px;" placeholder="Tuliskan pesan atau catatan..."></textarea>
         </div>
 
         <div class="btn-bar">
-          <button type="button" class="primary" id="postDiscBtn">Kirim ke Diskusi</button>
-          <button type="button" class="soft" id="postRecBtn">Simpan Catatan Layanan</button>
-          <button type="button" id="refreshAllFeedBtn">Segarkan</button>
+          <button type="button" class="primary" id="sendDiscBtn">Kirim</button>
+          <button type="button" id="reloadDiscBtn">Segarkan</button>
         </div>
 
-        <div id="feedList" class="stack"></div>
+        <div id="discListBox" class="stack"></div>
       </div>
 
-      <div id="statusAlert" class="alert" role="status" aria-live="polite"></div>
+      <div id="alertBox" class="alert" role="status" aria-live="polite"></div>
     </section>
 
-    <!-- Kolom Kanan: Lembar Baca, Terjemahan, Kartu Berbagi & Cetak -->
-    <section class="card" id="rightCol">
-      <h2>Lembar Baca &amp; Pratinjau Cetak</h2>
-      <p class="sub" id="sheetMeta">Kertas: A4 • Sitasi: APA • Arah: LTR</p>
+    <!-- KOLOM KANAN: TAMPILAN BUKU SETELAH MAKALAH/TUGAS DIKERJAKAN -->
+    <section class="card" id="bookCol">
+      <h2>Tampilan Buku &amp; Lembar Baca</h2>
+      <p class="sub" id="bookMetaLine">Halaman Buku • Kertas: A4 • Sitasi: APA • Arah: LTR</p>
 
       <div class="btn-bar" style="margin-bottom:10px;">
-        <select id="translateLangSelect" aria-label="Bahasa terjemahan" style="width:auto;padding:7px 10px;font-size:0.8rem;">
+        <select id="langSelect" aria-label="Bahasa terjemahan" style="width:auto;padding:7px 10px;font-size:0.8rem;">
           <option value="id">Indonesia</option>
           <option value="en">English</option>
           <option value="ar">العربية</option>
           <option value="ms">Melayu</option>
         </select>
-        <button type="button" class="soft" id="translateBtn">Terjemahkan</button>
-        <button type="button" class="soft" id="storyCardBtn">Kartu Berbagi</button>
-        <button type="button" id="copySheetBtn">Salin</button>
+        <button type="button" class="soft" id="translateBookBtn">Terjemahkan</button>
+        <button type="button" id="copyBookBtn">Salin Buku</button>
+        <button type="button" class="soft" id="printBookBtn">Cetak Buku</button>
       </div>
 
-      <div id="paperSheet" class="paper-sheet" dir="ltr">Siap digunakan untuk menyusun rencana beasiswa &amp; kehidupan sehari-hari, menelusuri sumber terbuka, mengelola rak &amp; template, menyusun dokumen/PPT, dan berdiskusi bersama.</div>
-
-      <div id="storyCardBox" class="story-card">
-        <h3 id="storyTitle">PustakaKita</h3>
-        <p id="storyText"></p>
-        <button type="button" id="closeStoryBtn" style="background:#ffffff;color:#0f172a;border:none;">Tutup</button>
+      <div class="book-shell">
+        <div class="book-header">
+          <span id="bookTitleLabel">Buku Karya PustakaKita</span>
+          <span id="bookPageCount">1 Halaman</span>
+        </div>
+        <div id="bookPagesContainer" class="book-pages" dir="ltr">
+          <div class="book-page-block">
+            <span class="book-page-tag">Halaman 1 • Pembuka</span>
+            <div>Setelah makalah, tugas, rencana beasiswa, atau rujukan dikerjakan, hasilnya akan tampil berhalaman di sini seperti buku bacaan yang rapi dan siap dicetak.</div>
+          </div>
+        </div>
       </div>
     </section>
   </main>
+
+  <!-- PANEL UPLOAD RINGKAS YANG MUNCUL DARI BAR KETIK -->
+  <div id="uploadDrawer" class="upload-drawer" role="dialog" aria-label="Panel upload">
+    <div class="upload-drawer-card">
+      <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:8px;">
+        <strong>Upload ke Rak PustakaKita</strong>
+        <button type="button" id="closeUploadDrawerBtn" style="padding:4px 9px;font-size:0.78rem;">Tutup</button>
+      </div>
+
+      <div class="chips" style="margin-bottom:8px;">
+        <button type="button" class="chip" data-quicktpl="makalah">Template Makalah</button>
+        <button type="button" class="chip" data-quicktpl="beasiswa">Template Beasiswa</button>
+        <button type="button" class="chip" data-quicktpl="ppt">Template Slide PPT</button>
+      </div>
+
+      <div class="row-2" style="margin-bottom:8px;">
+        <input id="drawerTitleInput" type="text" placeholder="Judul karya / template / catatan" />
+        <select id="drawerVisSelect" aria-label="Akses unggahan">
+          <option value="shared">Bersama / Publik</option>
+          <option value="private">Privat (Perangkat Ini)</option>
+        </select>
+      </div>
+
+      <textarea id="drawerBodyInput" style="min-height:76px;margin-bottom:8px;" placeholder="Isi karya, makalah, atau template yang ingin diunggah..."></textarea>
+
+      <div class="btn-bar" style="margin-top:0;">
+        <button type="button" class="primary" id="confirmUploadBtn">Simpan &amp; Upload</button>
+        <button type="button" class="soft" id="putIntoBookBtn">Tampilkan ke Buku</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- BAR KETIK UTAMA DENGAN TOMBOL UPLOAD -->
+  <div class="quick-composer">
+    <div class="quick-composer-inner">
+      <button type="button" class="soft" id="toggleUploadBtn">Upload</button>
+      <input id="quickPromptInput" type="text" placeholder="Ketik topik makalah, tugas, beasiswa, atau pencarian lalu tekan Kirim..." />
+      <button type="button" class="primary" id="quickSendBtn">Kirim</button>
+    </div>
+  </div>
 
   <script>
     const SUPABASE_URL = "https://fnytxfzkazyaecjypxxr.supabase.co";
     const SUPABASE_ANON_KEY = "sb_publishable_hS1bH5nh8NIcngbMxtb7ag_o7w2O1IP";
 
-    const SESS_KEY = "pk_sess_all_v2";
-    const THEME_KEY = "pk_theme_all_v2";
-    const READ_KEY = "pk_read_all_v2";
-    const SHELF_KEY = "pk_shelf_all_v2";
-    const REC_KEY = "pk_rec_all_v2";
-    const DISC_KEY = "pk_disc_all_v2";
+    const SESS_KEY = "pk_book_sess_v1";
+    const THEME_KEY = "pk_book_theme_v1";
+    const READ_KEY = "pk_book_read_v1";
+    const SHELF_KEY = "pk_book_shelf_v1";
+    const DISC_KEY = "pk_book_disc_v1";
 
-    const TEMPLATES = {
+    const QUICK_TEMPLATES = {
+      makalah: {
+        title: "Template Makalah Akademik",
+        body: "BAB I. PENDAHULUAN\nLatar belakang, rumusan masalah, dan tujuan penulisan.\n\nBAB II. PEMBAHASAN\nKajian konsep, analisis utama, dan contoh penerapan.\n\nBAB III. PENUTUP\nKesimpulan dan saran tindak lanjut."
+      },
       beasiswa: {
         title: "Template Rencana Beasiswa & Studi",
-        body: "1. Target Program & Jadwal:\n2. Syarat & Dokumen Utama:\n3. Pokok Esai / Rencana Studi:\n4. Jadwal Mingguan:"
-      },
-      dokumen: {
-        title: "Template Dokumen & Kajian Terstruktur",
-        body: "Judul:\nLatar Belakang:\nRumusan / Fokus Utama:\nPembahasan & Rujukan:\nKesimpulan:"
+        body: "1. Profil Tujuan & Program Beasiswa\n2. Persiapan Dokumen & Jadwal Seleksi\n3. Pokok Esai Motivasi & Rencana Studi\n4. Target Mingguan Persiapan"
       },
       ppt: {
         title: "Template Kerangka Slide Presentasi (PPT)",
-        body: "Slide 1 — Judul & Pembuka:\nSlide 2 — Masalah & Tujuan:\nSlide 3 — Pokok Bahasan / Analisis:\nSlide 4 — Penerapan & Penutup:"
-      },
-      harian: {
-        title: "Template Langkah Harian & Usaha",
-        body: "Prioritas Hari Ini:\nLangkah Pelaksanaan:\nCatatan & Rincian:\nTindak Lanjut:"
+        body: "Slide 1: Judul & Gambaran Umum\nSlide 2: Latar Belakang & Masalah\nSlide 3: Pembahasan Inti & Analisis\nSlide 4: Simpulan & Rujukan"
       }
     };
 
     const $ = (id) => document.getElementById(id);
 
-    function getSessionId() {
+    function getSession() {
       let s = localStorage.getItem(SESS_KEY);
       if (!s) {
         s = "pk_" + (crypto.randomUUID ? crypto.randomUUID() : Date.now());
@@ -735,21 +809,23 @@
       return s;
     }
 
-    const sessionId = getSessionId();
-    let bhMode = "beasiswa";
-    let activeSource = "all";
-    let searchCache = [];
-    let focusReader = false;
+    const sessionId = getSession();
+    let rtCategory = "scholarship";
+    let activeSrc = "all";
+    let searchList = [];
+    let autoSyncTimer = null;
+    let autoSyncEnabled = true;
+    let bookFullMode = false;
 
-    function showAlert(msg, isErr = false) {
-      const box = $("statusAlert");
+    function notify(msg, isErr = false) {
+      const el = $("alertBox");
       if (!msg) {
-        box.className = "alert";
-        box.textContent = "";
+        el.className = "alert";
+        el.textContent = "";
         return;
       }
-      box.textContent = msg;
-      box.className = isErr ? "alert err" : "alert ok";
+      el.textContent = msg;
+      el.className = isErr ? "alert err" : "alert ok";
     }
 
     function esc(s) {
@@ -760,16 +836,16 @@
       return String(s || "").replace(/'/g, "&#39;").replace(/"/g, "&quot;");
     }
 
-    function readArr(key) {
+    function loadLocal(key) {
       try {
-        const d = JSON.parse(localStorage.getItem(key) || "[]");
-        return Array.isArray(d) ? d : [];
+        const x = JSON.parse(localStorage.getItem(key) || "[]");
+        return Array.isArray(x) ? x : [];
       } catch (_) {
         return [];
       }
     }
 
-    function writeArr(key, arr) {
+    function saveLocal(key, arr) {
       try {
         localStorage.setItem(key, JSON.stringify(arr.slice(0, 40)));
       } catch (_) {}
@@ -786,538 +862,582 @@
           ...(opts.headers || {})
         }
       });
-      if (!res.ok) {
-        const t = await res.text();
-        throw new Error(t || ("HTTP " + res.status));
-      }
+      if (!res.ok) throw new Error(await res.text() || ("HTTP " + res.status));
       if (res.status === 204) return null;
       const txt = await res.text();
       return txt ? JSON.parse(txt) : null;
     }
 
-    function makeCitation(item, style) {
-      const a = item.author || "Penulis";
-      const y = item.year || "2026";
-      const t = item.title || "Karya";
-      const u = item.url || "";
-      if (style === "Footnote") return `¹ ${a}, "${t}" (${y})${u ? ", " + u : ""}.`;
+    function citeLine(title, author, year, style) {
+      const a = author || "Penulis";
+      const y = year || "2026";
+      if (style === "Footnote") return `¹ ${a}, "${title}" (${y}).`;
       if (style === "Bodynote") return `(${a.split(",")[0]}, ${y})`;
-      return `${a}. (${y}). ${t}.${u ? " " + u : ""}`;
+      return `${a}. (${y}). ${title}.`;
     }
 
-    function generateScholarshipAndDailyPlan() {
-      const goal = ($("bhGoalInput").value || "").trim();
-      const step = ($("bhStepInput").value || "").trim();
-      if (!goal) {
-        showAlert("Tuliskan tujuan beasiswa atau kebutuhan harian terlebih dahulu.", true);
-        return "";
-      }
+    function renderBookPages(title, sections, dir = "ltr") {
+      const container = $("bookPagesContainer");
+      const paper = $("docPaperSelect").value;
+      const cite = $("docCiteSelect").value;
+      container.setAttribute("dir", dir);
+      $("bookMetaLine").textContent = `Halaman Buku • Kertas: ${paper} • Sitasi: ${cite} • Arah: ${dir.toUpperCase()}`;
+      $("bookTitleLabel").textContent = title || "Buku Karya PustakaKita";
 
-      const parts = [];
-      if (bhMode === "beasiswa" || bhMode === "keduanya") {
-        parts.push(
-          "RENCANA BEASISWA & STUDI (AKSES SETARA)",
-          "-----------------------------------------",
-          "Target / Fokus : " + goal,
-          step ? "Langkah Lanjutan: " + step : "",
-          "1. Pemetaan program, jadwal pendaftaran, dan persyaratan dasar yang relevan.",
-          "2. Penyusunan narasi diri/esai, rencana studi, dan kelengkapan berkas secara bertahap.",
-          "3. Jadwal latihan seleksi & evaluasi berkala hingga pengajuan final."
-        );
-      }
+      const pages = Array.isArray(sections) && sections.length
+        ? sections
+        : [{ label: "Halaman 1", body: String(title || "") }];
 
-      if (bhMode === "harian" || bhMode === "keduanya") {
-        if (parts.length) parts.push("");
-        parts.push(
-          "LANGKAH KEHIDUPAN SEHARI-HARI & TINDAK LANJUT",
-          "----------------------------------------------",
-          "Kebutuhan / Fokus: " + goal,
-          step ? "Langkah Lanjutan : " + step : "",
-          "1. Penentuan prioritas utama yang perlu dikerjakan lebih dulu hari ini.",
-          "2. Penyiapan perlengkapan, catatan, dan alur tindakan yang terukur.",
-          "3. Tinjauan hasil dan penetapan langkah lanjutan berikutnya."
-        );
-      }
-
-      const finalText = parts.filter(Boolean).join("\n");
-      $("paperSheet").setAttribute("dir", "ltr");
-      $("paperSheet").textContent = finalText;
-      return finalText;
+      $("bookPageCount").textContent = `${pages.length} Halaman`;
+      container.innerHTML = pages.map((p, idx) => `
+        <div class="book-page-block">
+          <span class="book-page-tag">${esc(p.label || ("Halaman " + (idx + 1)))}</span>
+          <div>${esc(p.body || "")}</div>
+        </div>
+      `).join("");
     }
 
-    async function searchSources(exactOnly = false) {
-      const q = ($("searchQueryInput").value || "").trim();
-      const genre = $("genreFilterSelect").value;
-      const box = $("searchResultsList");
+    function getBookPlainText() {
+      return Array.from(document.querySelectorAll("#bookPagesContainer .book-page-block"))
+        .map((blk) => {
+          const tag = blk.querySelector(".book-page-tag")?.textContent || "";
+          const txt = Array.from(blk.childNodes)
+            .filter((n) => !(n.nodeType === 1 && n.classList.contains("book-page-tag")))
+            .map((n) => n.textContent)
+            .join("")
+            .trim();
+          return tag ? `[${tag}]\n${txt}` : txt;
+        })
+        .join("\n\n");
+    }
+
+    function composeAcademicOrTaskBook(topic, mode, revisionText = "") {
+      const cleanTopic = (topic || "").trim() || "Karya & Kajian PustakaKita";
+      const cite = $("docCiteSelect").value;
+      const paper = $("docPaperSelect").value;
+      const dir = $("docDirSelect").value;
+      const ref = citeLine(cleanTopic, "Tim PustakaKita", "2026", cite);
+
+      let pages = [];
+      if (mode === "ppt") {
+        pages = [
+          { label: "Halaman / Slide 1 • Judul", body: `${cleanTopic.toUpperCase()}\nFormat: ${paper} | Sitasi: ${cite}` },
+          { label: "Halaman / Slide 2 • Latar Belakang & Tujuan", body: `Latar belakang permasalahan terkait ${cleanTopic}, urgensi pembahasan, serta tujuan utama penyusunan.` },
+          { label: "Halaman / Slide 3 • Pokok Bahasan & Analisis", body: `Uraian inti, poin-poin penting, dan analisis terstruktur mengenai ${cleanTopic}.` },
+          { label: "Halaman / Slide 4 • Simpulan & Rujukan", body: `Simpulan utama dan tindak lanjut.\nRujukan (${cite}): ${ref}` }
+        ];
+      } else if (mode === "beasiswa_rencana") {
+        pages = [
+          { label: "Halaman 1 • Profil & Target Studi", body: `Rencana Beasiswa & Jalur Studi (Akses Setara)\nFokus: ${cleanTopic}` },
+          { label: "Halaman 2 • Esai Motivasi & Rencana Studi", body: `Latar belakang minat, pengalaman yang relevan, dan rencana studi bertahap untuk ${cleanTopic}.` },
+          { label: "Halaman 3 • Jadwal Persiapan & Rujukan", body: `1. Pemetaan syarat & tenggat\n2. Penyiapan berkas & draf\n3. Latihan seleksi & pengecekan akhir\nRujukan (${cite}): ${ref}` }
+        ];
+      } else {
+        pages = [
+          { label: "Halaman 1 • Pendahuluan", body: `MAKALAH / TUGAS: ${cleanTopic.toUpperCase()}\n\nLatar belakang, rumusan masalah, dan tujuan pembahasan mengenai ${cleanTopic}.` },
+          { label: "Halaman 2 • Pembahasan & Analisis", body: `Uraian utama, kerangka berpikir, dan analisis mendalam terkait ${cleanTopic} beserta penerapan nyata.` },
+          { label: "Halaman 3 • Penutup & Daftar Rujukan", body: `Kesimpulan dan saran dari pembahasan ${cleanTopic}.\n\nSitasi (${cite}): ${ref}` }
+        ];
+      }
+
+      if (revisionText) {
+        pages.push({
+          label: `Halaman ${pages.length + 1} • Revisi Bagian`,
+          body: `Catatan Revisi:\n${revisionText}`
+        });
+      }
+
+      renderBookPages(cleanTopic, pages, dir);
+      return pages.map((p) => `[${p.label}]\n${p.body}`).join("\n\n");
+    }
+
+    async function fetchRealtimeInfo() {
+      const q = ($("rtTopicInput").value || "scholarship").trim();
+      const box = $("rtFeedList");
+      box.innerHTML = `<div class="meta">Memuat informasi real-time...</div>`;
+      $("rtSyncStatus").textContent = `Menyinkronkan "${q}"...`;
+
+      try {
+        const queryStr = rtCategory === "scholarship" ? `${q} scholarship education` : q;
+        const [oaRes, olRes] = await Promise.all([
+          fetch(`https://api.openalex.org/works?search=${encodeURIComponent(queryStr)}&sort=publication_year:desc&per-page=4`)
+            .then((r) => r.json())
+            .catch(() => ({ results: [] })),
+          fetch(`https://openlibrary.org/search.json?q=${encodeURIComponent(q)}&limit=3`)
+            .then((r) => r.json())
+            .catch(() => ({ docs: [] }))
+        ]);
+
+        const list = [
+          ...(oaRes.results || []).map((w) => ({
+            src: "OpenAlex • Real-Time",
+            title: w.display_name || "Tanpa Judul",
+            meta: `${(w.authorships || []).map((a) => a.author && a.author.display_name).filter(Boolean).slice(0, 2).join(", ") || "Penulis"} • Tahun ${w.publication_year || "Terbaru"}`,
+            summary: (w.primary_topic && w.primary_topic.display_name) || "Publikasi & peluang riset/beasiswa terbuka"
+          })),
+          ...(olRes.docs || []).map((d) => ({
+            src: "Open Library • Terbuka",
+            title: d.title || "Tanpa Judul",
+            meta: `${(d.author_name || []).slice(0, 2).join(", ") || "Penulis"} • ${d.first_publish_year || "n.d."}`,
+            summary: (d.subject || []).slice(0, 3).join(", ") || "Referensi buku terbuka"
+          }))
+        ];
+
+        const nowLabel = new Date().toLocaleTimeString("id-ID", { hour: "2-digit", minute: "2-digit", second: "2-digit" });
+        $("rtSyncStatus").textContent = `Terbarui real-time pukul ${nowLabel} (${list.length} item)`;
+
+        if (!list.length) {
+          box.innerHTML = `<div class="meta">Belum ada data real-time untuk kata kunci ini.</div>`;
+          return;
+        }
+
+        box.innerHTML = list.map((it, i) => `
+          <article class="item">
+            <div class="meta">${esc(it.src)}</div>
+            <h3 class="item-title">${esc(it.title)}</h3>
+            <div class="meta">${esc(it.meta)}</div>
+            <p class="item-body">${esc(it.summary)}</p>
+            <button type="button" class="soft" onclick="sendRealtimeToBook(${i})">Buka di Buku</button>
+          </article>
+        `).join("");
+
+        window.__rtCache = list;
+      } catch (_) {
+        $("rtSyncStatus").textContent = "Gangguan jaringan saat memuat data real-time.";
+        box.innerHTML = `<div class="meta">Coba muat ulang beberapa saat lagi.</div>`;
+      }
+    }
+
+    window.sendRealtimeToBook = function (idx) {
+      const it = (window.__rtCache || [])[idx];
+      if (!it) return;
+      renderBookPages(it.title, [
+        { label: "Halaman 1 • Informasi Real-Time", body: `${it.title}\n${it.meta}\n\n${it.summary}` },
+        { label: "Halaman 2 • Sitasi Rujukan", body: citeLine(it.title, it.meta, "2026", $("docCiteSelect").value) }
+      ]);
+      if (window.innerWidth < 980) {
+        $("bookCol").scrollIntoView({ behavior: "smooth" });
+      }
+    };
+
+    async function searchCatalog(exactTitle = false) {
+      const q = ($("searchInput").value || "").trim();
+      const kind = $("kindSelect").value;
+      const box = $("searchOutList");
       if (!q) {
-        showAlert("Masukkan kata kunci pencarian.", true);
+        notify("Masukkan kata kunci pencarian.", true);
         return;
       }
-      box.innerHTML = `<div class="meta">Memuat hasil pencarian...</div>`;
-      const reqs = [];
+      box.innerHTML = `<div class="meta">Mencari...</div>`;
 
-      if (activeSource === "all" || activeSource === "openalex") {
-        reqs.push(
-          fetch(`https://api.openalex.org/works?search=${encodeURIComponent(q)}&per-page=5`)
+      const tasks = [];
+      if (activeSrc === "all" || activeSrc === "openalex") {
+        tasks.push(
+          fetch(`https://api.openalex.org/works?search=${encodeURIComponent(q)}&per-page=4`)
             .then((r) => r.json())
             .then((d) => (d.results || []).map((w) => ({
               id: "oa-" + (w.id || Math.random()),
-              source: "OpenAlex",
+              src: "OpenAlex",
               kind: "topik",
               title: w.display_name || "Tanpa Judul",
               author: (w.authorships || []).map((a) => a.author && a.author.display_name).filter(Boolean).slice(0, 2).join(", ") || "Penulis",
               year: w.publication_year || "n.d.",
-              url: (w.primary_location && w.primary_location.landing_page_url) || w.id || "",
               snippet: (w.primary_topic && w.primary_topic.display_name) || "Sumber ilmiah terbuka"
             })))
             .catch(() => [])
         );
       }
-
-      if (activeSource === "all" || activeSource === "gutendex") {
-        reqs.push(
+      if (activeSrc === "all" || activeSrc === "gutendex") {
+        tasks.push(
           fetch(`https://gutendex.com/books/?search=${encodeURIComponent(q)}`)
             .then((r) => r.json())
-            .then((d) => (d.results || []).slice(0, 5).map((b) => ({
+            .then((d) => (d.results || []).slice(0, 4).map((b) => ({
               id: "gx-" + b.id,
-              source: "Gutendex",
+              src: "Gutendex",
               kind: "novel",
               title: b.title || "Tanpa Judul",
               author: (b.authors || []).map((a) => a.name).join(", ") || "Penulis",
-              year: "Public Domain",
-              url: (b.formats && (b.formats["text/html"] || b.formats["text/plain; charset=utf-8"])) || `https://www.gutenberg.org/ebooks/${b.id}`,
-              snippet: (b.subjects || []).slice(0, 2).join(" • ") || "Buku teks terbuka"
+              year: "Terbuka",
+              snippet: (b.subjects || []).slice(0, 2).join(" • ") || "Novel / buku teks terbuka"
             })))
             .catch(() => [])
         );
       }
-
-      if (activeSource === "all" || activeSource === "openlibrary") {
-        reqs.push(
-          fetch(`https://openlibrary.org/search.json?q=${encodeURIComponent(q)}&limit=5`)
+      if (activeSrc === "all" || activeSrc === "openlibrary") {
+        tasks.push(
+          fetch(`https://openlibrary.org/search.json?q=${encodeURIComponent(q)}&limit=4`)
             .then((r) => r.json())
             .then((d) => (d.docs || []).map((doc) => ({
               id: "ol-" + (doc.key || Math.random()),
-              source: "Open Library",
+              src: "Open Library",
               kind: (doc.subject || []).join(" ").toLowerCase().includes("fiction") ? "novel" : "topik",
               title: doc.title || "Tanpa Judul",
               author: (doc.author_name || []).slice(0, 2).join(", ") || "Penulis",
               year: doc.first_publish_year || "n.d.",
-              url: doc.key ? ("https://openlibrary.org" + doc.key) : "",
               snippet: (doc.subject || []).slice(0, 2).join(" • ") || "Katalog terbuka"
             })))
             .catch(() => [])
         );
       }
 
-      const words = q.toLowerCase().split(/\s+/).filter(Boolean);
-      let items = (await Promise.all(reqs)).flat();
-      if (genre !== "all") items = items.filter((it) => it.kind === genre);
-      items.sort((a, b) => {
-        const sa = words.reduce((acc, w) => acc + ((a.title || "").toLowerCase().includes(w) ? 2 : 0), 0);
-        const sb = words.reduce((acc, w) => acc + ((b.title || "").toLowerCase().includes(w) ? 2 : 0), 0);
-        return sb - sa;
-      });
-      if (exactOnly) {
-        const m = items.filter((it) => (it.title || "").toLowerCase().includes(q.toLowerCase()));
+      let items = (await Promise.all(tasks)).flat();
+      if (kind !== "all") items = items.filter((x) => x.kind === kind);
+      if (exactTitle) {
+        const m = items.filter((x) => (x.title || "").toLowerCase().includes(q.toLowerCase()));
         if (m.length) items = m;
       }
 
-      searchCache = items;
+      searchList = items;
       if (!items.length) {
-        box.innerHTML = `<div class="meta">Belum ada hasil yang cocok.</div>`;
+        box.innerHTML = `<div class="meta">Tidak ada hasil yang cocok.</div>`;
         return;
       }
 
       box.innerHTML = items.map((it, idx) => `
         <article class="item">
-          <div class="meta">${esc(it.source)} • ${esc(it.kind)} • ${esc(it.year)}</div>
+          <div class="meta">${esc(it.src)} • ${esc(it.kind)} • ${esc(it.year)}</div>
           <h3 class="item-title">${esc(it.title)}</h3>
           <div class="meta">${esc(it.author)}</div>
           <p class="item-body">${esc(it.snippet)}</p>
           <div class="btn-bar" style="margin-top:0;">
-            <button type="button" class="soft" onclick="openSearchRef(${idx})">Baca &amp; Sitasi</button>
-            <button type="button" onclick="bookmarkRef(${idx})">Simpan Bacaan</button>
+            <button type="button" class="soft" onclick="readSearchInBook(${idx})">Baca di Buku</button>
+            <button type="button" onclick="saveReading(${idx})">Simpan Bacaan</button>
           </div>
         </article>
       `).join("");
     }
 
-    window.openSearchRef = function (idx) {
-      const it = searchCache[idx];
+    window.readSearchInBook = function (idx) {
+      const it = searchList[idx];
       if (!it) return;
-      const st = $("docCiteSelect").value;
-      $("paperSheet").textContent = [
-        it.title,
-        "Penulis : " + it.author,
-        "Sumber  : " + it.source + " (" + it.year + ")",
-        it.url ? ("Tautan  : " + it.url) : "",
-        "----------------------------------------",
-        it.snippet,
-        "",
-        "Sitasi (" + st + "):",
-        makeCitation(it, st)
-      ].filter(Boolean).join("\n");
+      renderBookPages(it.title, [
+        { label: `Halaman 1 • ${it.src}`, body: `${it.title}\nPenulis: ${it.author} (${it.year})\n\n${it.snippet}` },
+        { label: "Halaman 2 • Sitasi", body: citeLine(it.title, it.author, it.year, $("docCiteSelect").value) }
+      ]);
     };
 
-    window.bookmarkRef = function (idx) {
-      const it = searchCache[idx];
+    window.saveReading = function (idx) {
+      const it = searchList[idx];
       if (!it) return;
-      writeArr(READ_KEY, [it, ...readArr(READ_KEY).filter((x) => x.id !== it.id)]);
-      showAlert("Disimpan ke daftar bacaan.", false);
+      saveLocal(READ_KEY, [it, ...loadLocal(READ_KEY).filter((x) => x.id !== it.id)]);
+      notify("Tersimpan ke daftar bacaan.", false);
     };
 
-    function showBookmarkedList() {
-      const list = readArr(READ_KEY);
-      searchCache = list;
-      const box = $("searchResultsList");
-      if (!list.length) {
-        box.innerHTML = `<div class="meta">Daftar bacaan masih kosong.</div>`;
-        return;
-      }
-      box.innerHTML = list.map((it, idx) => `
-        <article class="item">
-          <div class="meta">Tersimpan • ${esc(it.source)}</div>
-          <h3 class="item-title">${esc(it.title)}</h3>
-          <button type="button" class="soft" onclick="openSearchRef(${idx})">Buka</button>
-        </article>
-      `).join("");
-    }
-
-    async function saveShelfRecord(title, shelfName, category, visibility, textContent) {
+    async function uploadToShelf(title, body, visibility) {
       const row = {
-        id: crypto.randomUUID ? crypto.randomUUID() : ("sh-" + Date.now()),
+        id: crypto.randomUUID ? crypto.randomUUID() : ("bk-" + Date.now()),
         owner_session: sessionId,
-        title: title.slice(0, 140),
-        category: category || "topik",
-        subject_or_genre: (shelfName || "Rak Umum").trim(),
+        title: (title || "Karya PustakaKita").slice(0, 140),
+        category: "karya_buku",
+        subject_or_genre: "Rak Terpadu",
         visibility: visibility || "shared",
-        summary: textContent.slice(0, 220),
-        payload: { full_text: textContent, dir: $("docDirSelect").value || "ltr" }
+        summary: (body || title).slice(0, 220),
+        payload: { full_text: body || title }
       };
-      writeArr(SHELF_KEY, [row, ...readArr(SHELF_KEY)]);
+      saveLocal(SHELF_KEY, [row, ...loadLocal(SHELF_KEY)]);
       try {
         await sbReq("/rest/v1/pustaka_items", {
           method: "POST",
           headers: { Prefer: "return=representation" },
           body: JSON.stringify(row)
         });
-        showAlert("Tersimpan ke rak Supabase.", false);
-        await loadShelf();
+        notify("Berhasil diunggah ke rak Supabase.", false);
+        await loadShelfList();
       } catch (e) {
-        showAlert("Tersimpan lokal (" + e.message + ")", true);
-        renderShelf(readArr(SHELF_KEY));
+        notify("Tersimpan di perangkat (" + e.message + ")", true);
+        renderShelfList(loadLocal(SHELF_KEY));
       }
     }
 
-    function renderShelf(rows) {
-      const box = $("shelfItemsList");
+    function renderShelfList(rows) {
+      const box = $("shelfListBox");
       if (!rows || !rows.length) {
         box.innerHTML = `<div class="meta">Belum ada item di rak.</div>`;
         return;
       }
       box.innerHTML = rows.map((r) => `
         <article class="item">
-          <div class="meta">${esc(r.subject_or_genre || "Rak")} • ${r.visibility === "private" ? "Privat" : "Bersama"}</div>
+          <div class="meta">${r.visibility === "private" ? "Privat" : "Bersama"} • ${esc(r.subject_or_genre || "Rak")}</div>
           <h3 class="item-title">${esc(r.title)}</h3>
           <p class="item-body">${esc(r.summary || "")}</p>
-          <button type="button" class="soft" onclick="openShelfById('${escAttr(r.id)}')">Buka</button>
+          <button type="button" class="soft" onclick="openShelfInBook('${escAttr(r.id)}')">Buka di Buku</button>
         </article>
       `).join("");
     }
 
-    async function loadShelf() {
-      const local = readArr(SHELF_KEY);
+    async function loadShelfList() {
+      const local = loadLocal(SHELF_KEY);
       try {
-        const rows = await sbReq("/rest/v1/pustaka_items?select=id,title,category,subject_or_genre,visibility,summary,payload,created_at&order=created_at.desc&limit=20");
+        const rows = await sbReq("/rest/v1/pustaka_items?select=id,title,subject_or_genre,visibility,summary,payload,created_at&order=created_at.desc&limit=15");
         const list = Array.isArray(rows) ? rows : [];
-        writeArr(SHELF_KEY, list);
-        renderShelf(list);
+        saveLocal(SHELF_KEY, list);
+        renderShelfList(list);
       } catch (_) {
-        renderShelf(local);
+        renderShelfList(local);
       }
     }
 
-    window.openShelfById = async function (id) {
-      let item = readArr(SHELF_KEY).find((x) => String(x.id) === String(id)) || null;
+    window.openShelfInBook = async function (id) {
+      let item = loadLocal(SHELF_KEY).find((x) => String(x.id) === String(id)) || null;
       try {
         const rows = await sbReq(`/rest/v1/pustaka_items?id=eq.${encodeURIComponent(id)}&select=*&limit=1`);
         if (rows && rows.length) item = rows[0];
       } catch (_) {}
       if (!item) return;
-      $("paperSheet").setAttribute("dir", (item.payload && item.payload.dir) || "ltr");
-      $("paperSheet").textContent = (item.payload && item.payload.full_text) || item.summary || item.title;
+      renderBookPages(item.title, [
+        { label: "Halaman 1 • Isi Rak", body: (item.payload && item.payload.full_text) || item.summary || item.title }
+      ]);
     };
 
-    function buildDocContent(revNote = "") {
-      const prompt = ($("docPromptInput").value || "").trim();
-      const mode = $("docModeSelect").value;
-      const cite = $("docCiteSelect").value;
-      const paper = $("docPaperSelect").value;
-      const dir = $("docDirSelect").value;
-
-      $("sheetMeta").textContent = `Kertas: ${paper} • Sitasi: ${cite} • Arah: ${dir.toUpperCase()}`;
-      $("paperSheet").setAttribute("dir", dir);
-
-      if (!prompt) {
-        showAlert("Isi topik atau perintah dokumen/PPT terlebih dahulu.", true);
-        return "";
-      }
-
-      const sampleCite = makeCitation({ author: "Tim PustakaKita", year: "2026", title: prompt }, cite);
-      const lines = mode === "ppt"
-        ? [
-            `PRESENTASI (PPT) — ${prompt.toUpperCase()}`,
-            `Ukuran: ${paper} | Sitasi: ${cite}`,
-            "----------------------------------------",
-            "Slide 1 — Judul & Gambaran Umum: " + prompt,
-            "Slide 2 — Latar Belakang & Tujuan Utama",
-            "Slide 3 — Pokok Bahasan & Analisis",
-            "Slide 4 — Penerapan & Langkah Lanjutan",
-            "Slide 5 — Simpulan & Rujukan: " + sampleCite
-          ]
-        : [
-            `${prompt.toUpperCase()}`,
-            `Ukuran: ${paper} | Sitasi: ${cite}`,
-            "----------------------------------------",
-            "Pendahuluan: Latar belakang, fokus bahasan, dan tujuan penyusunan terkait " + prompt + ".",
-            "Pembahasan: Uraian sistematis, argumen utama, dan contoh penerapan yang jelas.",
-            "Penutup: Simpulan ringkas dan rekomendasi tindak lanjut.",
-            "",
-            "Sitasi (" + cite + "): " + sampleCite
-          ];
-
-      if (revNote) {
-        lines.push("", "Revisi Bagian Tertentu:", "- " + revNote);
-      }
-
-      const out = lines.join("\n");
-      $("paperSheet").textContent = out;
-      return out;
-    }
-
-    function renderFeed(recs, discs) {
-      const box = $("feedList");
-      const merged = [
-        ...(discs || []).map((d) => ({
-          meta: `Diskusi • ${d.topic || "Umum"}`,
-          title: d.author_label || d.nickname || "Pengguna",
-          body: d.message || ""
-        })),
-        ...(recs || []).map((r) => ({
-          meta: `Layanan (${r.record_type || "note"}) • ${r.contact_ref || "Warga"}`,
-          title: (r.details && r.details.text) || "Catatan",
-          body: ""
-        }))
-      ];
-
-      if (!merged.length) {
-        box.innerHTML = `<div class="meta">Belum ada catatan atau diskusi.</div>`;
+    async function loadDiscList() {
+      let list = loadLocal(DISC_KEY);
+      try {
+        const rows = await sbReq("/rest/v1/pustaka_discussions?select=id,nickname,author_label,topic,message,created_at&is_hidden=eq.false&order=created_at.desc&limit=12");
+        if (Array.isArray(rows)) { list = rows; saveLocal(DISC_KEY, list); }
+      } catch (_) {}
+      const box = $("discListBox");
+      if (!list.length) {
+        box.innerHTML = `<div class="meta">Belum ada pesan diskusi.</div>`;
         return;
       }
-
-      box.innerHTML = merged.slice(0, 20).map((m) => `
+      box.innerHTML = list.map((d) => `
         <article class="item">
-          <div class="meta">${esc(m.meta)}</div>
-          <div class="item-title">${esc(m.title)}</div>
-          ${m.body ? `<p class="item-body" style="margin-bottom:0;">${esc(m.body)}</p>` : ""}
+          <div class="meta">${esc(d.author_label || d.nickname || "Pengguna")} • ${esc(d.topic || "Umum")}</div>
+          <p class="item-body" style="margin-bottom:0;">${esc(d.message || "")}</p>
         </article>
       `).join("");
     }
 
-    async function loadFeeds() {
-      let recs = readArr(REC_KEY);
-      let discs = readArr(DISC_KEY);
-      try {
-        const [rRec, rDisc] = await Promise.all([
-          sbReq("/rest/v1/pustaka_records?select=id,record_type,status,contact_ref,details,created_at&order=created_at.desc&limit=10"),
-          sbReq("/rest/v1/pustaka_discussions?select=id,nickname,author_label,topic,message,created_at&is_hidden=eq.false&order=created_at.desc&limit=10")
-        ]);
-        if (Array.isArray(rRec)) { recs = rRec; writeArr(REC_KEY, recs); }
-        if (Array.isArray(rDisc)) { discs = rDisc; writeArr(DISC_KEY, discs); }
-      } catch (_) {}
-      renderFeed(recs, discs);
-    }
-
-    async function sendDiscMsg() {
-      const msg = ($("recMsgInput").value || "").trim();
+    async function postDiscussion() {
+      const msg = ($("discMsgInput").value || "").trim();
       if (!msg) {
-        showAlert("Isi pesan diskusi terlebih dahulu.", true);
+        notify("Isi pesan terlebih dahulu.", true);
         return;
       }
-      const ref = ($("recRefInput").value || "Umum").trim().slice(0, 80);
+      const topic = ($("discTopicInput").value || "Umum").trim().slice(0, 80);
       const row = {
         id: crypto.randomUUID ? crypto.randomUUID() : ("dsc-" + Date.now()),
         nickname: "Pengguna",
         author_label: "Pengguna",
-        topic: ref,
-        msg_type: "text",
+        topic,
+        msg_type: $("discKindSelect").value || "text",
         lang: "id",
         message: msg,
         is_hidden: false
       };
-      writeArr(DISC_KEY, [row, ...readArr(DISC_KEY)]);
-      $("recMsgInput").value = "";
+      saveLocal(DISC_KEY, [row, ...loadLocal(DISC_KEY)]);
+      $("discMsgInput").value = "";
       try {
         await sbReq("/rest/v1/pustaka_discussions", {
           method: "POST",
           headers: { Prefer: "return=representation" },
           body: JSON.stringify(row)
         });
-        showAlert("Pesan diskusi terkirim.", false);
+        notify("Terkirim ke diskusi.", false);
       } catch (e) {
-        showAlert("Tersimpan lokal (" + e.message + ")", true);
+        notify("Tersimpan lokal (" + e.message + ")", true);
       }
-      await loadFeeds();
+      await loadDiscList();
     }
 
-    async function saveServiceRec() {
-      const txt = ($("recMsgInput").value || "").trim();
-      const ref = ($("recRefInput").value || "Warga").trim();
-      if (!txt && !ref) {
-        showAlert("Isi detail catatan layanan terlebih dahulu.", true);
-        return;
-      }
-      const row = {
-        id: crypto.randomUUID ? crypto.randomUUID() : ("rec-" + Date.now()),
-        record_type: $("recTypeSelect").value,
-        status: "open",
-        contact_ref: ref,
-        details: { text: txt || ref }
-      };
-      writeArr(REC_KEY, [row, ...readArr(REC_KEY)]);
-      $("recMsgInput").value = "";
-      try {
-        await sbReq("/rest/v1/pustaka_records", {
-          method: "POST",
-          headers: { Prefer: "return=representation" },
-          body: JSON.stringify(row)
-        });
-        showAlert("Catatan layanan tersimpan.", false);
-      } catch (e) {
-        showAlert("Tersimpan lokal (" + e.message + ")", true);
-      }
-      await loadFeeds();
-    }
-
-    async function translateCurrentSheet() {
-      const tl = $("translateLangSelect").value;
-      const text = ($("paperSheet").textContent || "").trim();
-      if (!text) return;
-      showAlert("Menerjemahkan...", false);
-      try {
-        const res = await fetch(
-          `https://translate.googleapis.com/translate_a/single?client=gtx&sl=auto&tl=${encodeURIComponent(tl)}&dt=t&q=${encodeURIComponent(text.slice(0, 2500))}`
-        );
-        const data = await res.json();
-        const out = (data && data[0]) ? data[0].map((s) => s[0]).join("") : text;
-        $("paperSheet").setAttribute("dir", tl === "ar" ? "rtl" : "ltr");
-        $("paperSheet").textContent = out;
-        showAlert("Terjemahan siap.", false);
-      } catch (_) {
-        showAlert("Layanan terjemahan sedang tidak tersedia.", true);
-      }
+    function switchTab(viewName) {
+      document.querySelectorAll(".nav-tab").forEach((t) => t.classList.toggle("active", t.dataset.view === viewName));
+      document.querySelectorAll(".view-panel").forEach((p) => p.classList.toggle("active", p.id === "view-" + viewName));
     }
 
     document.querySelectorAll(".nav-tab").forEach((tab) => {
-      tab.addEventListener("click", () => {
-        document.querySelectorAll(".nav-tab").forEach((t) => t.classList.remove("active"));
-        tab.classList.add("active");
-        const v = tab.dataset.view;
-        document.querySelectorAll(".view-panel").forEach((p) => p.classList.toggle("active", p.id === "view-" + v));
-      });
+      tab.addEventListener("click", () => switchTab(tab.dataset.view));
     });
 
-    document.querySelectorAll("#bhChips .chip").forEach((ch) => {
+    document.querySelectorAll("#rtChips .chip").forEach((ch) => {
       ch.addEventListener("click", () => {
-        document.querySelectorAll("#bhChips .chip").forEach((c) => c.classList.remove("active"));
+        document.querySelectorAll("#rtChips .chip").forEach((c) => c.classList.remove("active"));
         ch.classList.add("active");
-        bhMode = ch.dataset.bh;
+        rtCategory = ch.dataset.rt;
+        fetchRealtimeInfo();
       });
     });
 
-    $("bhGenerateBtn").addEventListener("click", generateScholarshipAndDailyPlan);
-    $("bhSaveBtn").addEventListener("click", async () => {
-      const txt = generateScholarshipAndDailyPlan();
-      if (!txt) return;
-      await saveShelfRecord($("bhGoalInput").value.trim(), "Rak Beasiswa & Harian", bhMode, "shared", txt);
-    });
-    $("bhClearBtn").addEventListener("click", () => {
-      $("bhGoalInput").value = "";
-      $("bhStepInput").value = "";
-      showAlert("", false);
-    });
-
-    document.querySelectorAll("#sourceChips .chip").forEach((ch) => {
-      ch.addEventListener("click", () => {
-        document.querySelectorAll("#sourceChips .chip").forEach((c) => c.classList.remove("active"));
-        ch.classList.add("active");
-        activeSource = ch.dataset.src;
-      });
+    $("rtFetchBtn").addEventListener("click", fetchRealtimeInfo);
+    $("rtToggleAutoBtn").addEventListener("click", () => {
+      autoSyncEnabled = !autoSyncEnabled;
+      $("rtToggleAutoBtn").textContent = autoSyncEnabled ? "Auto-Sync: Aktif" : "Auto-Sync: Jeda";
+      if (autoSyncEnabled) {
+        startAutoSync();
+      } else if (autoSyncTimer) {
+        clearInterval(autoSyncTimer);
+      }
     });
 
-    let deb = null;
-    $("searchQueryInput").addEventListener("input", () => {
-      clearTimeout(deb);
-      deb = setTimeout(() => {
-        if ($("searchQueryInput").value.trim().length >= 3) searchSources(false);
-      }, 500);
-    });
+    function startAutoSync() {
+      if (autoSyncTimer) clearInterval(autoSyncTimer);
+      autoSyncTimer = setInterval(() => {
+        if (autoSyncEnabled) {
+          fetchRealtimeInfo();
+          loadShelfList();
+          loadDiscList();
+        }
+      }, 45000);
+    }
 
-    $("runSearchBtn").addEventListener("click", () => searchSources(false));
-    $("matchTitleBtn").addEventListener("click", () => searchSources(true));
-    $("showReadingListBtn").addEventListener("click", showBookmarkedList);
-
-    document.querySelectorAll("#tplChips .chip").forEach((ch) => {
-      ch.addEventListener("click", () => {
-        const tpl = TEMPLATES[ch.dataset.tpl];
-        if (!tpl) return;
-        $("upTitleInput").value = tpl.title;
-        $("upContentInput").value = tpl.body;
-      });
-    });
-
-    $("uploadShelfBtn").addEventListener("click", async () => {
-      const title = ($("upTitleInput").value || "").trim();
-      const content = ($("upContentInput").value || "").trim();
-      if (!title) {
-        showAlert("Judul bacaan/karya/template wajib diisi.", true);
+    $("buildBookBtn").addEventListener("click", () => {
+      const prompt = ($("docPromptInput").value || "").trim();
+      if (!prompt) {
+        notify("Tuliskan topik makalah, tugas, atau materi terlebih dahulu.", true);
         return;
       }
-      await saveShelfRecord(title, $("upShelfNameInput").value, $("upTypeSelect").value, $("upVisSelect").value, content || title);
+      composeAcademicOrTaskBook(prompt, $("docModeSelect").value, "");
+      notify("Hasil siap di tampilan buku.", false);
     });
-    $("refreshShelfBtn").addEventListener("click", loadShelf);
 
-    $("buildDocBtn").addEventListener("click", () => buildDocContent(""));
-    $("applyReviseBtn").addEventListener("click", () => buildDocContent(($("docReviseInput").value || "").trim() || "Perjelas bagian inti."));
-
-    $("postDiscBtn").addEventListener("click", sendDiscMsg);
-    $("postRecBtn").addEventListener("click", saveServiceRec);
-    $("refreshAllFeedBtn").addEventListener("click", loadFeeds);
-
-    $("translateBtn").addEventListener("click", translateCurrentSheet);
-    $("storyCardBtn").addEventListener("click", () => {
-      const lines = ($("paperSheet").textContent || "").split("\n").filter(Boolean);
-      $("storyTitle").textContent = (lines[0] || "PustakaKita").slice(0, 70);
-      $("storyText").textContent = lines.slice(1, 6).join("\n");
-      $("storyCardBox").classList.add("show");
+    $("reviseBookBtn").addEventListener("click", () => {
+      const prompt = ($("docPromptInput").value || "").trim() || $("bookTitleLabel").textContent;
+      const rev = ($("docReviseInput").value || "").trim() || "Perjelas bagian inti.";
+      composeAcademicOrTaskBook(prompt, $("docModeSelect").value, rev);
+      notify("Revisi ditambahkan ke buku.", false);
     });
-    $("closeStoryBtn").addEventListener("click", () => $("storyCardBox").classList.remove("show"));
 
-    $("copySheetBtn").addEventListener("click", async () => {
+    $("saveBookToShelfBtn").addEventListener("click", async () => {
+      const txt = getBookPlainText();
+      if (!txt) return;
+      await uploadToShelf($("bookTitleLabel").textContent, txt, "shared");
+    });
+
+    $("makeDailyBtn").addEventListener("click", () => {
+      const need = ($("dailyNeedInput").value || "").trim();
+      if (!need) {
+        notify("Tuliskan kebutuhan harian terlebih dahulu.", true);
+        return;
+      }
+      renderBookPages("Langkah Kehidupan Sehari-Hari", [
+        { label: "Halaman 1 • Langkah Harian", body: `Kebutuhan: ${need}\n\n1. Fokuskan langkah utama hari ini.\n2. Siapkan perlengkapan & catatan penting.\n3. Tinjau hasil lalu tetapkan langkah berikutnya.` }
+      ]);
+    });
+
+    document.querySelectorAll("#srcChips .chip").forEach((ch) => {
+      ch.addEventListener("click", () => {
+        document.querySelectorAll("#srcChips .chip").forEach((c) => c.classList.remove("active"));
+        ch.classList.add("active");
+        activeSrc = ch.dataset.src;
+      });
+    });
+
+    $("doSearchBtn").addEventListener("click", () => searchCatalog(false));
+    $("exactMatchBtn").addEventListener("click", () => searchCatalog(true));
+    $("openReadingBtn").addEventListener("click", () => {
+      searchList = loadLocal(READ_KEY);
+      $("searchOutList").innerHTML = searchList.length
+        ? searchList.map((it, i) => `<article class="item"><div class="meta">${esc(it.src)}</div><h3 class="item-title">${esc(it.title)}</h3><button type="button" class="soft" onclick="readSearchInBook(${i})">Baca di Buku</button></article>`).join("")
+        : `<div class="meta">Belum ada bacaan tersimpan.</div>`;
+    });
+
+    $("reloadShelfBtn").addEventListener("click", loadShelfList);
+    $("sendDiscBtn").addEventListener("click", postDiscussion);
+    $("reloadDiscBtn").addEventListener("click", loadDiscList);
+
+    /* Drawer Upload dari Bar Ketik */
+    $("toggleUploadBtn").addEventListener("click", () => {
+      $("uploadDrawer").classList.toggle("open");
+    });
+    $("closeUploadDrawerBtn").addEventListener("click", () => {
+      $("uploadDrawer").classList.remove("open");
+    });
+
+    document.querySelectorAll("[data-quicktpl]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        const tpl = QUICK_TEMPLATES[btn.dataset.quicktpl];
+        if (!tpl) return;
+        $("drawerTitleInput").value = tpl.title;
+        $("drawerBodyInput").value = tpl.body;
+      });
+    });
+
+    $("confirmUploadBtn").addEventListener("click", async () => {
+      const t = ($("drawerTitleInput").value || "").trim();
+      const b = ($("drawerBodyInput").value || "").trim();
+      if (!t && !b) {
+        notify("Isi judul atau isi unggahan terlebih dahulu.", true);
+        return;
+      }
+      await uploadToShelf(t || "Template / Karya", b || t, $("drawerVisSelect").value);
+      $("uploadDrawer").classList.remove("open");
+    });
+
+    $("putIntoBookBtn").addEventListener("click", () => {
+      const t = ($("drawerTitleInput").value || "Template / Karya").trim();
+      const b = ($("drawerBodyInput").value || "").trim();
+      renderBookPages(t, [{ label: "Halaman 1 • Lembar Kerja", body: b || t }]);
+      $("uploadDrawer").classList.remove("open");
+    });
+
+    /* Bar Ketik Cepat */
+    $("quickSendBtn").addEventListener("click", async () => {
+      const q = ($("quickPromptInput").value || "").trim();
+      if (!q) return;
+      $("quickPromptInput").value = "";
+      const lower = q.toLowerCase();
+
+      if (lower.includes("beasiswa")) {
+        switchTab("beasiswa_realtime");
+        $("rtTopicInput").value = q;
+        await fetchRealtimeInfo();
+        composeAcademicOrTaskBook(q, "beasiswa_rencana", "");
+        return;
+      }
+
+      if (lower.startsWith("cari ") || lower.startsWith("buku ") || lower.startsWith("jurnal ")) {
+        switchTab("cari");
+        $("searchInput").value = q.replace(/^(cari|buku|jurnal)\s+/i, "");
+        await searchCatalog(false);
+        return;
+      }
+
+      switchTab("dokumen");
+      $("docPromptInput").value = q;
+      const isPpt = lower.includes("ppt") || lower.includes("slide");
+      $("docModeSelect").value = isPpt ? "ppt" : "makalah";
+      composeAcademicOrTaskBook(q, isPpt ? "ppt" : "makalah", "");
+    });
+
+    $("quickPromptInput").addEventListener("keydown", (e) => {
+      if (e.key === "Enter") {
+        e.preventDefault();
+        $("quickSendBtn").click();
+      }
+    });
+
+    $("translateBookBtn").addEventListener("click", async () => {
+      const tl = $("langSelect").value;
+      const txt = getBookPlainText();
+      if (!txt) return;
+      notify("Menerjemahkan buku...", false);
       try {
-        await navigator.clipboard.writeText($("paperSheet").textContent || "");
-        showAlert("Teks tersalin.", false);
+        const res = await fetch(`https://translate.googleapis.com/translate_a/single?client=gtx&sl=auto&tl=${encodeURIComponent(tl)}&dt=t&q=${encodeURIComponent(txt.slice(0, 2500))}`);
+        const data = await res.json();
+        const out = (data && data[0]) ? data[0].map((s) => s[0]).join("") : txt;
+        renderBookPages($("bookTitleLabel").textContent, [{ label: `Halaman 1 • Terjemahan (${tl.toUpperCase()})`, body: out }], tl === "ar" ? "rtl" : "ltr");
+        notify("Terjemahan buku siap.", false);
       } catch (_) {
-        showAlert("Salin teks secara manual.", true);
+        notify("Gagal menerjemahkan saat ini.", true);
+      }
+    });
+
+    $("copyBookBtn").addEventListener("click", async () => {
+      try {
+        await navigator.clipboard.writeText(getBookPlainText());
+        notify("Isi buku tersalin.", false);
+      } catch (_) {
+        notify("Salin teks secara manual.", true);
       }
     });
 
     $("printBtn").addEventListener("click", () => window.print());
+    $("printBookBtn").addEventListener("click", () => window.print());
+
     $("focusBtn").addEventListener("click", () => {
-      focusReader = !focusReader;
-      $("leftCol").style.display = focusReader ? "none" : "";
-      $("focusBtn").textContent = focusReader ? "Tampilkan Menu" : "Mode Baca";
+      bookFullMode = !bookFullMode;
+      $("leftCol").style.display = bookFullMode ? "none" : "";
+      $("focusBtn").textContent = bookFullMode ? "Tampilkan Menu" : "Mode Buku Penuh";
     });
 
     const savedTheme = localStorage.getItem(THEME_KEY) || "light";
@@ -1328,8 +1448,10 @@
       localStorage.setItem(THEME_KEY, e.target.value);
     });
 
-    loadShelf();
-    loadFeeds();
+    fetchRealtimeInfo();
+    loadShelfList();
+    loadDiscList();
+    startAutoSync();
   </script>
 </body>
 </html>

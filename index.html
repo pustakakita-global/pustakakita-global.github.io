@@ -6,28 +6,32 @@
   <title>PustakaKita — Ruang Karya, Akademik &amp; Layanan Presisi</title>
   <style>
     :root {
-      --bg: #f6f8fa;
+      --bg: #f4f6f8;
       --surface: #ffffff;
-      --surface-soft: #eef2f6;
-      --text: #141b24;
-      --muted: #526071;
-      --border: #d8e0e8;
+      --surface-alt: #f8fafc;
+      --text: #0f172a;
+      --muted: #475569;
+      --border: #cbd5e1;
       --accent: #0f5c4d;
+      --accent-hover: #0b473b;
       --accent-ink: #ffffff;
-      --accent-soft: #e6f3ef;
+      --accent-soft: #e6f4f0;
       --danger: #991b1b;
       --danger-soft: #fef2f2;
-      --shadow: 0 2px 10px rgba(20, 27, 36, 0.05);
+      --radius: 14px;
+      --radius-sm: 10px;
+      --shadow: 0 4px 16px rgba(15, 23, 42, 0.05);
     }
 
     html[data-theme="sepia"] {
-      --bg: #f4efe4;
-      --surface: #fbf8f1;
-      --surface-soft: #ece4d3;
-      --text: #272118;
-      --muted: #665b4b;
-      --border: #ddd2bc;
+      --bg: #f2ece0;
+      --surface: #fcf9f2;
+      --surface-alt: #f5efe3;
+      --text: #241e16;
+      --muted: #5c5142;
+      --border: #d6c9b2;
       --accent: #6b4c2a;
+      --accent-hover: #52391e;
       --accent-ink: #ffffff;
       --accent-soft: #f2e8da;
       --danger: #991b1b;
@@ -35,20 +39,21 @@
     }
 
     html[data-theme="dark"] {
-      --bg: #0e1318;
-      --surface: #161d24;
-      --surface-soft: #1f2832;
-      --text: #e8eef5;
-      --muted: #9aa7b6;
-      --border: #2a3542;
+      --bg: #0b0f14;
+      --surface: #131a22;
+      --surface-alt: #1a232e;
+      --text: #e2e8f0;
+      --muted: #94a3b8;
+      --border: #273444;
       --accent: #2ba88e;
-      --accent-ink: #08120f;
+      --accent-hover: #228a74;
+      --accent-ink: #07110e;
       --accent-soft: rgba(43, 168, 142, 0.14);
       --danger: #fca5a5;
       --danger-soft: rgba(153, 27, 27, 0.25);
     }
 
-    * {
+    *, *::before, *::after {
       box-sizing: border-box;
     }
 
@@ -59,19 +64,20 @@
       color: var(--text);
       line-height: 1.55;
       -webkit-font-smoothing: antialiased;
+      padding-bottom: 64px;
     }
 
     .topbar {
       position: sticky;
       top: 0;
-      z-index: 20;
+      z-index: 30;
       background: var(--surface);
       border-bottom: 1px solid var(--border);
-      padding: 12px 16px;
+      padding: 10px 14px;
     }
 
     .topbar-inner {
-      max-width: 1080px;
+      max-width: 1120px;
       margin: 0 auto;
       display: flex;
       flex-wrap: wrap;
@@ -80,259 +86,342 @@
       gap: 10px;
     }
 
+    .brand {
+      min-width: 0;
+      flex: 1 1 220px;
+    }
+
     .brand h1 {
       margin: 0;
-      font-size: 1.15rem;
-      letter-spacing: -0.01em;
+      font-size: 1.1rem;
+      font-weight: 700;
+      letter-spacing: -0.015em;
     }
 
     .brand p {
-      margin: 2px 0 0;
-      font-size: 0.82rem;
+      margin: 1px 0 0;
+      font-size: 0.78rem;
       color: var(--muted);
     }
 
-    .controls {
+    .toolbar {
       display: flex;
       flex-wrap: wrap;
       align-items: center;
-      gap: 8px;
+      gap: 6px;
     }
 
-    select, input, textarea, button {
-      font: inherit;
-      color: var(--text);
-    }
-
-    select, input, textarea {
-      width: 100%;
-      background: var(--surface);
-      border: 1px solid var(--border);
-      border-radius: 10px;
-      padding: 10px 12px;
-      font-size: 0.96rem;
-    }
-
-    textarea {
-      min-height: 110px;
-      resize: vertical;
-    }
-
-    button {
-      border: 1px solid var(--border);
-      background: var(--surface);
-      border-radius: 10px;
-      padding: 8px 12px;
-      font-size: 0.88rem;
-      font-weight: 600;
-      cursor: pointer;
-    }
-
-    button.primary {
-      background: var(--accent);
-      color: var(--accent-ink);
-      border-color: var(--accent);
-    }
-
-    button.soft {
-      background: var(--accent-soft);
-      color: var(--accent);
-      border-color: transparent;
-    }
-
-    button:disabled {
-      opacity: 0.55;
-      cursor: not-allowed;
-    }
-
-    .wrap {
-      max-width: 1080px;
+    .main-grid {
+      max-width: 1120px;
       margin: 0 auto;
-      padding: 16px;
+      padding: 14px;
       display: grid;
-      grid-template-columns: 1fr;
-      gap: 16px;
+      grid-template-columns: minmax(0, 1fr);
+      gap: 14px;
     }
 
-    @media (min-width: 860px) {
-      .wrap {
-        grid-template-columns: 1.05fr 0.95fr;
+    @media (min-width: 960px) {
+      .main-grid {
+        grid-template-columns: minmax(0, 1.05fr) minmax(0, 0.95fr);
+        padding: 20px 16px;
+        gap: 18px;
         align-items: start;
       }
     }
 
     .card {
+      min-width: 0;
       background: var(--surface);
       border: 1px solid var(--border);
-      border-radius: 14px;
+      border-radius: var(--radius);
       padding: 16px;
       box-shadow: var(--shadow);
     }
 
-    .card h2 {
-      margin: 0 0 6px;
-      font-size: 1.05rem;
+    @media (min-width: 640px) {
+      .card {
+        padding: 20px;
+      }
     }
 
-    .hint {
-      margin: 0 0 14px;
-      font-size: 0.86rem;
+    .card-head {
+      margin-bottom: 14px;
+      padding-bottom: 10px;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .card-head h2 {
+      margin: 0;
+      font-size: 1.05rem;
+      font-weight: 700;
+    }
+
+    .card-head p {
+      margin: 3px 0 0;
+      font-size: 0.84rem;
       color: var(--muted);
     }
 
-    .role-tabs {
+    .role-group {
       display: grid;
-      grid-template-columns: repeat(3, 1fr);
+      grid-template-columns: repeat(3, minmax(0, 1fr));
       gap: 8px;
-      margin-bottom: 14px;
+      margin-bottom: 16px;
     }
 
-    .role-tab {
-      text-align: center;
-      padding: 9px 8px;
-      border-radius: 10px;
+    .role-btn {
+      min-width: 0;
+      padding: 9px 6px;
+      border-radius: var(--radius-sm);
       border: 1px solid var(--border);
-      background: var(--surface-soft);
-      font-size: 0.86rem;
+      background: var(--surface-alt);
+      color: var(--text);
+      font-size: 0.83rem;
       font-weight: 600;
+      text-align: center;
       cursor: pointer;
     }
 
-    .role-tab.active {
+    .role-btn.active {
       background: var(--accent);
-      color: var(--accent-ink);
       border-color: var(--accent);
+      color: var(--accent-ink);
     }
 
-    .grid-2 {
+    .form-row-2 {
       display: grid;
-      grid-template-columns: 1fr;
+      grid-template-columns: minmax(0, 1fr);
       gap: 12px;
     }
 
-    @media (min-width: 560px) {
-      .grid-2 {
-        grid-template-columns: 1fr 1fr;
+    @media (min-width: 600px) {
+      .form-row-2 {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
       }
     }
 
     .field {
+      min-width: 0;
       margin-bottom: 12px;
     }
 
     .field label {
       display: block;
-      font-size: 0.84rem;
+      font-size: 0.82rem;
       font-weight: 600;
+      color: var(--text);
       margin-bottom: 5px;
     }
 
-    .actions-row {
+    input, select, textarea {
+      width: 100%;
+      min-width: 0;
+      max-width: 100%;
+      background: var(--surface);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      padding: 10px 12px;
+      font: inherit;
+      font-size: 0.94rem;
+      scroll-margin-top: 90px;
+    }
+
+    input:focus, select:focus, textarea:focus {
+      outline: 2px solid var(--accent);
+      outline-offset: 1px;
+      border-color: var(--accent);
+    }
+
+    textarea {
+      min-height: 112px;
+      resize: vertical;
+    }
+
+    .toolbar select,
+    .toolbar button {
+      padding: 7px 10px;
+      font-size: 0.82rem;
+      border-radius: 8px;
+      width: auto;
+    }
+
+    button {
+      font: inherit;
+      font-size: 0.86rem;
+      font-weight: 600;
+      padding: 9px 14px;
+      border-radius: var(--radius-sm);
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--text);
+      cursor: pointer;
+    }
+
+    button:hover {
+      background: var(--surface-alt);
+    }
+
+    button.primary {
+      background: var(--accent);
+      border-color: var(--accent);
+      color: var(--accent-ink);
+    }
+
+    button.primary:hover {
+      background: var(--accent-hover);
+    }
+
+    button.soft {
+      background: var(--accent-soft);
+      border-color: transparent;
+      color: var(--accent);
+    }
+
+    .btn-bar {
       display: flex;
       flex-wrap: wrap;
       gap: 8px;
-      margin-top: 8px;
+      margin-top: 6px;
     }
 
-    .status-banner {
-      margin-top: 10px;
+    .alert {
+      margin-top: 12px;
       padding: 10px 12px;
-      border-radius: 10px;
-      font-size: 0.86rem;
-      background: var(--accent-soft);
-      color: var(--accent);
+      border-radius: var(--radius-sm);
+      font-size: 0.84rem;
       display: none;
     }
 
-    .status-banner.error {
+    .alert.ok {
+      display: block;
+      background: var(--accent-soft);
+      color: var(--accent);
+    }
+
+    .alert.err {
+      display: block;
       background: var(--danger-soft);
       color: var(--danger);
-      display: block;
     }
 
-    .status-banner.ok {
-      display: block;
-    }
-
-    .preview-box {
+    .panel-tabs {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 6px;
+      background: var(--surface-alt);
+      padding: 4px;
+      border-radius: var(--radius-sm);
       border: 1px solid var(--border);
-      border-radius: 12px;
-      padding: 16px;
+      margin-bottom: 14px;
+    }
+
+    .panel-tab {
+      min-width: 0;
+      padding: 8px 6px;
+      border: none;
+      background: transparent;
+      color: var(--muted);
+      font-size: 0.82rem;
+      font-weight: 600;
+      border-radius: 8px;
+      text-align: center;
+      cursor: pointer;
+    }
+
+    .panel-tab.active {
       background: var(--surface);
+      color: var(--text);
+      box-shadow: 0 1px 4px rgba(15, 23, 42, 0.08);
+    }
+
+    .panel-view {
+      display: none;
+    }
+
+    .panel-view.active {
+      display: block;
+    }
+
+    .preview-meta {
+      font-size: 0.8rem;
+      color: var(--muted);
+      margin-bottom: 8px;
+    }
+
+    .preview-paper {
+      border: 1px solid var(--border);
+      background: var(--surface-alt);
+      border-radius: var(--radius-sm);
+      padding: 14px;
       min-height: 220px;
+      max-height: 440px;
+      overflow-y: auto;
       white-space: pre-wrap;
       word-break: break-word;
+      font-size: 0.9rem;
     }
 
-    .preview-box[dir="rtl"] {
+    .preview-paper[dir="rtl"] {
       text-align: right;
     }
 
-    .item-list {
+    .stack {
       display: grid;
       gap: 10px;
-      margin-top: 10px;
+      margin-top: 12px;
     }
 
-    .item-card {
+    .subcard {
       border: 1px solid var(--border);
-      border-radius: 12px;
+      background: var(--surface-alt);
+      border-radius: var(--radius-sm);
       padding: 12px;
-      background: var(--surface-soft);
     }
 
-    .item-meta {
-      font-size: 0.78rem;
+    .submeta {
+      font-size: 0.76rem;
       color: var(--muted);
       margin-bottom: 4px;
     }
 
-    .item-title {
+    .subtitle {
+      font-size: 0.94rem;
       font-weight: 700;
-      font-size: 0.96rem;
       margin: 0 0 4px;
     }
 
-    .item-summary {
-      font-size: 0.88rem;
-      margin: 0 0 8px;
-      color: var(--text);
-    }
-
-    .disc-box {
-      margin-top: 14px;
-      padding-top: 12px;
-      border-top: 1px solid var(--border);
-    }
-
-    .disc-item {
-      padding: 8px 10px;
-      border-radius: 8px;
-      background: var(--surface-soft);
-      margin-bottom: 8px;
+    .subbody {
       font-size: 0.86rem;
+      margin: 0 0 8px;
+      white-space: pre-wrap;
+      word-break: break-word;
     }
 
-    .footer-note {
-      max-width: 1080px;
-      margin: 0 auto 28px;
+    .footer {
+      max-width: 1120px;
+      margin: 8px auto 0;
       padding: 0 16px;
-      font-size: 0.8rem;
+      font-size: 0.78rem;
       color: var(--muted);
+      text-align: center;
     }
 
     @media print {
-      .topbar, .builder-col, .disc-box, .no-print {
+      .topbar, .builder-panel, .panel-tabs, .btn-bar, .footer, .no-print {
         display: none !important;
       }
-      body, .wrap, .card, .preview-box {
+      body, .main-grid, .card, .panel-view, .preview-paper {
+        display: block !important;
         background: #ffffff !important;
         color: #000000 !important;
         border: none !important;
         box-shadow: none !important;
+        max-height: none !important;
+        overflow: visible !important;
         padding: 0 !important;
         margin: 0 !important;
-        max-width: 100% !important;
+        width: 100% !important;
       }
     }
   </style>
@@ -344,31 +433,32 @@
         <h1>PustakaKita</h1>
         <p>Ruang Karya, Akademik &amp; Layanan Presisi — Tanpa Beban &amp; Tanpa Potongan</p>
       </div>
-      <div class="controls">
-        <select id="themeSelect" aria-label="Tema tampilan" style="width:auto;padding:7px 10px;">
+      <div class="toolbar">
+        <select id="themeSelect" aria-label="Tema tampilan">
           <option value="light">Terang</option>
           <option value="sepia">Sepia</option>
           <option value="dark">Gelap</option>
         </select>
-        <button type="button" id="readerToggleBtn" class="soft">Mode Baca</button>
+        <button type="button" id="readerBtn" class="soft">Fokus Baca</button>
         <button type="button" id="printBtn" class="soft">Cetak / PDF</button>
       </div>
     </div>
   </header>
 
-  <main class="wrap">
-    <!-- Kolom Penyusun Presisi -->
-    <section class="card builder-col" id="builderCol">
-      <h2>Penyusun Presisi</h2>
-      <p class="hint">Pilih peran, atur format keluaran, lalu simpan ke rak atau cetak langsung.</p>
-
-      <div class="role-tabs" role="tablist" aria-label="Pilih peran">
-        <button type="button" class="role-tab active" data-role="guru_dosen">Guru &amp; Dosen</button>
-        <button type="button" class="role-tab" data-role="mahasiswa">Mahasiswa</button>
-        <button type="button" class="role-tab" data-role="umum_usaha">Umum &amp; Usaha</button>
+  <main class="main-grid">
+    <section class="card builder-panel" id="builderPanel">
+      <div class="card-head">
+        <h2>Penyusun Presisi</h2>
+        <p>Pilih peran, tentukan format keluaran, lalu simpan ke rak atau cetak.</p>
       </div>
 
-      <div class="grid-2">
+      <div class="role-group" role="tablist" aria-label="Pilih peran">
+        <button type="button" class="role-btn active" data-role="guru_dosen">Guru &amp; Dosen</button>
+        <button type="button" class="role-btn" data-role="mahasiswa">Mahasiswa</button>
+        <button type="button" class="role-btn" data-role="umum_usaha">Umum &amp; Usaha</button>
+      </div>
+
+      <div class="form-row-2">
         <div class="field">
           <label for="categoryInput">Jenis Kebutuhan</label>
           <select id="categoryInput">
@@ -382,23 +472,23 @@
 
         <div class="field">
           <label for="subjectInput">Jenjang / Mata Kuliah / Bidang</label>
-          <input id="subjectInput" type="text" placeholder="Contoh: S1 Akuntansi / SMA / Usaha Rumahan" />
+          <input id="subjectInput" type="text" placeholder="Contoh: S1 Manajemen / SMA / Usaha" />
         </div>
       </div>
 
       <div class="field">
         <label for="titleInput">Judul atau Topik Utama</label>
-        <input id="titleInput" type="text" placeholder="Contoh: Evaluasi Strategi Produk Kompetitif" />
+        <input id="titleInput" type="text" placeholder="Contoh: Strategi Produk Kompetitif" />
       </div>
 
-      <div class="grid-2">
+      <div class="form-row-2">
         <div class="field">
           <label for="paperSizeInput">Ukuran Cetak / Format</label>
           <select id="paperSizeInput">
             <option value="A4">Kertas A4</option>
             <option value="F4">Kertas F4 (Folio)</option>
             <option value="Letter">Kertas Letter</option>
-            <option value="Layar / Ringkas">Ringkas Layar / Catatan</option>
+            <option value="Ringkas">Ringkas Layar / Catatan</option>
           </select>
         </div>
 
@@ -411,12 +501,12 @@
         </div>
       </div>
 
-      <div class="grid-2">
+      <div class="form-row-2">
         <div class="field">
           <label for="visibilityInput">Penyimpanan Rak</label>
           <select id="visibilityInput">
-            <option value="shared">Rak Publik (Terbuka &amp; Diskusi)</option>
-            <option value="private">Rak Pribadi (Sesi Perangkat Ini)</option>
+            <option value="shared">Rak Publik (Terbuka)</option>
+            <option value="private">Rak Pribadi (Perangkat Ini)</option>
           </select>
         </div>
 
@@ -432,378 +522,451 @@
 
       <div class="field">
         <label for="contentInput">Poin Utama / Isi / Catatan</label>
-        <textarea id="contentInput" placeholder="Tuliskan poin utama, tujuan pembelajaran, rumusan masalah, atau detail kebutuhan..."></textarea>
+        <textarea id="contentInput" placeholder="Tuliskan poin utama, tujuan, rumusan masalah, atau catatan layanan..."></textarea>
       </div>
 
-      <div class="actions-row">
-        <button type="button" class="primary" id="buildPreviewBtn">Susun Draf Presisi</button>
-        <button type="button" id="saveItemBtn">Simpan ke Rak</button>
-        <button type="button" id="clearFormBtn">Bersihkan</button>
+      <div class="btn-bar">
+        <button type="button" class="primary" id="previewBtn">Susun Draf</button>
+        <button type="button" id="saveBtn">Simpan ke Rak</button>
+        <button type="button" id="resetBtn">Bersihkan</button>
       </div>
 
-      <div id="statusBanner" class="status-banner" role="status" aria-live="polite"></div>
+      <div id="statusBox" class="alert" role="status" aria-live="polite"></div>
     </section>
 
-    <!-- Kolom Pratinjau Cetak, Rak & Diskusi -->
-    <section class="card" id="outputCol">
-      <h2>Pratinjau Siap Cetak</h2>
-      <p class="hint" id="metaHint">Format: Kertas A4 • Peran: Guru &amp; Dosen</p>
-      <div id="previewBox" class="preview-box" dir="ltr">Draf hasil susunan akan tampil di sini sebelum dicetak atau disimpan.</div>
+    <section class="card" id="outputPanel">
+      <div class="panel-tabs" role="tablist" aria-label="Tampilan keluaran">
+        <button type="button" class="panel-tab active" data-tab="preview">Pratinjau Cetak</button>
+        <button type="button" class="panel-tab" data-tab="shelf">Rak Tersimpan</button>
+        <button type="button" class="panel-tab" data-tab="discuss">Diskusi</button>
+      </div>
 
-      <div class="disc-box">
-        <h2>Rak Tersimpan di Supabase</h2>
-        <div class="actions-row" style="margin-bottom:8px;">
-          <button type="button" id="refreshItemsBtn" class="soft">Muat Ulang Rak</button>
+      <div id="view-preview" class="panel-view active">
+        <div class="preview-meta" id="metaLine">Format: Kertas A4 • Peran: Guru &amp; Dosen • Arah: LTR</div>
+        <div id="previewPaper" class="preview-paper" dir="ltr">Draf hasil susunan akan tampil di sini sebelum dicetak atau disimpan.</div>
+      </div>
+
+      <div id="view-shelf" class="panel-view">
+        <div class="btn-bar" style="margin-top:0;">
+          <button type="button" class="soft" id="reloadShelfBtn">Muat Ulang Rak</button>
         </div>
-        <div id="itemsList" class="item-list">
-          <div class="item-meta">Memuat data rak...</div>
+        <div id="shelfList" class="stack">
+          <div class="submeta">Memuat data rak...</div>
         </div>
       </div>
 
-      <div class="disc-box">
-        <h2>Ruang Diskusi Publik</h2>
-        <div class="grid-2">
+      <div id="view-discuss" class="panel-view">
+        <div class="form-row-2">
           <div class="field">
-            <label for="discNickInput">Nama / Panggilan</label>
-            <input id="discNickInput" type="text" placeholder="Contoh: Pengajar / Mahasiswa / Warga" />
+            <label for="discNick">Nama / Panggilan</label>
+            <input id="discNick" type="text" placeholder="Contoh: Pengajar / Warga" />
           </div>
           <div class="field">
-            <label for="discTopicInput">Topik Diskusi</label>
-            <input id="discTopicInput" type="text" placeholder="Contoh: Akademik / Usaha / Umum" />
+            <label for="discTopic">Topik Diskusi</label>
+            <input id="discTopic" type="text" placeholder="Contoh: Akademik / Usaha" />
           </div>
         </div>
         <div class="field">
-          <label for="discMsgInput">Pesan Diskusi</label>
-          <textarea id="discMsgInput" style="min-height:76px;" placeholder="Tulis pertanyaan, masukan, atau catatan berbagi..."></textarea>
+          <label for="discMessage">Pesan Diskusi</label>
+          <textarea id="discMessage" style="min-height:80px;" placeholder="Tulis pertanyaan, masukan, atau catatan berbagi..."></textarea>
         </div>
-        <div class="actions-row">
-          <button type="button" id="sendDiscBtn" class="primary">Kirim ke Diskusi</button>
-          <button type="button" id="refreshDiscBtn">Segarkan Diskusi</button>
+        <div class="btn-bar" style="margin-top:0;">
+          <button type="button" class="primary" id="sendDiscBtn">Kirim Pesan</button>
+          <button type="button" id="reloadDiscBtn">Segarkan</button>
         </div>
-        <div id="discList" class="item-list"></div>
+        <div id="discList" class="stack"></div>
       </div>
     </section>
   </main>
 
-  <div class="footer-note">
-    PustakaKita berjalan langsung di browser tanpa pungutan biaya platform. Pastikan Project URL dan anon key Supabase sudah diisi pada skrip.
-  </div>
+  <footer class="footer" id="footerNote">
+    PustakaKita terhubung ke Supabase &amp; berjalan langsung di browser tanpa pungutan biaya platform.
+  </footer>
 
   <script>
-    // GANTI NILAI DI BAWAH DENGAN DATA PROYEK SUPABASE KAMU
-    const SUPABASE_URL = "https://GANTI_PROJECT_REF.supabase.co";
-    const SUPABASE_ANON_KEY = "GANTI_ANON_PUBLIC_KEY";
+    const SUPABASE_URL = "https://fnytxfzkazyaecjypxxr.supabase.co";
+    const SUPABASE_ANON_KEY = "sb_publishable_hS1bH5nh8NIcngbMxtb7ag_o7w2O1IP";
 
-    const SESSION_STORAGE_KEY = "pustakakita_session_key_v1";
-    const THEME_STORAGE_KEY = "pustakakita_theme_v1";
+    const SESSION_KEY_STORE = "pustakakita_session_key_v1";
+    const THEME_KEY_STORE = "pustakakita_theme_v1";
+    const LOCAL_SHELF_STORE = "pustakakita_local_shelf_v1";
+    const LOCAL_DISC_STORE = "pustakakita_local_disc_v1";
 
     function getSessionKey() {
-      let key = localStorage.getItem(SESSION_STORAGE_KEY);
+      let key = localStorage.getItem(SESSION_KEY_STORE);
       if (!key || key.length < 8) {
-        const rand = crypto.randomUUID ? crypto.randomUUID() : String(Date.now()) + "-" + Math.random().toString(36).slice(2);
+        const rand = crypto.randomUUID ? crypto.randomUUID() : (Date.now() + "-" + Math.random().toString(36).slice(2));
         key = "pk_sess_" + rand;
-        localStorage.setItem(SESSION_STORAGE_KEY, key);
+        localStorage.setItem(SESSION_KEY_STORE, key);
       }
       return key;
     }
 
     const sessionKey = getSessionKey();
-    let currentRole = "guru_dosen";
-    let readerMode = false;
+    let activeRole = "guru_dosen";
+    let focusReader = false;
 
-    const el = (id) => document.getElementById(id);
+    const $ = (id) => document.getElementById(id);
 
-    function setBanner(msg, isError = false) {
-      const box = el("statusBanner");
-      if (!msg) {
-        box.className = "status-banner";
+    function showAlert(message, isError = false) {
+      const box = $("statusBox");
+      if (!message) {
+        box.className = "alert";
         box.textContent = "";
         return;
       }
-      box.textContent = msg;
-      box.className = isError ? "status-banner error" : "status-banner ok";
+      box.textContent = message;
+      box.className = isError ? "alert err" : "alert ok";
     }
 
-    function isConfigured() {
-      return (
-        SUPABASE_URL &&
-        !SUPABASE_URL.includes("GANTI_PROJECT_REF") &&
-        SUPABASE_ANON_KEY &&
-        !SUPABASE_ANON_KEY.includes("GANTI_ANON_PUBLIC_KEY")
-      );
+    function hasSupabaseConfig() {
+      return Boolean(SUPABASE_URL && SUPABASE_ANON_KEY);
     }
 
-    async function sbFetch(path, options = {}) {
-      if (!isConfigured()) {
-        throw new Error("Isi SUPABASE_URL dan SUPABASE_ANON_KEY di dalam index.html terlebih dahulu.");
+    function readLocal(key) {
+      try {
+        const parsed = JSON.parse(localStorage.getItem(key) || "[]");
+        return Array.isArray(parsed) ? parsed : [];
+      } catch (_) {
+        return [];
       }
-      const headers = {
-        apikey: SUPABASE_ANON_KEY,
-        Authorization: "Bearer " + SUPABASE_ANON_KEY,
-        "Content-Type": "application/json",
-        "x-session-key": sessionKey,
-        ...(options.headers || {})
-      };
-      const res = await fetch(SUPABASE_URL + path, { ...options, headers });
+    }
+
+    function writeLocal(key, list) {
+      try {
+        localStorage.setItem(key, JSON.stringify(list.slice(0, 40)));
+      } catch (_) {}
+    }
+
+    async function apiRequest(path, options = {}) {
+      if (!hasSupabaseConfig()) {
+        throw new Error("Konfigurasi Supabase belum tersedia.");
+      }
+      const res = await fetch(SUPABASE_URL + path, {
+        ...options,
+        headers: {
+          apikey: SUPABASE_ANON_KEY,
+          Authorization: "Bearer " + SUPABASE_ANON_KEY,
+          "Content-Type": "application/json",
+          "x-session-key": sessionKey,
+          ...(options.headers || {})
+        }
+      });
       if (!res.ok) {
         const errText = await res.text();
         throw new Error(errText || ("HTTP " + res.status));
       }
       if (res.status === 204) return null;
-      const text = await res.text();
-      return text ? JSON.parse(text) : null;
+      const txt = await res.text();
+      return txt ? JSON.parse(txt) : null;
     }
 
-    function roleLabel(role) {
+    function roleName(role) {
       if (role === "mahasiswa") return "Mahasiswa";
       if (role === "umum_usaha") return "Umum & Usaha";
       return "Guru & Dosen";
     }
 
-    function computeExpiresAt(ttlValue) {
+    function expiresFromTtl(ttl) {
       const now = Date.now();
-      if (ttlValue === "7d") return new Date(now + 7 * 24 * 60 * 60 * 1000).toISOString();
-      if (ttlValue === "30d") return new Date(now + 30 * 24 * 60 * 60 * 1000).toISOString();
+      if (ttl === "7d") return new Date(now + 7 * 86400000).toISOString();
+      if (ttl === "30d") return new Date(now + 30 * 86400000).toISOString();
       return null;
     }
 
-    function buildFormattedDraft() {
-      const title = (el("titleInput").value || "Dokumen Tanpa Judul").trim();
-      const subject = (el("subjectInput").value || "Umum").trim();
-      const category = el("categoryInput").value;
-      const paperSize = el("paperSizeInput").value;
-      const dir = el("dirInput").value;
-      const rawBody = (el("contentInput").value || "").trim();
+    function switchTab(tabName) {
+      document.querySelectorAll(".panel-tab").forEach((b) => {
+        b.classList.toggle("active", b.dataset.tab === tabName);
+      });
+      document.querySelectorAll(".panel-view").forEach((v) => {
+        v.classList.toggle("active", v.id === "view-" + tabName);
+      });
+    }
 
-      el("metaHint").textContent = `Format: ${paperSize} • Peran: ${roleLabel(currentRole)} • Arah: ${dir.toUpperCase()}`;
-      el("previewBox").setAttribute("dir", dir);
+    function renderDraft() {
+      const title = ($("titleInput").value || "Dokumen Tanpa Judul").trim();
+      const subject = ($("subjectInput").value || "Umum").trim();
+      const category = $("categoryInput").value;
+      const paper = $("paperSizeInput").value;
+      const dir = $("dirInput").value;
+      const raw = ($("contentInput").value || "").trim();
 
-      const lines = rawBody
-        ? rawBody.split(/\r?\n/).map((l) => l.trim()).filter(Boolean)
+      $("metaLine").textContent = `Format: ${paper} • Peran: ${roleName(activeRole)} • Arah: ${dir.toUpperCase()}`;
+      $("previewPaper").setAttribute("dir", dir);
+
+      const points = raw
+        ? raw.split(/\r?\n/).map((line) => line.trim()).filter(Boolean)
         : ["Belum ada poin isi ditambahkan."];
 
-      const formattedBody = lines.map((line, idx) => `${idx + 1}. ${line}`).join("\n");
-
-      const text = [
-        `PUSTAKAKITA — DOKUMEN TERSTRUKTUR (${paperSize})`,
-        `Peran        : ${roleLabel(currentRole)}`,
+      const bodyLines = points.map((pt, i) => `${i + 1}. ${pt}`).join("\n");
+      const output = [
+        `PUSTAKAKITA — DOKUMEN TERSTRUKTUR (${paper})`,
+        `Peran        : ${roleName(activeRole)}`,
         `Kategori     : ${category}`,
         `Bidang/Kelas : ${subject}`,
         `Judul        : ${title}`,
         `Tanggal      : ${new Date().toLocaleDateString("id-ID", { dateStyle: "full" })}`,
-        "--------------------------------------------------",
+        "----------------------------------------",
         "",
-        formattedBody
+        bodyLines
       ].join("\n");
 
-      el("previewBox").textContent = text;
-      return text;
+      $("previewPaper").textContent = output;
+      return output;
     }
 
-    async function loadItems() {
-      const listEl = el("itemsList");
-      if (!isConfigured()) {
-        listEl.innerHTML = `<div class="item-meta">Lengkapi SUPABASE_URL dan SUPABASE_ANON_KEY untuk memuat data rak.</div>`;
+    function renderShelfRows(rows) {
+      const box = $("shelfList");
+      if (!rows || !rows.length) {
+        box.innerHTML = `<div class="submeta">Belum ada item tersimpan di rak.</div>`;
+        return;
+      }
+      box.innerHTML = rows.map((r) => `
+        <article class="subcard">
+          <div class="submeta">${esc(r.category || "umum")} • ${esc(r.visibility || "shared")} • ${esc(r.subject_or_genre || "-")}</div>
+          <h3 class="subtitle">${esc(r.title)}</h3>
+          <p class="subbody">${esc(r.summary || "")}</p>
+          <button type="button" onclick="openShelfItem('${escAttr(r.id)}')">Buka ke Pratinjau</button>
+        </article>
+      `).join("");
+    }
+
+    async function loadShelf() {
+      const localRows = readLocal(LOCAL_SHELF_STORE);
+      if (!hasSupabaseConfig()) {
+        renderShelfRows(localRows);
         return;
       }
       try {
-        const rows = await sbFetch(
-          "/rest/v1/pustaka_items?select=id,title,category,subject_or_genre,visibility,summary,created_at&order=created_at.desc&limit=15"
+        const rows = await apiRequest(
+          "/rest/v1/pustaka_items?select=id,title,category,subject_or_genre,visibility,summary,payload,created_at&order=created_at.desc&limit=15"
         );
-        if (!rows || !rows.length) {
-          listEl.innerHTML = `<div class="item-meta">Belum ada item tersimpan di rak.</div>`;
-          return;
-        }
-        listEl.innerHTML = rows.map((r) => `
-          <div class="item-card">
-            <div class="item-meta">${escapeHtml(r.category || "umum")} • ${escapeHtml(r.visibility || "shared")} • ${escapeHtml(r.subject_or_genre || "-")}</div>
-            <div class="item-title">${escapeHtml(r.title)}</div>
-            <div class="item-summary">${escapeHtml(r.summary || "")}</div>
-            <button type="button" onclick="loadItemIntoPreview('${escapeAttr(r.id)}')">Buka ke Pratinjau</button>
-          </div>
-        `).join("");
-      } catch (err) {
-        listEl.innerHTML = `<div class="item-meta">Gagal memuat rak: ${escapeHtml(err.message)}</div>`;
+        const list = Array.isArray(rows) ? rows : [];
+        writeLocal(LOCAL_SHELF_STORE, list);
+        renderShelfRows(list);
+      } catch (e) {
+        renderShelfRows(localRows);
+        showAlert("Catatan rak dari lokal; sinkronisasi Supabase: " + e.message, true);
       }
     }
 
-    window.loadItemIntoPreview = async function (id) {
-      try {
-        const rows = await sbFetch(`/rest/v1/pustaka_items?id=eq.${encodeURIComponent(id)}&select=*&limit=1`);
-        if (!rows || !rows.length) return;
-        const item = rows[0];
-        el("titleInput").value = item.title || "";
-        el("subjectInput").value = item.subject_or_genre || "";
-        el("contentInput").value = (item.payload && item.payload.raw_body) ? item.payload.raw_body : (item.summary || "");
-        const draftText = (item.payload && item.payload.formatted_text) ? item.payload.formatted_text : buildFormattedDraft();
-        el("previewBox").setAttribute("dir", (item.payload && item.payload.dir) || "ltr");
-        el("previewBox").textContent = draftText;
-        setBanner("Item dimuat ke pratinjau.", false);
-      } catch (err) {
-        setBanner("Gagal membuka item: " + err.message, true);
+    window.openShelfItem = async function (id) {
+      let item = readLocal(LOCAL_SHELF_STORE).find((x) => String(x.id) === String(id)) || null;
+      if (hasSupabaseConfig()) {
+        try {
+          const rows = await apiRequest(`/rest/v1/pustaka_items?id=eq.${encodeURIComponent(id)}&select=*&limit=1`);
+          if (rows && rows.length) item = rows[0];
+        } catch (_) {}
       }
+      if (!item) return;
+      $("titleInput").value = item.title || "";
+      $("subjectInput").value = item.subject_or_genre || "";
+      $("contentInput").value = (item.payload && item.payload.raw_body) ? item.payload.raw_body : (item.summary || "");
+      const text = (item.payload && item.payload.formatted_text) ? item.payload.formatted_text : renderDraft();
+      $("previewPaper").setAttribute("dir", (item.payload && item.payload.dir) || "ltr");
+      $("previewPaper").textContent = text;
+      switchTab("preview");
+      showAlert("Item dibuka ke pratinjau.", false);
     };
 
-    async function saveItem() {
-      const title = el("titleInput").value.trim();
+    async function saveToShelf() {
+      const title = $("titleInput").value.trim();
       if (!title) {
-        setBanner("Judul atau topik utama wajib diisi sebelum menyimpan.", true);
+        showAlert("Judul atau topik utama wajib diisi sebelum menyimpan.", true);
         return;
       }
-      const formattedText = buildFormattedDraft();
-      const rawBody = el("contentInput").value.trim();
+      const formattedText = renderDraft();
+      const rawBody = $("contentInput").value.trim();
       const summary = rawBody ? rawBody.slice(0, 220) : title;
+      const generatedId = crypto.randomUUID ? crypto.randomUUID() : ("loc-" + Date.now());
 
-      const payloadObj = {
-        id: crypto.randomUUID ? crypto.randomUUID() : undefined,
+      const body = {
+        id: generatedId,
         owner_session: sessionKey,
         title,
-        category: el("categoryInput").value,
-        subject_or_genre: el("subjectInput").value.trim(),
-        visibility: el("visibilityInput").value,
+        category: $("categoryInput").value,
+        subject_or_genre: $("subjectInput").value.trim(),
+        visibility: $("visibilityInput").value,
         summary,
-        expires_at: computeExpiresAt(el("ttlInput").value),
+        expires_at: expiresFromTtl($("ttlInput").value),
         payload: {
-          role: currentRole,
-          paper_size: el("paperSizeInput").value,
-          dir: el("dirInput").value,
+          role: activeRole,
+          paper_size: $("paperSizeInput").value,
+          dir: $("dirInput").value,
           raw_body: rawBody,
           formatted_text: formattedText
         }
       };
 
-      if (!payloadObj.id) delete payloadObj.id;
+      const currentLocal = readLocal(LOCAL_SHELF_STORE);
+      writeLocal(LOCAL_SHELF_STORE, [body, ...currentLocal]);
+
+      if (!hasSupabaseConfig()) {
+        showAlert("Tersimpan di perangkat ini.", false);
+        renderShelfRows(readLocal(LOCAL_SHELF_STORE));
+        return;
+      }
 
       try {
-        setBanner("Menyimpan ke rak Supabase...", false);
-        await sbFetch("/rest/v1/pustaka_items", {
+        showAlert("Menyimpan ke Supabase...", false);
+        await apiRequest("/rest/v1/pustaka_items", {
           method: "POST",
           headers: { Prefer: "return=representation" },
-          body: JSON.stringify(payloadObj)
+          body: JSON.stringify(body)
         });
-        setBanner("Berhasil disimpan ke rak PustakaKita.", false);
-        await loadItems();
-      } catch (err) {
-        setBanner("Gagal menyimpan: " + err.message, true);
+        showAlert("Tersimpan ke rak Supabase PustakaKita.", false);
+        await loadShelf();
+      } catch (e) {
+        showAlert("Tersimpan lokal; gagal sinkron Supabase: " + e.message, true);
+        renderShelfRows(readLocal(LOCAL_SHELF_STORE));
       }
     }
 
+    function renderDiscRows(rows) {
+      const box = $("discList");
+      if (!rows || !rows.length) {
+        box.innerHTML = `<div class="submeta">Belum ada pesan diskusi.</div>`;
+        return;
+      }
+      box.innerHTML = rows.map((d) => {
+        const sender = d.author_label || d.nickname || "Warga";
+        return `
+          <article class="subcard">
+            <div class="submeta"><strong>${esc(sender)}</strong> • ${esc(d.topic || "Umum")}</div>
+            <p class="subbody" style="margin-bottom:0;">${esc(d.message)}</p>
+          </article>
+        `;
+      }).join("");
+    }
+
     async function loadDiscussions() {
-      const listEl = el("discList");
-      if (!isConfigured()) {
-        listEl.innerHTML = `<div class="item-meta">Lengkapi konfigurasi Supabase untuk memuat diskusi.</div>`;
+      const localRows = readLocal(LOCAL_DISC_STORE);
+      if (!hasSupabaseConfig()) {
+        renderDiscRows(localRows);
         return;
       }
       try {
-        const rows = await sbFetch(
+        const rows = await apiRequest(
           "/rest/v1/pustaka_discussions?select=id,nickname,author_label,topic,message,created_at&is_hidden=eq.false&order=created_at.desc&limit=20"
         );
-        if (!rows || !rows.length) {
-          listEl.innerHTML = `<div class="item-meta">Belum ada pesan diskusi.</div>`;
-          return;
-        }
-        listEl.innerHTML = rows.map((d) => {
-          const who = d.author_label || d.nickname || "Warga";
-          return `
-            <div class="disc-item">
-              <div class="item-meta"><strong>${escapeHtml(who)}</strong> • ${escapeHtml(d.topic || "Umum")}</div>
-              <div>${escapeHtml(d.message)}</div>
-            </div>
-          `;
-        }).join("");
-      } catch (err) {
-        listEl.innerHTML = `<div class="item-meta">Gagal memuat diskusi: ${escapeHtml(err.message)}</div>`;
+        const list = Array.isArray(rows) ? rows : [];
+        writeLocal(LOCAL_DISC_STORE, list);
+        renderDiscRows(list);
+      } catch (e) {
+        renderDiscRows(localRows);
+        showAlert("Diskusi dari lokal; sinkronisasi Supabase: " + e.message, true);
       }
     }
 
     async function sendDiscussion() {
-      const msg = el("discMsgInput").value.trim();
+      const msg = $("discMessage").value.trim();
       if (!msg) {
-        setBanner("Pesan diskusi tidak boleh kosong.", true);
+        showAlert("Pesan diskusi tidak boleh kosong.", true);
         return;
       }
-      const nick = (el("discNickInput").value || "Warga").trim().slice(0, 80);
-      const topic = (el("discTopicInput").value || "Umum").trim().slice(0, 80);
+      const nick = ($("discNick").value || "Warga").trim().slice(0, 80);
+      const topic = ($("discTopic").value || "Umum").trim().slice(0, 80);
+      const itemPayload = {
+        id: crypto.randomUUID ? crypto.randomUUID() : ("disc-" + Date.now()),
+        nickname: nick,
+        author_label: nick,
+        topic,
+        message: msg,
+        is_hidden: false
+      };
+
+      writeLocal(LOCAL_DISC_STORE, [itemPayload, ...readLocal(LOCAL_DISC_STORE)]);
+      $("discMessage").value = "";
+
+      if (!hasSupabaseConfig()) {
+        showAlert("Pesan tersimpan di perangkat ini.", false);
+        renderDiscRows(readLocal(LOCAL_DISC_STORE));
+        return;
+      }
 
       try {
-        setBanner("Mengirim pesan diskusi...", false);
-        await sbFetch("/rest/v1/pustaka_discussions", {
+        showAlert("Mengirim pesan ke diskusi...", false);
+        await apiRequest("/rest/v1/pustaka_discussions", {
           method: "POST",
           headers: { Prefer: "return=representation" },
-          body: JSON.stringify({
-            nickname: nick,
-            author_label: nick,
-            topic,
-            message: msg,
-            is_hidden: false
-          })
+          body: JSON.stringify(itemPayload)
         });
-        el("discMsgInput").value = "";
-        setBanner("Pesan diskusi terkirim.", false);
+        showAlert("Pesan terkirim ke diskusi.", false);
         await loadDiscussions();
-      } catch (err) {
-        setBanner("Gagal mengirim diskusi: " + err.message, true);
+      } catch (e) {
+        showAlert("Tersimpan lokal; gagal sinkron Supabase: " + e.message, true);
+        renderDiscRows(readLocal(LOCAL_DISC_STORE));
       }
     }
 
-    function escapeHtml(str) {
-      return String(str || "")
+    function esc(s) {
+      return String(s || "")
         .replace(/&/g, "&amp;")
         .replace(/</g, "&lt;")
         .replace(/>/g, "&gt;")
         .replace(/"/g, "&quot;");
     }
 
-    function escapeAttr(str) {
-      return String(str || "").replace(/'/g, "&#39;").replace(/"/g, "&quot;");
+    function escAttr(s) {
+      return String(s || "").replace(/'/g, "&#39;").replace(/"/g, "&quot;");
     }
 
-    // Event bindings
-    document.querySelectorAll(".role-tab").forEach((btn) => {
+    document.querySelectorAll(".role-btn").forEach((btn) => {
       btn.addEventListener("click", () => {
-        document.querySelectorAll(".role-tab").forEach((b) => b.classList.remove("active"));
+        document.querySelectorAll(".role-btn").forEach((b) => b.classList.remove("active"));
         btn.classList.add("active");
-        currentRole = btn.dataset.role;
-        buildFormattedDraft();
+        activeRole = btn.dataset.role;
+        renderDraft();
       });
     });
 
-    el("buildPreviewBtn").addEventListener("click", buildFormattedDraft);
-    el("saveItemBtn").addEventListener("click", saveItem);
-    el("clearFormBtn").addEventListener("click", () => {
-      el("titleInput").value = "";
-      el("subjectInput").value = "";
-      el("contentInput").value = "";
-      setBanner("", false);
-      buildFormattedDraft();
+    document.querySelectorAll(".panel-tab").forEach((tab) => {
+      tab.addEventListener("click", () => switchTab(tab.dataset.tab));
     });
 
-    el("refreshItemsBtn").addEventListener("click", loadItems);
-    el("sendDiscBtn").addEventListener("click", sendDiscussion);
-    el("refreshDiscBtn").addEventListener("click", loadDiscussions);
-    el("printBtn").addEventListener("click", () => {
-      buildFormattedDraft();
+    $("previewBtn").addEventListener("click", () => {
+      renderDraft();
+      switchTab("preview");
+    });
+
+    $("saveBtn").addEventListener("click", saveToShelf);
+
+    $("resetBtn").addEventListener("click", () => {
+      $("titleInput").value = "";
+      $("subjectInput").value = "";
+      $("contentInput").value = "";
+      showAlert("", false);
+      renderDraft();
+    });
+
+    $("reloadShelfBtn").addEventListener("click", loadShelf);
+    $("sendDiscBtn").addEventListener("click", sendDiscussion);
+    $("reloadDiscBtn").addEventListener("click", loadDiscussions);
+
+    $("printBtn").addEventListener("click", () => {
+      renderDraft();
+      switchTab("preview");
       window.print();
     });
 
-    el("readerToggleBtn").addEventListener("click", () => {
-      readerMode = !readerMode;
-      el("builderCol").style.display = readerMode ? "none" : "";
-      el("readerToggleBtn").textContent = readerMode ? "Tampilkan Penyusun" : "Mode Baca";
+    $("readerBtn").addEventListener("click", () => {
+      focusReader = !focusReader;
+      $("builderPanel").style.display = focusReader ? "none" : "";
+      $("readerBtn").textContent = focusReader ? "Tampilkan Penyusun" : "Fokus Baca";
+      if (focusReader) switchTab("preview");
     });
 
-    const savedTheme = localStorage.getItem(THEME_STORAGE_KEY) || "light";
+    const savedTheme = localStorage.getItem(THEME_KEY_STORE) || "light";
     document.documentElement.setAttribute("data-theme", savedTheme);
-    el("themeSelect").value = savedTheme;
-    el("themeSelect").addEventListener("change", (e) => {
+    $("themeSelect").value = savedTheme;
+    $("themeSelect").addEventListener("change", (e) => {
       const t = e.target.value;
       document.documentElement.setAttribute("data-theme", t);
-      localStorage.setItem(THEME_STORAGE_KEY, t);
+      localStorage.setItem(THEME_KEY_STORE, t);
     });
 
-    // Inisialisasi awal
-    buildFormattedDraft();
-    loadItems();
+    renderDraft();
+    loadShelf();
     loadDiscussions();
   </script>
 </body>

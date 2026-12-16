@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
-  <title>PustakaKita — Chat Solusi, Beasiswa, Harian &amp; Karya</title>
+  <title>PustakaKita — Ruang Chat Terpadu, Pustaka, Dokumen/PPT &amp; Layanan</title>
   <style>
     :root {
       --bg: #f3f5f7;
@@ -71,9 +71,10 @@
     }
 
     .topbar-inner {
-      max-width: 820px;
+      max-width: 860px;
       margin: 0 auto;
       display: flex;
+      flex-wrap: wrap;
       align-items: center;
       justify-content: space-between;
       gap: 8px;
@@ -93,6 +94,7 @@
 
     .top-actions {
       display: flex;
+      flex-wrap: wrap;
       align-items: center;
       gap: 6px;
     }
@@ -116,16 +118,15 @@
     .chat-container {
       flex: 1 1 auto;
       width: 100%;
-      max-width: 820px;
+      max-width: 860px;
       margin: 0 auto;
-      padding: 14px 14px 120px;
+      padding: 14px 14px 128px;
       display: flex;
       flex-direction: column;
       gap: 12px;
     }
 
     .bubble {
-      max-width: 92%;
       border-radius: var(--radius);
       padding: 12px 14px;
       border: 1px solid var(--border);
@@ -137,6 +138,7 @@
 
     .bubble.user {
       align-self: flex-end;
+      max-width: 90%;
       background: var(--user-bubble);
       color: var(--user-ink);
       border-color: transparent;
@@ -144,7 +146,11 @@
 
     .bubble.bot {
       align-self: flex-start;
-      max-width: 100%;
+      width: 100%;
+    }
+
+    .bubble.bot[dir="rtl"] {
+      text-align: right;
     }
 
     .bubble-tools {
@@ -157,7 +163,7 @@
     }
 
     .bubble-tools button {
-      font-size: 0.76rem;
+      font-size: 0.75rem;
       font-weight: 600;
       padding: 5px 9px;
       border-radius: 7px;
@@ -178,7 +184,7 @@
     }
 
     .composer-inner {
-      max-width: 820px;
+      max-width: 860px;
       margin: 0 auto;
       display: flex;
       gap: 8px;
@@ -232,7 +238,7 @@
     }
 
     .sheet-card {
-      max-width: 780px;
+      max-width: 820px;
       margin: 16px auto;
       background: var(--surface);
       color: var(--text);
@@ -255,6 +261,8 @@
         padding: 0 !important;
         margin: 0 !important;
         max-width: 100% !important;
+        break-inside: avoid;
+        page-break-inside: avoid;
       }
     }
   </style>
@@ -264,35 +272,46 @@
     <div class="topbar-inner">
       <div class="brand">
         <h1>PustakaKita</h1>
-        <p>Ketik apa saja—beasiswa, kehidupan sehari-hari, dokumen/PPT, atau diskusi</p>
+        <p>Chat bebas • Cari OpenAlex/Gutendex/OpenLibrary • Dokumen/PPT &amp; Revisi • Beasiswa, Harian &amp; Diskusi</p>
       </div>
       <div class="top-actions">
+        <select id="citeSelect" aria-label="Gaya sitasi">
+          <option value="APA">Sitasi: APA</option>
+          <option value="Bodynote">Sitasi: Bodynote</option>
+          <option value="Footnote">Sitasi: Footnote</option>
+        </select>
+        <select id="paperSelect" aria-label="Ukuran cetak">
+          <option value="A4">Kertas: A4</option>
+          <option value="F4">Kertas: F4</option>
+          <option value="Letter">Kertas: Letter</option>
+          <option value="Custom">Kertas: Custom</option>
+        </select>
         <select id="themeSelect" aria-label="Tema">
           <option value="light">Terang</option>
           <option value="sepia">Sepia</option>
           <option value="dark">Gelap</option>
         </select>
-        <button type="button" id="openSavedBtn">Tersimpan</button>
+        <button type="button" id="openSavedBtn">Rak &amp; Diskusi</button>
         <button type="button" id="printAllBtn">Cetak / PDF</button>
       </div>
     </div>
   </header>
 
   <main class="chat-container" id="chatList">
-    <div class="bubble bot">Halo. Tinggal ketik kebutuhanmu di bawah—misalnya rencana beasiswa, langkah kehidupan sehari-hari, penyusunan dokumen/PPT atau revisi, pencarian rujukan/buku, maupun catatan bersama—lalu langsung aku susunkan hasilnya.</div>
+    <div class="bubble bot">Siap. Ketik apa saja di bawah—mengobrol santai, cari buku/jurnal terbuka ("cari ..."), susun dokumen atau slide PPT ("dokumen ..." / "ppt ..."), revisi bagian tertentu ("revisi ..."), atau rancang beasiswa &amp; kehidupan sehari-hari.</div>
   </main>
 
   <div class="composer">
     <div class="composer-inner">
-      <textarea id="chatInput" rows="1" placeholder="Ketik pesan atau kebutuhanmu di sini..."></textarea>
+      <textarea id="chatInput" rows="1" placeholder="Ketik pesan, perintah, atau kebutuhanmu..."></textarea>
       <button type="button" class="send-btn" id="sendChatBtn">Kirim</button>
     </div>
   </div>
 
-  <div id="savedModal" class="sheet-modal" role="dialog" aria-label="Item tersimpan">
+  <div id="savedModal" class="sheet-modal" role="dialog" aria-label="Rak dan diskusi">
     <div class="sheet-card">
       <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:12px;">
-        <strong>Catatan &amp; Hasil Tersimpan</strong>
+        <strong>Rak Bersama/Privat &amp; Diskusi Publik</strong>
         <button type="button" id="closeModalBtn" style="padding:6px 10px;border-radius:8px;border:1px solid var(--border);background:var(--surface-soft);cursor:pointer;">Tutup</button>
       </div>
       <div id="savedModalContent">Memuat...</div>
@@ -303,9 +322,10 @@
     const SUPABASE_URL = "https://fnytxfzkazyaecjypxxr.supabase.co";
     const SUPABASE_ANON_KEY = "sb_publishable_hS1bH5nh8NIcngbMxtb7ag_o7w2O1IP";
 
-    const SESS_KEY = "pk_chat_sess_v1";
-    const THEME_KEY = "pk_chat_theme_v1";
-    const LOCAL_STORE = "pk_chat_local_v1";
+    const SESS_KEY = "pk_omni_sess_v1";
+    const THEME_KEY = "pk_omni_theme_v1";
+    const LOCAL_ITEMS = "pk_omni_items_v1";
+    const LOCAL_DISC = "pk_omni_disc_v1";
 
     const $ = (id) => document.getElementById(id);
 
@@ -319,7 +339,8 @@
     }
 
     const sessionId = getSession();
-    const generatedReplies = [];
+    const repliesStore = [];
+    let lastDocDraft = "";
 
     function esc(s) {
       return String(s || "")
@@ -346,135 +367,282 @@
       return txt ? JSON.parse(txt) : null;
     }
 
-    function composeResponseFromChat(promptText) {
-      const lower = promptText.toLowerCase();
+    function formatCite(title, author, year, style) {
+      const a = author || "Penulis";
+      const y = year || "2026";
+      if (style === "Footnote") return `¹ ${a}, "${title}" (${y}).`;
+      if (style === "Bodynote") return `(${a.split(",")[0]}, ${y})`;
+      return `${a}. (${y}). ${title}.`;
+    }
 
-      if (lower.includes("beasiswa") || lower.includes("kuliah") || lower.includes("studi") || lower.includes("esai")) {
-        return [
-          "RENCANA BEASISWA & PERSIAPAN STUDI (AKSES SETARA)",
-          "---------------------------------------------------",
-          "Fokus : " + promptText,
+    async function searchOpenCatalog(query) {
+      const q = query.trim();
+      if (!q) return "Sebutkan judul buku, jurnal, novel, atau topik yang ingin dicari.";
+      const tasks = [
+        fetch(`https://api.openalex.org/works?search=${encodeURIComponent(q)}&per-page=3`)
+          .then((r) => r.json())
+          .then((d) => (d.results || []).map((w) => ({
+            src: "OpenAlex (Topik Ilmiah)",
+            title: w.display_name || "Tanpa Judul",
+            author: (w.authorships || []).map((a) => a.author && a.author.display_name).filter(Boolean).slice(0, 2).join(", ") || "Penulis",
+            year: w.publication_year || "n.d."
+          })))
+          .catch(() => []),
+        fetch(`https://gutendex.com/books/?search=${encodeURIComponent(q)}`)
+          .then((r) => r.json())
+          .then((d) => (d.results || []).slice(0, 3).map((b) => ({
+            src: "Gutendex (Novel / Klasik)",
+            title: b.title || "Tanpa Judul",
+            author: (b.authors || []).map((a) => a.name).join(", ") || "Penulis",
+            year: "Terbuka"
+          })))
+          .catch(() => []),
+        fetch(`https://openlibrary.org/search.json?q=${encodeURIComponent(q)}&limit=3`)
+          .then((r) => r.json())
+          .then((d) => (d.docs || []).map((doc) => ({
+            src: "Open Library",
+            title: doc.title || "Tanpa Judul",
+            author: (doc.author_name || []).slice(0, 2).join(", ") || "Penulis",
+            year: doc.first_publish_year || "n.d."
+          })))
+          .catch(() => [])
+      ];
+
+      const list = (await Promise.all(tasks)).flat();
+      if (!list.length) return `Belum ada hasil dari sumber terbuka untuk "${q}".`;
+
+      const citeStyle = $("citeSelect").value;
+      const lines = [`Hasil Pencarian & Rujukan untuk "${q}" (${citeStyle}):`, ""];
+      list.forEach((it, i) => {
+        lines.push(`${i + 1}. [${it.src}] ${it.title} — ${it.author} (${it.year})`);
+        lines.push(`   Sitasi: ${formatCite(it.title, it.author, it.year, citeStyle)}`);
+      });
+      return lines.join("\n");
+    }
+
+    function buildDocOrPpt(topic, isPpt, isRevision) {
+      const cite = $("citeSelect").value;
+      const paper = $("paperSelect").value;
+      const citeLine = formatCite(topic || "Karya PustakaKita", "Tim PustakaKita", "2026", cite);
+
+      if (isRevision && lastDocDraft) {
+        lastDocDraft = [
+          lastDocDraft,
           "",
-          "1. Pemetaan Program & Jadwal: Pilih jalur/program yang sesuai tujuan studi, catat tenggat berkas, dan siapkan dokumen dasar secara bertahap.",
-          "2. Narasi Diri & Rencana Studi: Rangkai motivasi yang jelas, pengalaman nyata, dan rencana kontribusi/studi tanpa bertele-tele.",
-          "3. Langkah Lanjutan: Pecah persiapan ke target mingguan (riset syarat, draf esai/rencana studi, latihan seleksi, dan pengecekan akhir)."
+          `--- REVISI BAGIAN TERTENTU (${paper}) ---`,
+          topic
+        ].join("\n");
+        return lastDocDraft;
+      }
+
+      if (isPpt) {
+        lastDocDraft = [
+          `KERANGKA SLIDE PPT — ${topic.toUpperCase()}`,
+          `Format Cetak: ${paper} | Sitasi: ${cite}`,
+          "------------------------------------------",
+          "Slide 1: Judul & Gambaran Umum",
+          "Slide 2: Latar Belakang & Tujuan",
+          "Slide 3: Konsep Utama & Analisis",
+          "Slide 4: Contoh / Studi Kasus / Langkah Praktis",
+          "Slide 5: Simpulan & Rujukan (" + citeLine + ")"
+        ].join("\n");
+        return lastDocDraft;
+      }
+
+      lastDocDraft = [
+        `DOKUMEN TERSTRUKTUR — ${topic.toUpperCase()}`,
+        `Format Cetak: ${paper} | Sitasi: ${cite} | Bebas Tumpang Tindih`,
+        "----------------------------------------------------------",
+        "1. Pendahuluan: Latar belakang, konteks, dan tujuan bahasan.",
+        "2. Pembahasan Utama: Uraian sistematis, argumen/langkah, dan contoh penerapan.",
+        "3. Penutup & Rujukan: Simpulan ringkas & tindak lanjut.",
+        "Rujukan: " + citeLine
+      ].join("\n");
+      return lastDocDraft;
+    }
+
+    async function generateSmartReply(userText) {
+      const clean = userText.trim();
+      const lower = clean.toLowerCase();
+
+      if (lower.startsWith("cari ") || lower.startsWith("rujukan ") || lower.startsWith("buku ")) {
+        const q = clean.replace(/^(cari|rujukan|buku)\s+/i, "");
+        return await searchOpenCatalog(q);
+      }
+
+      if (lower.startsWith("revisi ")) {
+        const rev = clean.replace(/^revisi\s+/i, "");
+        return buildDocOrPpt(rev, false, true);
+      }
+
+      if (lower.startsWith("ppt ") || lower.startsWith("slide ")) {
+        const t = clean.replace(/^(ppt|slide)\s+/i, "");
+        return buildDocOrPpt(t, true, false);
+      }
+
+      if (lower.startsWith("dokumen ") || lower.startsWith("makalah ") || lower.startsWith("skripsi ")) {
+        const t = clean.replace(/^(dokumen|makalah|skripsi)\s+/i, "");
+        return buildDocOrPpt(t, false, false);
+      }
+
+      if (lower.includes("beasiswa") || lower.includes("kuliah") || lower.includes("studi")) {
+        return [
+          "Rencana Beasiswa & Jalur Studi (Akses Setara):",
+          "- Petakan program, syarat dasar, dan jadwal pendaftaran yang sesuai tujuanmu.",
+          "- Susun narasi motivasi/esai dan rencana studi secara jelas dan jujur.",
+          "- Bagi persiapan ke target mingguan agar beres tepat waktu.",
+          "Kalau mau disusun jadi draf esai atau kerangka slide, ketik saja topiknya."
         ].join("\n");
       }
 
-      if (lower.includes("ppt") || lower.includes("slide") || lower.includes("makalah") || lower.includes("skripsi") || lower.includes("soal") || lower.includes("revisi")) {
-        return [
-          "DRAF TERSTRUKTUR & SIAP DISUSUN LANJUT",
-          "--------------------------------------",
-          "Permintaan : " + promptText,
-          "",
-          "1. Kerangka Utama: Pembukaan/latar belakang -> poin inti & analisis -> kesimpulan & rujukan (APA / Bodynote / Footnote).",
-          "2. Mode Revisi Tertarget: Jika ada bagian tertentu yang ingin diubah, ketik saja bagian mana yang perlu diperjelas atau ditambah tanpa merusak bagian lain.",
-          "3. Cetak & Berbagi: Klik 'Simpan' untuk menyimpan ke database atau 'Cetak / PDF' untuk mengekspor lembaran."
-        ].join("\n");
+      if (lower.includes("komputer") || lower.includes("laptop") || lower.includes("hp")) {
+        return "Kalau mau pindah ke komputer atau tetap di HP, tampilan PustakaKita menyesuaikan otomatis—di HP tetap ringkas di bawah, dan di komputer lebih lega. Ada hal tertentu di perangkatmu yang ingin dicek?";
+      }
+
+      if (lower.length <= 28 && !lower.includes("cara") && !lower.includes("buat") && !lower.includes("bantu")) {
+        return `Siap, aku tangkap: "${clean}". Mau diarahkan ke pencarian buku/jurnal, penyusunan dokumen/PPT, rencana beasiswa/harian, atau obrolan lanjutan?`;
       }
 
       return [
-        "LANGKAH & SOLUSI KEHIDUPAN SEHARI-HARI",
-        "-------------------------------------",
-        "Kebutuhan : " + promptText,
-        "",
-        "1. Prioritas Awal: Tentukan langkah paling mendesak yang bisa dikerjakan lebih dulu hari ini.",
-        "2. Eksekusi Praktis: Siapkan perlengkapan/data utama, catat rincian penting secara jelas, dan jalankan bertahap.",
-        "3. Tindak Lanjut: Evaluasi hasil setelah tahap awal selesai lalu tetapkan langkah berikutnya."
+        "Langkah Praktis untuk Kebutuhanmu:",
+        "- Fokuskan dulu pada langkah paling utama yang perlu dikerjakan hari ini.",
+        "- Catat poin penting atau kebutuhan pendukung secara jelas agar mudah ditindaklanjuti.",
+        "- Jika ingin dijadikan draf dokumen/PPT, dicari rujukannya, atau disimpan ke rak/diskusi, tinggal beri tahu."
       ].join("\n");
     }
 
-    function appendUserBubble(text) {
-      const el = document.createElement("div");
-      el.className = "bubble user";
-      el.textContent = text;
-      $("chatList").appendChild(el);
+    function appendUser(text) {
+      const div = document.createElement("div");
+      div.className = "bubble user";
+      div.textContent = text;
+      $("chatList").appendChild(div);
       window.scrollTo({ top: document.body.scrollHeight, behavior: "smooth" });
     }
 
-    function appendBotBubble(text, originalPrompt) {
-      const idx = generatedReplies.push({ text, prompt: originalPrompt }) - 1;
-      const el = document.createElement("div");
-      el.className = "bubble bot";
-      el.innerHTML = `${esc(text)}<div class="bubble-tools"><button type="button" onclick="saveReply(${idx})">Simpan</button><button type="button" onclick="copyReply(${idx})">Salin</button><button type="button" onclick="window.print()">Cetak</button></div>`;
-      $("chatList").appendChild(el);
+    function appendBot(text, promptText) {
+      const idx = repliesStore.push({ text, prompt: promptText }) - 1;
+      const div = document.createElement("div");
+      div.className = "bubble bot";
+      div.innerHTML = `${esc(text)}<div class="bubble-tools"><button type="button" onclick="saveItem(${idx})">Simpan Rak</button><button type="button" onclick="postDisc(${idx})">Ke Diskusi</button><button type="button" onclick="translateReply(${idx})">Terjemahkan (EN)</button><button type="button" onclick="copyText(${idx})">Salin</button><button type="button" onclick="window.print()">Cetak</button></div>`;
+      $("chatList").appendChild(div);
       window.scrollTo({ top: document.body.scrollHeight, behavior: "smooth" });
     }
 
-    window.copyReply = async function (idx) {
-      const item = generatedReplies[idx];
+    window.copyText = async function (idx) {
+      const item = repliesStore[idx];
+      if (!item) return;
+      try { await navigator.clipboard.writeText(item.text); } catch (_) {}
+    };
+
+    window.translateReply = async function (idx) {
+      const item = repliesStore[idx];
       if (!item) return;
       try {
-        await navigator.clipboard.writeText(item.text);
+        const res = await fetch(`https://translate.googleapis.com/translate_a/single?client=gtx&sl=auto&tl=en&dt=t&q=${encodeURIComponent(item.text.slice(0, 2000))}`);
+        const data = await res.json();
+        const out = (data && data[0]) ? data[0].map((s) => s[0]).join("") : item.text;
+        appendBot(out, item.prompt);
       } catch (_) {}
     };
 
-    window.saveReply = async function (idx) {
-      const item = generatedReplies[idx];
+    window.saveItem = async function (idx) {
+      const item = repliesStore[idx];
       if (!item) return;
       const row = {
         id: crypto.randomUUID ? crypto.randomUUID() : ("pk-" + Date.now()),
         owner_session: sessionId,
-        title: item.prompt.slice(0, 140),
-        category: "chat_solution",
-        subject_or_genre: "Umum",
+        title: (item.prompt || "Catatan").slice(0, 140),
+        category: "chat_karya",
+        subject_or_genre: "Bersama",
         visibility: "shared",
         summary: item.text.slice(0, 220),
-        payload: { prompt: item.prompt, reply: item.text }
+        payload: { prompt: item.prompt, text: item.text }
       };
-
       try {
-        const prev = JSON.parse(localStorage.getItem(LOCAL_STORE) || "[]");
-        localStorage.setItem(LOCAL_STORE, JSON.stringify([row, ...prev].slice(0, 30)));
+        const prev = JSON.parse(localStorage.getItem(LOCAL_ITEMS) || "[]");
+        localStorage.setItem(LOCAL_ITEMS, JSON.stringify([row, ...prev].slice(0, 30)));
       } catch (_) {}
-
       try {
         await sbReq("/rest/v1/pustaka_items", {
           method: "POST",
           headers: { Prefer: "return=representation" },
           body: JSON.stringify(row)
         });
-        appendBotBubble("Tersimpan ke database PustakaKita.", item.prompt);
+        appendBot("Tersimpan ke rak Supabase.", item.prompt);
       } catch (e) {
-        appendBotBubble("Tersimpan di perangkat ini (" + e.message + ").", item.prompt);
+        appendBot("Tersimpan di perangkat (" + e.message + ").", item.prompt);
+      }
+    };
+
+    window.postDisc = async function (idx) {
+      const item = repliesStore[idx];
+      if (!item) return;
+      const row = {
+        id: crypto.randomUUID ? crypto.randomUUID() : ("dsc-" + Date.now()),
+        nickname: "Pengguna",
+        author_label: "Pengguna",
+        topic: "Berbagi",
+        msg_type: "text",
+        lang: "id",
+        message: item.text.slice(0, 800),
+        is_hidden: false
+      };
+      try {
+        const prev = JSON.parse(localStorage.getItem(LOCAL_DISC) || "[]");
+        localStorage.setItem(LOCAL_DISC, JSON.stringify([row, ...prev].slice(0, 30)));
+      } catch (_) {}
+      try {
+        await sbReq("/rest/v1/pustaka_discussions", {
+          method: "POST",
+          headers: { Prefer: "return=representation" },
+          body: JSON.stringify(row)
+        });
+        appendBot("Dibagikan ke diskusi publik.", item.prompt);
+      } catch (e) {
+        appendBot("Tersimpan lokal (" + e.message + ").", item.prompt);
       }
     };
 
     async function handleSend() {
-      const inputEl = $("chatInput");
-      const msg = (inputEl.value || "").trim();
+      const ta = $("chatInput");
+      const msg = (ta.value || "").trim();
       if (!msg) return;
-      inputEl.value = "";
-      inputEl.style.height = "auto";
-
-      appendUserBubble(msg);
-      const reply = composeResponseFromChat(msg);
-      appendBotBubble(reply, msg);
+      ta.value = "";
+      ta.style.height = "auto";
+      appendUser(msg);
+      const reply = await generateSmartReply(msg);
+      appendBot(reply, msg);
     }
 
-    async function openSavedModal() {
+    async function openModal() {
       $("savedModal").classList.add("open");
       $("savedModalContent").textContent = "Memuat...";
-      let list = [];
+      let items = [];
+      let discs = [];
       try {
-        const remote = await sbReq("/rest/v1/pustaka_items?select=id,title,summary,created_at&order=created_at.desc&limit=15");
-        if (Array.isArray(remote)) list = remote;
+        const [rIt, rDs] = await Promise.all([
+          sbReq("/rest/v1/pustaka_items?select=id,title,summary,created_at&order=created_at.desc&limit=10"),
+          sbReq("/rest/v1/pustaka_discussions?select=id,nickname,author_label,topic,message,created_at&is_hidden=eq.false&order=created_at.desc&limit=10")
+        ]);
+        if (Array.isArray(rIt)) items = rIt;
+        if (Array.isArray(rDs)) discs = rDs;
       } catch (_) {}
-      if (!list.length) {
-        try {
-          list = JSON.parse(localStorage.getItem(LOCAL_STORE) || "[]");
-        } catch (_) {}
+
+      if (!items.length) {
+        try { items = JSON.parse(localStorage.getItem(LOCAL_ITEMS) || "[]"); } catch (_) {}
       }
-      if (!list.length) {
-        $("savedModalContent").textContent = "Belum ada item tersimpan.";
-        return;
+      if (!discs.length) {
+        try { discs = JSON.parse(localStorage.getItem(LOCAL_DISC) || "[]"); } catch (_) {}
       }
-      $("savedModalContent").innerHTML = list.map((it) => `
-        <div style="border-top:1px solid var(--border);padding:10px 0;">
-          <div style="font-weight:700;">${esc(it.title)}</div>
-          <div style="font-size:0.86rem;color:var(--muted);margin-top:4px;">${esc(it.summary || "")}</div>
-        </div>
-      `).join("");
+
+      const html = [
+        "<div><strong>Item di Rak</strong></div>",
+        ...(items.length ? items.map((x) => `<div style="border-top:1px solid var(--border);padding:8px 0;"><strong>${esc(x.title)}</strong><div style="font-size:0.84rem;color:var(--muted);">${esc(x.summary || "")}</div></div>`) : ["<div style='font-size:0.84rem;color:var(--muted);'>Belum ada item rak.</div>"]),
+        "<div style='margin-top:14px;'><strong>Diskusi Publik</strong></div>",
+        ...(discs.length ? discs.map((d) => `<div style="border-top:1px solid var(--border);padding:8px 0;"><strong>${esc(d.author_label || d.nickname || "Pengguna")}</strong> • ${esc(d.topic || "Umum")}<div style="font-size:0.84rem;">${esc(d.message || "")}</div></div>`) : ["<div style='font-size:0.84rem;color:var(--muted);'>Belum ada diskusi.</div>"])
+      ].join("");
+
+      $("savedModalContent").innerHTML = html;
     }
 
     $("sendChatBtn").addEventListener("click", handleSend);
@@ -490,7 +658,7 @@
       ta.style.height = Math.min(ta.scrollHeight, 130) + "px";
     });
 
-    $("openSavedBtn").addEventListener("click", openSavedModal);
+    $("openSavedBtn").addEventListener("click", openModal);
     $("closeModalBtn").addEventListener("click", () => $("savedModal").classList.remove("open"));
     $("printAllBtn").addEventListener("click", () => window.print());
 

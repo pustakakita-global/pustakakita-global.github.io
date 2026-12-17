@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0" />
-  <title>PustakaKita — Modul Kecerdasan Otomatis & Dokumen</title>
+  <title>PustakaKita — Mesin Dokumen Akademik Lengkap</title>
   <style>
     :root {
       --bg: #f4f5f7;
@@ -107,6 +107,7 @@
       font-size: 14px; margin-bottom: 10px;
     }
     textarea { resize: vertical; min-height: 76px; }
+    .hint { font-size: 11.5px; color: var(--muted); margin-top: -6px; margin-bottom: 10px; }
 
     .btn {
       display: inline-flex; align-items: center; justify-content: center; gap: 6px;
@@ -145,6 +146,15 @@
     }
     .bar-actions { display: flex; flex-wrap: wrap; gap: 6px; }
 
+    /* Daftar Lampiran Kecil di Form */
+    .attach-preview {
+      display: flex; align-items: center; gap: 10px; padding: 8px;
+      border: 1px solid var(--border); border-radius: 8px; background: var(--surface-alt);
+      margin-top: 6px;
+    }
+    .attach-preview img { width: 52px; height: 52px; object-fit: cover; border-radius: 6px; }
+
+    /* Kertas Akademik */
     .paper-viewport { overflow-x: auto; padding: 8px 0; }
     .academic-page {
       background: var(--paper-bg);
@@ -177,6 +187,17 @@
     .academic-page p.no-indent { text-indent: 0; }
     .academic-page ul, .academic-page ol { margin: 6px 0 10px 26px; }
     .academic-page li { margin-bottom: 5px; text-align: justify; }
+    .doc-figure {
+      margin: 14px auto; text-align: center;
+      break-inside: avoid; page-break-inside: avoid;
+    }
+    .doc-figure img {
+      max-width: 100%; max-height: 260px; height: auto;
+      border: 1px solid #d4d4d8; padding: 3px; background: #fff;
+    }
+    .doc-figure figcaption {
+      font-size: 10.5pt; font-style: italic; margin-top: 6px; text-align: center;
+    }
     .cover-wrap {
       display: flex; flex-direction: column; justify-content: space-between;
       align-items: center; text-align: center; min-height: 410px; padding: 12px 0;
@@ -218,7 +239,7 @@
       .page-footer { position: static !important; margin-top: 20px; }
     }
   </style>
-  <style id="dynamicPageRule">@page { size: A4 portrait; margin: 25mm 22mm 25mm 28mm; }</style>
+  <style id="dynamicPageRule">@page { size: A4 portrait; margin: 22mm 20mm 22mm 25mm; }</style>
 </head>
 <body>
 
@@ -243,19 +264,32 @@
     <!-- TAB 1: BUAT DOKUMEN -->
     <section id="panel-create" class="panel active">
       <div class="card">
-        <h2>Identitas & Parameter Dokumen</h2>
+        <h2>Identitas, Jenjang & Format Kertas</h2>
         <label for="docTopic">Judul / Topik Utama</label>
         <input id="docTopic" type="text" placeholder="Contoh: Pengaruh Literasi Digital terhadap Kemandirian Belajar Mahasiswa" />
 
         <div class="grid-2">
           <div>
-            <label for="docType">Jenis Dokumen</label>
-            <select id="docType">
-              <option value="Makalah Akademik">Makalah Akademik (Min. 11 Halaman)</option>
-              <option value="Jurnal Ilmiah">Jurnal Ilmiah (11 Halaman)</option>
-              <option value="Proposal / Bab Skripsi">Proposal / Bab Skripsi (11 Halaman)</option>
+            <label for="academicLevel">Jenjang Akademik</label>
+            <select id="academicLevel">
+              <option value="S1">S1 — Makalah / Proposal Skripsi</option>
+              <option value="S2">S2 — Jurnal Ilmiah / Tesis</option>
+              <option value="S3">S3 — Kajian Disertasi (Eksploratif)</option>
             </select>
           </div>
+          <div>
+            <label for="docType">Jenis Dokumen</label>
+            <select id="docType">
+              <option value="Makalah Akademik">Makalah Akademik</option>
+              <option value="Jurnal Ilmiah">Jurnal Ilmiah</option>
+              <option value="Proposal / Bab Skripsi">Proposal / Bab Skripsi</option>
+              <option value="Draf Tesis">Draf Tesis</option>
+              <option value="Draf Disertasi">Draf Disertasi</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="grid-2">
           <div>
             <label for="citationStyle">Gaya Sitasi</label>
             <select id="citationStyle">
@@ -264,11 +298,18 @@
               <option value="Footnote">Footnote / Catatan Kaki</option>
             </select>
           </div>
+          <div>
+            <label for="markerMode">Mode Penanda Data</label>
+            <select id="markerMode">
+              <option value="honest">Jujur ([CEK DATA] Aktif)</option>
+              <option value="clean">Langsung Tanpa Penanda</option>
+            </select>
+          </div>
         </div>
 
         <div class="grid-2">
           <div>
-            <label for="writingTone">Gaya Bahasa Kecerdasan Otomatis</label>
+            <label for="writingTone">Gaya Bahasa</label>
             <select id="writingTone">
               <option value="Akademik Lugas & Manusiawi">Akademik Lugas & Manusiawi</option>
               <option value="Analitis Kritis & Terstruktur">Analitis Kritis & Terstruktur</option>
@@ -329,13 +370,40 @@
         <input id="logoInput" type="file" accept="image/*" onchange="handleLogo(this)" />
       </div>
 
+      <!-- KARTU RUJUKAN & DATA PILIHAN SENDIRI -->
       <div class="card">
-        <h2>Konfigurasi Kecerdasan Otomatis</h2>
-        <label for="geminiKey">Gemini API Key (Disimpan lokal di browser ini saja)</label>
-        <input id="geminiKey" type="password" placeholder="AIza... (kosongkan untuk mode kerangka lokal + OpenAlex)" />
-        <label for="extraNotes">Arahan Khusus / Fokus Argumen (Opsional)</label>
-        <textarea id="extraNotes" placeholder="Contoh: Fokus pada studi kasus mahasiswa sambil kuliah, hindari klise pembuka, tandai [CEK DATA] bila butuh angka lapangan."></textarea>
-        <button id="btnGenerate" class="btn btn-primary" onclick="generateDocument()">Jalankan Kecerdasan Otomatis (11 Halaman + OpenAlex)</button>
+        <h2>Rujukan & Lampiran Pilihan Sendiri (Opsional)</h2>
+        <label for="manualRefsInput">Tempel Semua Rujukan Manual (1 baris = 1 rujukan)</label>
+        <textarea id="manualRefsInput" placeholder="Contoh:&#10;Sugiyono (2022). Metode Penelitian Kuantitatif. Alfabeta.&#10;Creswell (2020). Research Design. Sage Publications."></textarea>
+        <p class="hint">Rujukan manual diprioritaskan di Daftar Pustaka dan dipakai oleh AI sebelum mencari tambahan dari OpenAlex.</p>
+
+        <label for="customNotesInput">Tempel Catatan / Abstrak / Data Lapangan Sendiri</label>
+        <textarea id="customNotesInput" placeholder="Tempel poin hasil wawancara, abstrak artikel pilihanmu, atau arahan argumen utama di sini..."></textarea>
+
+        <div class="grid-2">
+          <div>
+            <label for="galleryInput">Tambah Gambar dari Galeri (Opsional)</label>
+            <input id="galleryInput" type="file" accept="image/*" onchange="handleGalleryImage(this)" />
+          </div>
+          <div>
+            <label for="gallerySlot">Tempatkan Gambar di Bagian</label>
+            <select id="gallerySlot">
+              <option value="bab1_latar">1.1 Latar Belakang</option>
+              <option value="bab2_aktual" selected>2.3 Kondisi Aktual</option>
+              <option value="bab2_solusi">2.5 Strategi Solusi</option>
+            </select>
+          </div>
+        </div>
+        <label for="galleryCaption">Keterangan Gambar (Caption)</label>
+        <input id="galleryCaption" type="text" placeholder="Contoh: Gambar 1. Grafik atau dokumentasi pendukung" />
+        <div id="galleryPreview"></div>
+      </div>
+
+      <div class="card">
+        <h2>Konfigurasi AI</h2>
+        <label for="geminiKey">Gemini API Key (Disimpan lokal di browser HP ini)</label>
+        <input id="geminiKey" type="password" placeholder="AIza... (kosongkan jika ingin memakai kerangka lokal + rujukanmu)" />
+        <button id="btnGenerate" class="btn btn-primary" onclick="generateDocument()">Susun Dokumen 11 Halaman (Rapi & Siap)</button>
       </div>
     </section>
 
@@ -369,7 +437,7 @@
       <div id="paperContainer" class="paper-viewport">
         <div class="academic-page">
           <p class="no-indent" style="text-align:center;color:var(--muted);margin-top:120px;">
-            Belum ada dokumen aktif. Buka tab <strong>Buat (AI)</strong> untuk menjalankan kecerdasan otomatis 11 halaman atau buka dari tab <strong>Berkas</strong>.
+            Belum ada dokumen aktif. Buka tab <strong>Buat (AI)</strong> untuk menyusun dokumen 11 halaman baru atau buka dari tab <strong>Berkas</strong>.
           </p>
         </div>
       </div>
@@ -399,18 +467,24 @@
       "bab3_kesimpulan", "bab3_saran"
     ];
 
+    const LEVEL_PROFILES = {
+      S1: "Gunakan kedalaman jenjang S1: jelas, lugas, fokus pada pemahaman konsep inti, penerapan praktis, dan solusi yang realistis.",
+      S2: "Gunakan kedalaman jenjang S2 (Tesis/Jurnal): analitis-kritis, tekankan perbandingan antar-teori, identifikasi celah penelitian (research gap), dan konsistensi kerangka berpikir.",
+      S3: "Gunakan kedalaman jenjang S3 (Disertasi): teoretis tingkat lanjut, reflektif, bedah perdebatan lintas pendekatan, dan arahkan pada potensi kebaruan (novelty) sebagai draf eksploratif."
+    };
+
     let state = {
       logoData: "",
+      galleryData: "",
       currentDoc: null,
       isRawMode: false,
-      docs: JSON.parse(localStorage.getItem("pk_docs_v4") || "[]")
+      docs: JSON.parse(localStorage.getItem("pk_docs_v5") || "[]")
     };
 
     (function init() {
       const savedTheme = localStorage.getItem("pk_theme") || "light";
       document.documentElement.setAttribute("data-theme", savedTheme);
-      const savedKey = localStorage.getItem("pk_gemini_key") || "";
-      document.getElementById("geminiKey").value = savedKey;
+      document.getElementById("geminiKey").value = localStorage.getItem("pk_gemini_key") || "";
       applyPaperRule();
       renderSavedList();
     })();
@@ -458,7 +532,90 @@
       reader.readAsDataURL(file);
     }
 
-    // Ekstraksi JSON tahan banting dari respons AI
+    // Kompres gambar galeri agar ringan di HP & localStorage
+    function handleGalleryImage(input) {
+      const file = input.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = e => {
+        const img = new Image();
+        img.onload = () => {
+          const canvas = document.createElement("canvas");
+          const maxW = 900;
+          const scale = img.width > maxW ? maxW / img.width : 1;
+          canvas.width = img.width * scale;
+          canvas.height = img.height * scale;
+          const ctx = canvas.getContext("2d");
+          ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+          state.galleryData = canvas.toDataURL("image/jpeg", 0.78);
+          document.getElementById("galleryPreview").innerHTML = `
+            <div class="attach-preview">
+              <img src="${state.galleryData}" alt="Pratinjau" />
+              <div style="font-size:12px;flex:1;">Gambar siap ditempatkan di slot tujuan.</div>
+              <button class="btn btn-danger" onclick="clearGallery()">Hapus</button>
+            </div>`;
+        };
+        img.src = e.target.result;
+      };
+      reader.readAsDataURL(file);
+    }
+
+    function clearGallery() {
+      state.galleryData = "";
+      document.getElementById("galleryInput").value = "";
+      document.getElementById("galleryPreview").innerHTML = "";
+    }
+
+    function parseManualRefs(rawText) {
+      if (!rawText || !rawText.trim()) return [];
+      return rawText.split(/\n+/)
+        .map(line => line.trim())
+        .filter(Boolean)
+        .map(line => ({
+          raw: line,
+          isManual: true,
+          author: line.split(/[.(]/)[0]?.trim() || "Penulis",
+          lastName: (line.split(/[.(]/)[0]?.trim() || "Penulis").split(" ").slice(-1)[0],
+          year: (line.match(/\b(19|20)\d{2}\b/) || ["2024"])[0],
+          title: line,
+          source: "",
+          doi: ""
+        }));
+    }
+
+    async function fetchOpenAlexRefs(topic) {
+      try {
+        const url = `https://api.openalex.org/works?search=${encodeURIComponent(topic)}&per-page=6&sort=relevance_score:desc`;
+        const res = await fetch(url);
+        if (!res.ok) return [];
+        const data = await res.json();
+        return (data.results || []).map(w => {
+          const author = w.authorships?.[0]?.author?.display_name || "Anonim";
+          const lastName = author.split(" ").slice(-1)[0];
+          const year = w.publication_year || "t.t.";
+          const title = w.title || "Tanpa Judul";
+          const source = w.primary_location?.source?.display_name || "Katalog Terbuka OpenAlex";
+          const doi = w.doi || "";
+          return { raw: "", isManual: false, author, lastName, year, title, source, doi };
+        });
+      } catch {
+        return [];
+      }
+    }
+
+    function formatCite(ref, style, pageNum = 12) {
+      if (!ref) return "(Penulis, 2024)";
+      if (style === "Bodynote") return `(${ref.lastName}, ${ref.year}: ${pageNum})`;
+      if (style === "Footnote") return `<sup>[${ref.lastName}, ${ref.year}, hlm. ${pageNum}]</sup>`;
+      return `(${ref.lastName}, ${ref.year})`;
+    }
+
+    function formatBibItem(ref) {
+      if (ref.isManual) return ref.raw;
+      const doiText = ref.doi ? ` ${ref.doi}` : "";
+      return `${ref.lastName}, ${ref.author}. (${ref.year}). <em>${ref.title}</em>. ${ref.source}.${doiText}`;
+    }
+
     function parseAiJson(rawText) {
       if (!rawText) return null;
       let cleaned = rawText.replace(/```json|```/gi, "").trim();
@@ -467,11 +624,7 @@
       if (firstBrace !== -1 && lastBrace !== -1 && lastBrace > firstBrace) {
         cleaned = cleaned.slice(firstBrace, lastBrace + 1);
       }
-      try {
-        return JSON.parse(cleaned);
-      } catch {
-        return null;
-      }
+      try { return JSON.parse(cleaned); } catch { return null; }
     }
 
     async function callGemini(promptText, modelName, apiKey) {
@@ -494,59 +647,34 @@
       return data.candidates?.[0]?.content?.parts?.[0]?.text || "";
     }
 
-    async function fetchOpenAlexRefs(topic) {
-      try {
-        const url = `https://api.openalex.org/works?search=${encodeURIComponent(topic)}&per-page=6&sort=relevance_score:desc`;
-        const res = await fetch(url);
-        if (!res.ok) return [];
-        const data = await res.json();
-        return (data.results || []).map(w => {
-          const author = w.authorships?.[0]?.author?.display_name || "Anonim";
-          const lastName = author.split(" ").slice(-1)[0];
-          const year = w.publication_year || "t.t.";
-          const title = w.title || "Tanpa Judul";
-          const source = w.primary_location?.source?.display_name || "Katalog Terbuka OpenAlex";
-          const doi = w.doi || "";
-          return { author, lastName, year, title, source, doi };
-        });
-      } catch {
-        return [];
-      }
-    }
-
-    function formatCite(ref, style, pageNum = 12) {
-      if (!ref) return "(Penulis, 2024)";
-      if (style === "Bodynote") return `(${ref.lastName}, ${ref.year}: ${pageNum})`;
-      if (style === "Footnote") return `<sup>[${ref.lastName}, ${ref.year}, hlm. ${pageNum}]</sup>`;
-      return `(${ref.lastName}, ${ref.year})`;
-    }
-
-    function formatBibItem(ref) {
-      const doiText = ref.doi ? ` ${ref.doi}` : "";
-      return `${ref.lastName}, ${ref.author}. (${ref.year}). <em>${ref.title}</em>. ${ref.source}.${doiText}`;
-    }
-
     function buildDocPrompt(meta, refs) {
+      const levelGuide = LEVEL_PROFILES[meta.academicLevel] || LEVEL_PROFILES.S1;
+      const markerRule = meta.markerMode === "clean"
+        ? "JANGAN menyisipkan penanda [CEK DATA] di dalam teks; buat seluruh paragraf mengalir bersih dan utuh."
+        : "Jika ada angka statistik atau data lapangan yang tidak tersedia di catatan pengguna, sisipkan penanda [CEK DATA].";
+
       const refText = refs.length
-        ? refs.map((r, i) => `${i + 1}. ${r.author} (${r.year}). ${r.title}. ${r.source}.`).join("\n")
-        : "Tidak ada referensi eksternal yang terambil otomatis.";
+        ? refs.map((r, i) => `${i + 1}. ${r.isManual ? r.raw : `${r.author} (${r.year}). ${r.title}. ${r.source}.`}`).join("\n")
+        : "Tidak ada rujukan eksternal.";
 
       return `
-Susun naskah ${meta.docType} berbahasa Indonesia dengan gaya "${meta.writingTone}".
+Susun naskah ${meta.docType} berbahasa Indonesia.
 Topik: "${meta.topic}"
+Jenjang: ${meta.academicLevel} — ${levelGuide}
+Gaya Bahasa: ${meta.writingTone}
 Gaya Sitasi: ${meta.citationStyle}
-Arahan Tambahan: ${meta.extraNotes || "-"}
-Referensi OpenAlex:
+Catatan/Data Prioritas Pengguna:
+${meta.customNotes || "-"}
+Rujukan Prioritas (utamakan rujukan ini):
 ${refText}
 
-Aturan kualitas:
-1. Tulis secara wajar, bernalar, dan tidak kaku seperti mesin.
-2. Hindari frasa pembuka klise ("Dalam era digital saat ini...", "Selanjutnya dapat dijelaskan bahwa...", "Pada dasarnya...", "Kesimpulan dari pembahasan di atas adalah...").
-3. Variasikan panjang kalimat dan pastikan setiap paragraf menyambung sebab-akibat dengan paragraf sebelumnya.
-4. Sisipkan sitasi ${meta.citationStyle} yang relevan secara wajar di bagian teori/pembahasan bila cocok dengan referensi di atas.
-5. Jika ada angka statistik atau data lapangan yang belum pasti, beri penanda [CEK DATA].
+Aturan Wajib:
+1. Tulis alami, manusiawi, bervariasi panjang kalimatnya, tidak kaku.
+2. Hindari klise pembuka ("Dalam era digital saat ini...", "Selanjutnya dapat dijelaskan bahwa...", "Kesimpulan dari pembahasan di atas adalah...").
+3. Sisipkan sitasi ${meta.citationStyle} yang relevan di bagian teori/pembahasan.
+4. ${markerRule}
 
-Keluarkan HANYA objek JSON valid dengan kunci:
+Balas HANYA objek JSON valid dengan kunci:
 {
   "kata_pengantar": ["...", "...", "..."],
   "bab1_latar": ["...", "...", "..."],
@@ -565,76 +693,80 @@ Keluarkan HANYA objek JSON valid dengan kunci:
 
     function buildRichFallback(meta, refs) {
       const t = meta.topic;
+      const mark = meta.markerMode === "clean" ? "" : " [CEK DATA]";
       const c1 = formatCite(refs[0], meta.citationStyle, 14);
       const c2 = formatCite(refs[1] || refs[0], meta.citationStyle, 28);
       const c3 = formatCite(refs[2] || refs[0], meta.citationStyle, 41);
 
+      const noteLine = meta.customNotes
+        ? `Berdasarkan catatan utama yang dilampirkan penulis, fokus bahasan ini diarahkan pada: ${meta.customNotes.slice(0, 260)}.`
+        : `Fokus bahasan diarahkan agar analisis tetap terhubung dengan konteks nyata dan kebutuhan jenjang ${meta.academicLevel}.`;
+
       return {
         kata_pengantar: [
-          `Naskah bertajuk "${t}" ini disusun untuk mengurai persoalan nyata yang sering muncul namun kerap dibahas secara terpisah. Alih-alih sekadar menyusun definisi umum, tulisan ini berupaya menghubungkan kerangka konsep dengan hambatan praktis di lapangan.`,
-          `Penyusunan dokumen ini memanfaatkan rujukan terbuka yang relevan dengan konteks ${meta.docYear || "2026"}. Bagian yang masih memerlukan pembaruan angka atau pengamatan lokal ditandai dengan [CEK DATA] agar proses verifikasi berjalan jujur dan terukur.`,
-          `Semoga naskah ini membantu pembaca melihat gambaran yang lebih jernih dan aplikatif.`
+          `Naskah bertajuk "${t}" ini disusun pada jenjang ${meta.academicLevel} untuk menyajikan telaah yang runtut, jelas, dan mudah diikuti. Alih-alih menumpuk definisi kaku, tulisan ini berupaya menghubungkan konsep utama dengan persoalan praktis yang relevan.`,
+          `Penyusunan dokumen ini memprioritaskan rujukan pilihan penulis serta literatur terbuka yang sesuai dengan konteks ${meta.docYear || "2026"}.${mark}`,
+          `Semoga naskah ini dapat menjadi pijakan diskusi dan pengembangan kajian lebih lanjut.`
         ],
         bab1_latar: [
-          `Pembahasan mengenai ${t} menjadi penting karena kesenjangan antara rencana ideal dan praktik sehari-hari sering kali baru terasa saat diterapkan. Ketika tuntutan kerja berubah lebih cepat daripada kesiapan sistem pendukung, hambatan kecil mudah membesar.`,
-          `Catatan literatur memperlihatkan bahwa persoalan ini jarang berdiri sendiri ${c1}. Pola kebiasaan, ketersediaan sumber daya, serta kejelasan aturan main saling memengaruhi. Menyoroti satu faktor saja tanpa melihat keterkaitannya sering membuat solusi kurang tepat sasaran.`,
-          `Karena itu, kajian ini memfokuskan perhatian pada ${t} secara bertahap: mengidentifikasi akar masalah utama, menelaah kendala nyata, lalu merumuskan langkah perbaikan yang realistis dijalankan [CEK DATA].`
+          `Perhatian terhadap ${t} menguat karena kesenjangan antara rencana konseptual dan praktik di lapangan semakin terasa. Ketika perubahan bergerak lebih cepat daripada kesiapan sistem pendukung, hambatan kecil mudah berkembang menjadi masalah struktural.`,
+          `Berbagai literatur menunjukkan bahwa persoalan ini tidak berdiri sendiri ${c1}. Ketersediaan sumber daya, kejelasan panduan, dan pola kebiasaan saling terkait erat.`,
+          `${noteLine}${mark}`
         ],
         bab1_rumusan: [
-          `Bagaimana konsep utama dalam memahami ${t} secara terarah?`,
-          `Faktor apa saja yang paling menghambat penerapan ${t} dalam praktik nyata?`,
-          `Langkah perbaikan apa yang paling masuk akal dijalankan secara bertahap?`
+          `Bagaimana kerangka konsep utama dalam membedah ${t} pada tingkat ${meta.academicLevel}?`,
+          `Faktor apa saja yang paling kuat memengaruhi pelaksanaan maupun perdebatan terkait ${t}?`,
+          `Strategi atau arah kajian apa yang paling relevan dikembangkan lebih lanjut?`
         ],
         bab1_tujuan: [
-          `Menjelaskan kerangka konsep inti yang relevan dengan ${t}.`,
-          `Menguraikan hambatan utama yang muncul di lapangan beserta dampaknya.`,
-          `Merumuskan arah solusi praktis yang dapat diuji pada kondisi nyata.`
+          `Memetakan konsep inti dan posisi literatur yang relevan dengan ${t}.`,
+          `Menganalisis faktor pendukung, hambatan utama, serta dinamika aktual di lapangan.`,
+          `Merumuskan rekomendasi praktis maupun arah pengembangan kajian yang terukur.`
         ],
         bab1_manfaat: [
-          `Secara teoretis, tulisan ini menyusun ulang keterkaitan konsep dan temuan literatur terbuka secara sistematis.`,
-          `Secara praktis, naskah ini dapat dipakai sebagai draf awal bahan diskusi, kajian, maupun pengembangan lanjutan di ${meta.institution || "lingkungan terkait"}.`
+          `Secara teoretis, tulisan ini menyusun sintesis dari rujukan utama untuk memperkaya sudut pandang kajian.`,
+          `Secara praktis, naskah ini dapat digunakan sebagai bahan rujukan awal di lingkungan ${meta.institution || "terkait"}.`
         ],
         bab2_teori: [
-          `Membedah ${t} memerlukan kejelasan batas istilah agar pembahasan tidak melebar ke arah yang kabur. Pendekatan yang terlalu kaku sering luput menangkap dinamika di tingkat pelaksana ${c1}.`,
-          `Titik tumpu utamanya terletak pada keseimbangan antara tujuan yang jelas dan kapasitas yang tersedia. Target yang terlalu tinggi tanpa dukungan teknis justru memicu kelelahan proses.`,
-          `Selain itu, praktik modern menekankan pentingnya umpan balik yang cepat ${c2}. Setiap perubahan perlu diuji dalam skala kecil agar kekurangannya dapat diperbaiki sebelum diperluas.`,
-          `Dengan menjaga kejelasan konsep sekaligus keluwesan penerapan, analisis tentang ${t} menjadi lebih membumi dan mudah diuji.`
+          `Memahami ${t} menuntut ketegasan batas konsep agar pembahasan tidak melebar ke hal yang umum. Pendekatan yang terlalu kaku sering gagal menangkap perubahan di tingkat pelaksana ${c1}.`,
+          `Inti analisisnya terletak pada hubungan antara kesiapan kapasitas dan kejelasan tujuan. Tanpa ukuran yang terstruktur, upaya perbaikan mudah kehilangan fokus.`,
+          `Perspektif kontemporer juga menekankan pentingnya umpan balik berkelanjutan ${c2}. Setiap gagasan perlu diuji secara bertahap sebelum diterapkan secara luas.`,
+          `Pada jenjang ${meta.academicLevel}, keterpaduan antara ketajaman konsep dan kejujuran membaca batas rujukan menjadi penentu utama kualitas argumen.`
         ],
         bab2_terdahulu: [
-          `Sejumlah kajian terdahulu yang terindeks pada katalog terbuka menunjukkan pola tantangan yang mirip pada topik ${t} ${c1}. Keberhasilan penerapan lebih banyak ditentukan oleh konsistensi alur kerja dibanding kerumitan sistem.`,
-          `Studi lain menggarisbawahi bahwa perbedaan kesiapan pengguna memengaruhi kecepatan adaptasi ${c3}. Langkah yang berjalan baik pada satu kelompok belum tentu memberi hasil serupa bila diterapkan mentah-mentah.`,
-          `Dari telaah tersebut tampak celah yang perlu dilengkapi: panduan eksekusi bertahap yang tetap ringan di perangkat terbatas dan jujur pada batas data [CEK DATA].`
+          `Sejumlah rujukan utama yang terhimpun memperlihatkan pola yang berulang dalam pembahasan ${t} ${c1}. Konsistensi alur kerja dan konteks penerapan sering lebih menentukan daripada kerumitan perangkat.`,
+          `Temuan lain menggarisbawahi bahwa perbedaan latar belakang subjek memengaruhi kecepatan adaptasi ${c3}. Apa yang berhasil pada satu konteks belum tentu langsung sesuai pada konteks berbeda.`,
+          `Dari perbandingan tersebut terlihat ruang kajian yang masih dapat diperdalam melalui analisis yang lebih terarah.${mark}`
         ],
         bab2_aktual: [
-          `Dalam kondisi aktual, pengelolaan ${t} sering berhadapan dengan keterbatasan waktu, perangkat, maupun akses informasi. Pengguna membutuhkan alur yang langsung bekerja, namun tetap memiliki ketertiban struktur.`,
-          `Situasi ini kerap memunculkan dua ekstrem: menunda terlalu lama karena mengejar kesempurnaan, atau langsung berjalan tanpa standar minimum sehingga hasil akhirnya tidak merata.`,
-          `Dampaknya terlihat pada waktu yang terbuang untuk memperbaiki kesalahan berulang di bagian dasar. Menata fondasi terlebih dahulu jauh lebih menghemat tenaga.`,
-          `Karena itu, pencatatan kondisi nyata secara jujur [CEK DATA] menjadi pijakan penting sebelum mengambil keputusan lebih jauh.`
+          `Dalam kondisi aktual, pembahasan ${t} berhadapan langsung dengan tuntutan kecepatan, keterbatasan waktu, dan kebutuhan akurasi. Keseimbangan di antara ketiganya tidak selalu mudah dicapai.`,
+          `Di satu sisi, pengguna menginginkan keluaran yang rapi dan siap digunakan. Di sisi lain, kualitas analisis tetap membutuhkan keterurutan bahan dan verifikasi rujukan.`,
+          `${noteLine}`,
+          `Karena itu, memetakan persoalan nyata secara jernih jauh lebih produktif daripada menutupinya dengan istilah teknis yang rumit.${mark}`
         ],
         bab2_tantangan: [
-          `Tantangan pertama berkaitan dengan kejelasan prioritas: terlalu banyak target dalam satu waktu membuat fokus terpecah dan penyelesaian tertunda.`,
-          `Tantangan kedua menyangkut kenyamanan penggunaan: alur yang terlalu rumit atau menuntut banyak langkah tambahan mudah ditinggalkan dalam penggunaan sehari-hari ${c2}.`,
-          `Tantangan ketiga adalah akurasi dan keterverifikasian rujukan. Mengandalkan informasi tanpa pengecekan ulang berisiko melemahkan ketepatan argumen.`
+          `Tantangan pertama berkaitan dengan kejelasan fokus dan prioritas. Cakupan yang terlalu lebar sekaligus sering melemahkan kedalaman pembahasan.`,
+          `Tantangan kedua menyangkut konsistensi penerapan dan keterbatasan sumber daya di lapangan ${c2}.`,
+          `Tantangan ketiga berada pada keakuratan rujukan serta kesesuaian kutipan dengan substansi sumber aslinya.`
         ],
         bab2_solusi: [
-          `Solusi pertama adalah mengunci satu alur inti sampai stabil sebelum menambah lapisan fitur atau cakupan baru.`,
-          `Solusi kedua adalah menstandarkan format dan alur kerja agar hasil tetap konsisten meski dikerjakan bertahap dari perangkat mobile.`,
-          `Solusi ketiga adalah memisahkan secara tegas bagian yang sudah terdukung rujukan terbuka dan bagian yang memerlukan validasi data lapangan [CEK DATA].`,
-          `Penerapan ketiga langkah ini secara berurutan membantu menjaga kualitas sekaligus keberlanjutan ${t}.`
+          `Langkah pertama adalah menyederhanakan alur inti menjadi tahapan terukur agar setiap bagian tuntas secara konsisten.`,
+          `Langkah kedua berupa penguatan standar struktur, tata bahasa, dan penataan daftar pustaka sesuai gaya ${meta.citationStyle}.`,
+          `Langkah ketiga adalah melakukan pemeriksaan akhir terhadap substansi argumen dan keterkaitan antar-rujukan.${mark}`,
+          `Dengan menjalankan ketiga langkah ini berurutan, kualitas kajian mengenai ${t} dapat terjaga secara berkelanjutan.`
         ],
         bab3_kesimpulan: [
-          `Berdasarkan pembahasan sebelas halaman ini, keberhasilan ${t} sangat dipengaruhi oleh kejelasan fokus, kesesuaian langkah dengan kapasitas nyata, serta kejujuran dalam memverifikasi data.`,
-          `Hambatan yang ada dapat dikelola lebih baik apabila perubahan dilakukan bertahap, terukur, dan bertumpu pada rujukan yang relevan.`
+          `Berdasarkan uraian sebelas halaman ini, pembahasan ${t} pada jenjang ${meta.academicLevel} menegaskan pentingnya kejelasan konsep, keterurutan analisis, serta konsistensi rujukan.`,
+          `Berbagai kendala yang muncul dapat dikelola lebih baik apabila langkah perbaikan dilakukan bertahap, terukur, dan berbasis sumber yang jelas.`
         ],
         bab3_saran: [
-          `Selesaikan dan uji satu alur utama terlebih dahulu sebelum memperluas ke modul tambahan.`,
-          `Lengkapi bagian bertanda [CEK DATA] dengan data faktual atau temuan lapangan yang sesuai konteks.`,
-          `Tinjau ulang konsistensi sitasi dan kerapian tata letak sebelum dokumen difinalisasi.`
+          `Pastikan setiap kutipan di badan teks sesuai dengan sumber asli pada Daftar Pustaka.`,
+          `Pertajam bagian pembahasan utama dengan temuan atau data terbaru sesuai kebutuhan kampus atau jurnal tujuan.`,
+          `Periksa kembali tata letak cetak/PDF sebelum dokumen dikumpulkan atau dipublikasikan.`
         ]
       };
     }
 
-    // Normalisasi & gabungkan hasil AI dengan fallback agar tidak ada bagian kosong
     function normalizeContent(aiObj, fallbackObj) {
       const result = {};
       for (const key of CONTENT_KEYS) {
@@ -656,6 +788,11 @@ Keluarkan HANYA objek JSON valid dengan kunci:
     function liList(arr, tag = "ol") {
       return `<${tag}>` + (arr || []).map(t => `<li>${t}</li>`).join("") + `</${tag}>`;
     }
+    function renderFigureFor(slot, doc) {
+      if (!doc.galleryData || doc.gallerySlot !== slot) return "";
+      const cap = doc.galleryCaption || "Gambar 1. Dokumentasi / Ilustrasi Pendukung";
+      return `<figure class="doc-figure"><img src="${doc.galleryData}" alt="${cap}" /><figcaption>${cap}</figcaption></figure>`;
+    }
 
     function render11Pages(doc) {
       const m = doc.meta;
@@ -667,13 +804,13 @@ Keluarkan HANYA objek JSON valid dengan kunci:
 
       const bibHtml = refs.length
         ? refs.map(r => `<p class="hanging">${formatBibItem(r)}</p>`).join("")
-        : `<p class="hanging">Daftar pustaka belum terisi dari OpenAlex. Tambahkan rujukan terverifikasi sebelum dokumen dikumpulkan [CEK DATA].</p>`;
+        : `<p class="hanging">Belum ada rujukan. Tambahkan rujukan manual atau hubungkan internet untuk OpenAlex.</p>`;
 
       const pages = [
         `<div class="academic-page">
           <div class="cover-wrap">
             <div>
-              <div style="font-size:12pt;font-weight:bold;margin-bottom:10px;text-transform:uppercase;">${m.docType}</div>
+              <div style="font-size:12pt;font-weight:bold;margin-bottom:10px;text-transform:uppercase;">${m.docType} (${m.academicLevel})</div>
               <div class="cover-title">${m.topic}</div>
             </div>
             ${logoHtml}
@@ -719,6 +856,7 @@ Keluarkan HANYA objek JSON valid dengan kunci:
           <h3>BAB I<br>PENDAHULUAN</h3>
           <h4>1.1 Latar Belakang</h4>
           ${pList(c.bab1_latar)}
+          ${renderFigureFor("bab1_latar", doc)}
           <h4>1.2 Rumusan Masalah</h4>
           ${liList(c.bab1_rumusan)}
           <h4>1.3 Tujuan Penulisan</h4>
@@ -744,6 +882,7 @@ Keluarkan HANYA objek JSON valid dengan kunci:
         `<div class="academic-page">
           <h4>2.3 Kondisi Aktual dan Permasalahan Utama</h4>
           ${pList(c.bab2_aktual)}
+          ${renderFigureFor("bab2_aktual", doc)}
           <div class="page-footer">7</div>
         </div>`,
 
@@ -756,6 +895,7 @@ Keluarkan HANYA objek JSON valid dengan kunci:
         `<div class="academic-page">
           <h4>2.5 Strategi Solusi dan Implikasi Jangka Panjang</h4>
           ${pList(c.bab2_solusi)}
+          ${renderFigureFor("bab2_solusi", doc)}
           <div class="page-footer">9</div>
         </div>`,
 
@@ -788,12 +928,14 @@ Keluarkan HANYA objek JSON valid dengan kunci:
 
       const btn = document.getElementById("btnGenerate");
       btn.disabled = true;
-      btn.textContent = "Kecerdasan otomatis sedang bekerja...";
+      btn.textContent = "Menyusun dokumen 11 halaman...";
 
       const meta = {
         topic,
+        academicLevel: document.getElementById("academicLevel").value,
         docType: document.getElementById("docType").value,
         citationStyle: document.getElementById("citationStyle").value,
+        markerMode: document.getElementById("markerMode").value,
         writingTone: document.getElementById("writingTone").value,
         aiModel: document.getElementById("aiModel").value,
         paperSize: document.getElementById("paperSize").value,
@@ -802,13 +944,16 @@ Keluarkan HANYA objek JSON valid dengan kunci:
         authorId: document.getElementById("authorId").value.trim(),
         institution: document.getElementById("institution").value.trim(),
         docYear: document.getElementById("docYear").value.trim(),
-        extraNotes: document.getElementById("extraNotes").value.trim()
+        customNotes: document.getElementById("customNotesInput").value.trim()
       };
 
       const apiKey = document.getElementById("geminiKey").value.trim();
       if (apiKey) localStorage.setItem("pk_gemini_key", apiKey);
 
-      const refs = await fetchOpenAlexRefs(topic);
+      const manualRefs = parseManualRefs(document.getElementById("manualRefsInput").value);
+      const openAlexRefs = await fetchOpenAlexRefs(topic);
+      const refs = [...manualRefs, ...openAlexRefs].slice(0, 12);
+
       const fallback = buildRichFallback(meta, refs);
       let content = fallback;
 
@@ -818,15 +963,15 @@ Keluarkan HANYA objek JSON valid dengan kunci:
           const parsed = parseAiJson(rawOut);
           if (parsed) {
             content = normalizeContent(parsed, fallback);
-            showStatus(`Selesai: 11 halaman disusun (${meta.aiModel}) + ${refs.length} rujukan OpenAlex.`, "ok");
+            showStatus(`Selesai (${meta.academicLevel}): 11 halaman + ${refs.length} rujukan (${manualRefs.length} manual).`, "ok");
           } else {
-            showStatus("Format respons AI kurang rapi; bagian yang belum terbaca diisi kerangka lokal.", "err");
+            showStatus("Respons AI kurang rapi; bagian kosong diisi kerangka lokal.", "err");
           }
         } catch (err) {
-          showStatus(`AI belum terhubung (${err.message}). Memakai kerangka lokal 11 halaman + ${refs.length} rujukan OpenAlex.`, "err");
+          showStatus(`AI belum terhubung (${err.message}). Memakai kerangka lokal + ${refs.length} rujukan.`, "err");
         }
       } else {
-        showStatus(`Kerangka 11 halaman siap dengan ${refs.length} rujukan OpenAlex (API Key kosong).`, "ok");
+        showStatus(`Kerangka 11 halaman (${meta.academicLevel}) siap dengan ${refs.length} rujukan.`, "ok");
       }
 
       state.currentDoc = {
@@ -835,58 +980,53 @@ Keluarkan HANYA objek JSON valid dengan kunci:
         meta,
         refs,
         logoData: state.logoData,
+        galleryData: state.galleryData,
+        gallerySlot: document.getElementById("gallerySlot").value,
+        galleryCaption: document.getElementById("galleryCaption").value.trim(),
         content
       };
 
       applyPaperRule();
       render11Pages(state.currentDoc);
       btn.disabled = false;
-      btn.textContent = "Jalankan Kecerdasan Otomatis (11 Halaman + OpenAlex)";
+      btn.textContent = "Susun Dokumen 11 Halaman (Rapi & Siap)";
       switchTab("editor", document.querySelectorAll(".tab-btn")[1]);
     }
 
-    // Revisi cepat per bagian di editor
     async function refineSectionAction(mode) {
-      if (!state.currentDoc) {
-        showStatus("Buat atau buka dokumen terlebih dahulu.", "err");
-        return;
-      }
+      if (!state.currentDoc) return showStatus("Buat atau buka dokumen terlebih dahulu.", "err");
       const key = document.getElementById("refineSection").value;
       const currentParas = state.currentDoc.content[key] || [];
       if (!currentParas.length) return;
 
       const apiKey = document.getElementById("geminiKey").value.trim() || localStorage.getItem("pk_gemini_key") || "";
-      if (!apiKey) {
-        showStatus("Masukkan Gemini API Key di tab Buat (AI) untuk menjalankan revisi bagian otomatis.", "err");
-        return;
-      }
+      if (!apiKey) return showStatus("Masukkan Gemini API Key di tab Buat (AI) untuk revisi otomatis.", "err");
 
       const bHum = document.getElementById("btnHumanize");
       const bExp = document.getElementById("btnExpand");
       bHum.disabled = true; bExp.disabled = true;
 
+      const markerNote = state.currentDoc.meta.markerMode === "clean"
+        ? "Jangan tambahkan penanda [CEK DATA]."
+        : "Pertahankan penanda [CEK DATA] bila ada.";
+
       const taskDesc = mode === "humanize"
-        ? "Tulis ulang paragraf berikut agar terasa lebih manusiawi, alami, bervariasi panjang kalimatnya, tanpa klise pembuka, dan pertahankan maknanya serta penanda [CEK DATA]."
-        : "Perdalam dan kembangkan argumen paragraf berikut agar lebih tajam dan runtut tanpa menambah frasa basa-basi kosong, pertahankan penanda [CEK DATA].";
+        ? `Tulis ulang paragraf berikut agar terasa manusiawi, alami, bervariasi panjang kalimatnya, tanpa klise pembuka. ${markerNote}`
+        : `Perdalam dan kembangkan argumen paragraf berikut untuk jenjang ${state.currentDoc.meta.academicLevel} tanpa basa-basi kosong. ${markerNote}`;
 
       try {
-        const prompt = `${taskDesc}
-Topik naskah: "${state.currentDoc.meta.topic}".
-Kembalikan HANYA JSON: {"paragraphs": ["...", "..."]}
-Paragraf saat ini:
-${JSON.stringify(currentParas)}`;
-
+        const prompt = `${taskDesc}\nTopik: "${state.currentDoc.meta.topic}".\nKembalikan HANYA JSON: {"paragraphs": ["...", "..."]}\nParagraf:\n${JSON.stringify(currentParas)}`;
         const raw = await callGemini(prompt, state.currentDoc.meta.aiModel || "gemini-2.5-flash", apiKey);
         const parsed = parseAiJson(raw);
         if (parsed && Array.isArray(parsed.paragraphs) && parsed.paragraphs.length) {
           state.currentDoc.content[key] = parsed.paragraphs.map(s => String(s).trim()).filter(Boolean);
           render11Pages(state.currentDoc);
-          showStatus(mode === "humanize" ? "Bahasa bagian berhasil dihumanisasi." : "Argumen bagian berhasil diperdalam.", "ok");
+          showStatus(mode === "humanize" ? "Bahasa berhasil dihumanisasi." : "Argumen berhasil diperdalam.", "ok");
         } else {
-          showStatus("Respons revisi tidak terbaca sebagai daftar paragraf valid.", "err");
+          showStatus("Format respons revisi tidak valid.", "err");
         }
       } catch (err) {
-        showStatus("Gagal merevisi bagian: " + err.message, "err");
+        showStatus("Gagal merevisi: " + err.message, "err");
       } finally {
         bHum.disabled = false; bExp.disabled = false;
       }
@@ -914,7 +1054,7 @@ ${JSON.stringify(currentParas)}`;
       const idx = state.docs.findIndex(d => d.id === state.currentDoc.id);
       if (idx >= 0) state.docs[idx] = state.currentDoc;
       else state.docs.unshift(state.currentDoc);
-      localStorage.setItem("pk_docs_v4", JSON.stringify(state.docs));
+      localStorage.setItem("pk_docs_v5", JSON.stringify(state.docs));
       showStatus("Dokumen tersimpan di browser.", "ok");
     }
 
@@ -928,7 +1068,7 @@ ${JSON.stringify(currentParas)}`;
         <div class="saved-item">
           <div>
             <strong>${d.meta.topic}</strong>
-            <div class="saved-meta">${d.meta.docType} · ${d.meta.paperSize} · ${d.createdAt}</div>
+            <div class="saved-meta">${d.meta.academicLevel} · ${d.meta.docType} · ${d.meta.paperSize} · ${d.createdAt}</div>
           </div>
           <div class="saved-actions">
             <button class="btn" onclick="openSaved('${d.id}')">Buka</button>
@@ -951,7 +1091,7 @@ ${JSON.stringify(currentParas)}`;
 
     function deleteSaved(id) {
       state.docs = state.docs.filter(d => d.id !== id);
-      localStorage.setItem("pk_docs_v4", JSON.stringify(state.docs));
+      localStorage.setItem("pk_docs_v5", JSON.stringify(state.docs));
       renderSavedList();
     }
 
@@ -973,6 +1113,7 @@ ${JSON.stringify(currentParas)}`;
           p.no-indent { text-indent: 0; }
           h3 { text-align: center; text-transform: uppercase; }
           .hanging { padding-left: 1cm; text-indent: -1cm; }
+          .doc-figure { text-align: center; margin: 12pt 0; }
           .page-footer { display: none; }
         </style></head><body>${htmlContent}</body></html>`;
       const blob = new Blob(['\ufeff', fullHtml], { type: "application/msword" });

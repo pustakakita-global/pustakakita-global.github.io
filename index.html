@@ -1,1133 +1,409 @@
-<!DOCTYPE html>
-<html lang="id" data-theme="light">
+<!doctype html>
+<html lang="id">
 <head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0" />
-  <title>PustakaKita — Mesin Dokumen Akademik Lengkap</title>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>PustakaKita AI Studio — Cetak Akademik</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Amiri:wght@400;700&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/docx@8.5.0/build/index.umd.js"></script>
+  <script src="https://cdn.jsdelivr.net/gh/gitbrent/pptxgenjs@3.12.0/dist/pptxgen.bundle.js"></script>
   <style>
-    :root {
-      --bg: #f4f5f7;
-      --surface: #ffffff;
-      --surface-alt: #f9fafb;
-      --text: #18181b;
-      --muted: #52525b;
-      --border: #e4e4e7;
-      --primary: #1d4ed8;
-      --primary-hover: #1e40af;
-      --danger: #b91c1c;
-      --ok: #15803d;
-      --paper-bg: #ffffff;
-      --paper-text: #111111;
-      --shadow: 0 2px 10px rgba(0,0,0,0.06);
-      --page-w: 210mm;
-      --page-h: 297mm;
+    :root { --bg:#090d16; --surface:#111827; --surface2:#182235; --border:#24324d; --txt:#e5edf8; --muted:#8fa3c4; --accent:#22d3ee; --accent2:#6366f1; --paper:#fff; --ink:#0f172a; }
+    * { box-sizing:border-box; }
+    body { margin:0; font-family:'Plus Jakarta Sans',system-ui,sans-serif; background:var(--bg); color:var(--txt); height:100dvh; display:flex; flex-direction:column; overflow:hidden; }
+    .topbar { height:56px; padding:0 14px; border-bottom:1px solid var(--border); background:rgba(9,13,22,.92); backdrop-filter:blur(10px); display:flex; align-items:center; justify-content:space-between; gap:8px; flex-shrink:0; }
+    .brand { display:flex; align-items:center; gap:9px; font-weight:700; font-size:15px; }
+    .dot { width:10px; height:10px; border-radius:999px; background:linear-gradient(135deg,var(--accent),var(--accent2)); box-shadow:0 0 12px var(--accent); }
+    .actions { display:flex; gap:6px; flex-wrap:wrap; }
+    button, input, select, textarea { font-family:inherit; color:var(--txt); background:var(--surface2); border:1px solid var(--border); border-radius:10px; font-size:12.5px; }
+    button { padding:7px 11px; font-weight:600; cursor:pointer; transition:.15s; }
+    button:hover { border-color:var(--accent); }
+    button.cta { background:linear-gradient(135deg,var(--accent),var(--accent2)); color:#041019; border:none; }
+    .app { flex:1; min-height:0; display:grid; grid-template-columns:420px 1fr; }
+    .left { border-right:1px solid var(--border); background:var(--surface); display:flex; flex-direction:column; min-height:0; }
+    .tabs { display:grid; grid-template-columns:repeat(3,1fr); padding:8px; gap:6px; border-bottom:1px solid var(--border); }
+    .tab { background:transparent; border:1px solid transparent; color:var(--muted); }
+    .tab.active { background:var(--surface2); color:var(--txt); border-color:var(--border); }
+    .scroll { flex:1; overflow:auto; padding:12px; display:flex; flex-direction:column; gap:10px; }
+    .box { background:var(--surface2); border:1px solid var(--border); border-radius:12px; padding:10px; }
+    .row2 { display:grid; grid-template-columns:1fr 1fr; gap:8px; }
+    label { display:block; font-size:11px; color:var(--muted); margin-bottom:4px; }
+    input, select, textarea { width:100%; padding:8px 10px; }
+    textarea { resize:vertical; min-height:76px; }
+    .log { font-size:12px; color:var(--muted); background:#0b1120; border:1px dashed var(--border); border-radius:10px; padding:9px; max-height:110px; overflow:auto; }
+    .editor { min-height:240px; background:#fff; color:var(--ink); border-radius:10px; padding:12px; line-height:1.65; outline:none; }
+    .editor [dir="rtl"], .sheet [dir="rtl"] { font-family:'Amiri',serif; font-size:1.2em; }
+    .right { display:flex; flex-direction:column; min-height:0; background:#0c1322; }
+    .toolbar { padding:8px 14px; border-bottom:1px solid var(--border); display:flex; align-items:center; justify-content:space-between; gap:8px; flex-wrap:wrap; }
+    .stage { flex:1; overflow:auto; padding:20px; }
+    .sheet { width:210mm; min-height:297mm; margin:0 auto 24px; background:var(--paper); color:var(--ink); padding:25mm; border-radius:4px; box-shadow:0 20px 50px rgba(0,0,0,.45); font-family:"Times New Roman",serif; }
+    .sheet.cols-2 .content { column-count:2; column-gap:10mm; }
+    .head { display:flex; gap:12px; align-items:center; border-bottom:2px solid #0f172a; padding-bottom:10px; margin-bottom:14px; }
+    .head img { width:58px; height:58px; object-fit:contain; }
+    .h2-sec { break-after:avoid; page-break-after:avoid; margin-top:16px; border-bottom:1px solid #cbd5e1; padding-bottom:3px; }
+    .ref { margin-top:16px; border-top:1px solid #94a3b8; padding-top:10px; font-size:12px; }
+    .pill { font-size:11px; color:var(--accent); background:rgba(34,211,238,.12); padding:3px 8px; border-radius:999px; }
+    .mobile-switch { display:none; }
+    @media (max-width:920px) {
+      body { overflow:auto; height:auto; }
+      .app { grid-template-columns:1fr; }
+      .left, .right { display:none; }
+      .app.show-studio .left, .app.show-preview .right { display:flex; }
+      .mobile-switch { display:flex; gap:6px; }
+      .sheet { width:100%; min-height:auto; padding:18px; }
     }
-
-    [data-theme="sepia"] {
-      --bg: #efe8d8;
-      --surface: #f7f1e3;
-      --surface-alt: #efe8d8;
-      --text: #2c241b;
-      --muted: #6b5b47;
-      --border: #d8ccb8;
-      --primary: #92400e;
-      --primary-hover: #78350f;
-      --paper-bg: #fdfaf3;
-      --paper-text: #1e1812;
-    }
-
-    [data-theme="dark"] {
-      --bg: #0f172a;
-      --surface: #1e293b;
-      --surface-alt: #162032;
-      --text: #f1f5f9;
-      --muted: #94a3b8;
-      --border: #334155;
-      --primary: #3b82f6;
-      --primary-hover: #2563eb;
-      --paper-bg: #1e293b;
-      --paper-text: #f8fafc;
-    }
-
-    * { box-sizing: border-box; margin: 0; padding: 0; }
-    body {
-      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
-      background: var(--bg);
-      color: var(--text);
-      line-height: 1.5;
-      padding-bottom: 44px;
-    }
-
-    .topbar {
-      position: sticky; top: 0; z-index: 50;
-      background: var(--surface);
-      border-bottom: 1px solid var(--border);
-      padding: 12px 16px;
-      display: flex; align-items: center; justify-content: space-between; gap: 8px;
-    }
-    .brand { font-size: 16px; font-weight: 700; letter-spacing: -0.2px; }
-    .brand span { color: var(--primary); }
-    .theme-btns { display: flex; gap: 4px; }
-    .theme-btn {
-      border: 1px solid var(--border); background: var(--surface-alt); color: var(--text);
-      padding: 5px 9px; border-radius: 6px; font-size: 12px; cursor: pointer;
-    }
-    .theme-btn.active { background: var(--primary); color: #fff; border-color: var(--primary); }
-
-    .tabs {
-      display: grid; grid-template-columns: repeat(3, 1fr);
-      background: var(--surface); border-bottom: 1px solid var(--border);
-      position: sticky; top: 53px; z-index: 40;
-    }
-    .tab-btn {
-      border: none; background: transparent; color: var(--muted);
-      padding: 12px 8px; font-size: 13px; font-weight: 600; cursor: pointer;
-      border-bottom: 2px solid transparent;
-    }
-    .tab-btn.active { color: var(--primary); border-bottom-color: var(--primary); }
-
-    .container { max-width: 900px; margin: 0 auto; padding: 14px; }
-    .panel { display: none; }
-    .panel.active { display: block; }
-
-    .card {
-      background: var(--surface); border: 1px solid var(--border);
-      border-radius: 10px; padding: 14px; margin-bottom: 12px;
-      box-shadow: var(--shadow);
-    }
-    .card h2 { font-size: 15px; margin-bottom: 10px; }
-
-    .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
-    @media (max-width: 600px) { .grid-2 { grid-template-columns: 1fr; } }
-
-    label { display: block; font-size: 12px; font-weight: 600; color: var(--muted); margin-bottom: 4px; }
-    input, select, textarea {
-      width: 100%; padding: 9px 11px; border-radius: 8px;
-      border: 1px solid var(--border); background: var(--surface-alt); color: var(--text);
-      font-size: 14px; margin-bottom: 10px;
-    }
-    textarea { resize: vertical; min-height: 76px; }
-    .hint { font-size: 11.5px; color: var(--muted); margin-top: -6px; margin-bottom: 10px; }
-
-    .btn {
-      display: inline-flex; align-items: center; justify-content: center; gap: 6px;
-      padding: 9px 12px; border-radius: 8px; border: 1px solid var(--border);
-      background: var(--surface-alt); color: var(--text);
-      font-size: 12.5px; font-weight: 600; cursor: pointer;
-    }
-    .btn-primary {
-      background: var(--primary); color: #fff; border-color: var(--primary); width: 100%;
-    }
-    .btn-primary:hover { background: var(--primary-hover); }
-    .btn-primary:disabled { opacity: 0.6; cursor: not-allowed; }
-    .btn-danger { color: var(--danger); border-color: rgba(185,28,28,0.3); }
-
-    .status-box {
-      padding: 10px 12px; border-radius: 8px; font-size: 13px; margin-bottom: 12px;
-      border: 1px solid var(--border); background: var(--surface-alt); display: none;
-    }
-    .status-box.show { display: block; }
-    .status-box.ok { border-color: #86efac; color: var(--ok); background: rgba(21,128,61,0.08); }
-    .status-box.err { border-color: #fca5a5; color: var(--danger); background: rgba(185,28,28,0.08); }
-
-    .editor-bar {
-      display: flex; flex-wrap: wrap; gap: 8px; align-items: center; justify-content: space-between;
-      margin-bottom: 10px;
-    }
-    .refine-bar {
-      display: flex; flex-wrap: wrap; gap: 6px; align-items: center;
-      background: var(--surface); border: 1px solid var(--border);
-      border-radius: 10px; padding: 10px; margin-bottom: 12px;
-    }
-    .refine-bar select { width: auto; min-width: 175px; margin-bottom: 0; font-size: 12.5px; padding: 8px 10px; }
-    .badge {
-      font-size: 12px; font-weight: 700; padding: 5px 10px; border-radius: 999px;
-      background: rgba(29,78,216,0.1); color: var(--primary);
-    }
-    .bar-actions { display: flex; flex-wrap: wrap; gap: 6px; }
-
-    /* Daftar Lampiran Kecil di Form */
-    .attach-preview {
-      display: flex; align-items: center; gap: 10px; padding: 8px;
-      border: 1px solid var(--border); border-radius: 8px; background: var(--surface-alt);
-      margin-top: 6px;
-    }
-    .attach-preview img { width: 52px; height: 52px; object-fit: cover; border-radius: 6px; }
-
-    /* Kertas Akademik */
-    .paper-viewport { overflow-x: auto; padding: 8px 0; }
-    .academic-page {
-      background: var(--paper-bg);
-      color: var(--paper-text);
-      font-family: "Times New Roman", Times, serif;
-      font-size: 12pt;
-      line-height: 1.5;
-      width: 100%;
-      max-width: var(--page-w);
-      min-height: 460px;
-      margin: 0 auto 18px auto;
-      padding: 28px 26px;
-      border: 1px solid var(--border);
-      box-shadow: var(--shadow);
-      position: relative;
-      page-break-after: always;
-      break-after: page;
-    }
-    .academic-page:last-child { page-break-after: auto; break-after: auto; }
-    .academic-page h3 {
-      font-size: 13pt; text-align: center; text-transform: uppercase;
-      margin-bottom: 14px; font-weight: bold;
-    }
-    .academic-page h4 {
-      font-size: 12pt; margin: 14px 0 6px 0; font-weight: bold;
-    }
-    .academic-page p {
-      text-align: justify; margin-bottom: 10px; text-indent: 1.1cm;
-    }
-    .academic-page p.no-indent { text-indent: 0; }
-    .academic-page ul, .academic-page ol { margin: 6px 0 10px 26px; }
-    .academic-page li { margin-bottom: 5px; text-align: justify; }
-    .doc-figure {
-      margin: 14px auto; text-align: center;
-      break-inside: avoid; page-break-inside: avoid;
-    }
-    .doc-figure img {
-      max-width: 100%; max-height: 260px; height: auto;
-      border: 1px solid #d4d4d8; padding: 3px; background: #fff;
-    }
-    .doc-figure figcaption {
-      font-size: 10.5pt; font-style: italic; margin-top: 6px; text-align: center;
-    }
-    .cover-wrap {
-      display: flex; flex-direction: column; justify-content: space-between;
-      align-items: center; text-align: center; min-height: 410px; padding: 12px 0;
-    }
-    .cover-logo { max-height: 95px; width: auto; object-fit: contain; margin: 16px 0; }
-    .cover-title { font-size: 15pt; font-weight: bold; text-transform: uppercase; line-height: 1.4; }
-    .toc-row { display: flex; justify-content: space-between; gap: 8px; margin-bottom: 6px; font-size: 11.5pt; }
-    .hanging { padding-left: 1cm; text-indent: -1cm; margin-bottom: 10px; text-align: justify; }
-    .page-footer {
-      position: absolute; bottom: 10px; left: 0; right: 0;
-      text-align: center; font-size: 10pt; color: var(--muted);
-    }
-
-    #rawEditor {
-      width: 100%; min-height: 420px; font-family: ui-monospace, SFMono-Regular, monospace;
-      font-size: 13px; line-height: 1.5; display: none;
-    }
-
-    .saved-item {
-      border: 1px solid var(--border); border-radius: 8px; padding: 12px;
-      margin-bottom: 8px; background: var(--surface-alt);
-      display: flex; flex-direction: column; gap: 8px;
-    }
-    .saved-meta { font-size: 12px; color: var(--muted); }
-    .saved-actions { display: flex; flex-wrap: wrap; gap: 6px; }
-
     @media print {
-      body { background: #fff !important; color: #000 !important; padding: 0 !important; }
-      .topbar, .tabs, .editor-bar, .refine-bar, #panel-create, #panel-saved, #rawEditor, .status-box { display: none !important; }
-      #panel-editor { display: block !important; }
-      .container { max-width: none !important; padding: 0 !important; }
-      .paper-viewport { overflow: visible !important; padding: 0 !important; }
-      .academic-page {
-        border: none !important; box-shadow: none !important;
-        margin: 0 !important; max-width: none !important;
-        width: auto !important; min-height: 0 !important;
-        padding: 0 !important; background: #fff !important; color: #000 !important;
-      }
-      .page-footer { position: static !important; margin-top: 20px; }
+      .topbar, .left, .toolbar, .mobile-switch { display:none !important; }
+      body, .app, .right, .stage { overflow:visible; height:auto; background:#fff; padding:0; }
+      .sheet { box-shadow:none; margin:0; width:auto; page-break-after:always; }
     }
   </style>
-  <style id="dynamicPageRule">@page { size: A4 portrait; margin: 22mm 20mm 22mm 25mm; }</style>
 </head>
 <body>
-
   <header class="topbar">
-    <div class="brand">Pustaka<span>Kita</span></div>
-    <div class="theme-btns">
-      <button class="theme-btn active" onclick="setTheme('light', this)">Terang</button>
-      <button class="theme-btn" onclick="setTheme('sepia', this)">Sepia</button>
-      <button class="theme-btn" onclick="setTheme('dark', this)">Gelap</button>
+    <div class="brand"><span class="dot"></span>PustakaKita AI Studio <span class="pill">GitHub Only</span></div>
+    <div class="mobile-switch">
+      <button onclick="setMobileView('studio')">Perintah</button>
+      <button onclick="setMobileView('preview')">Kertas A4</button>
+    </div>
+    <div class="actions">
+      <button class="cta" onclick="exportDocx()">DOCX</button>
+      <button onclick="exportPptx()">PPTX</button>
+      <button onclick="window.print()">PDF</button>
+      <button onclick="backupJson()">Backup</button>
+      <button onclick="document.getElementById('jsonFile').click()">Restore</button>
+      <input id="jsonFile" type="file" accept="application/json" hidden onchange="restoreJson(event)">
     </div>
   </header>
 
-  <nav class="tabs">
-    <button class="tab-btn active" onclick="switchTab('create', this)">Buat (AI)</button>
-    <button class="tab-btn" onclick="switchTab('editor', this)">Kertas & Editor</button>
-    <button class="tab-btn" onclick="switchTab('saved', this)">Berkas</button>
-  </nav>
-
-  <main class="container">
-    <div id="statusBox" class="status-box"></div>
-
-    <!-- TAB 1: BUAT DOKUMEN -->
-    <section id="panel-create" class="panel active">
-      <div class="card">
-        <h2>Identitas, Jenjang & Format Kertas</h2>
-        <label for="docTopic">Judul / Topik Utama</label>
-        <input id="docTopic" type="text" placeholder="Contoh: Pengaruh Literasi Digital terhadap Kemandirian Belajar Mahasiswa" />
-
-        <div class="grid-2">
-          <div>
-            <label for="academicLevel">Jenjang Akademik</label>
-            <select id="academicLevel">
-              <option value="S1">S1 — Makalah / Proposal Skripsi</option>
-              <option value="S2">S2 — Jurnal Ilmiah / Tesis</option>
-              <option value="S3">S3 — Kajian Disertasi (Eksploratif)</option>
-            </select>
-          </div>
-          <div>
-            <label for="docType">Jenis Dokumen</label>
-            <select id="docType">
-              <option value="Makalah Akademik">Makalah Akademik</option>
-              <option value="Jurnal Ilmiah">Jurnal Ilmiah</option>
-              <option value="Proposal / Bab Skripsi">Proposal / Bab Skripsi</option>
-              <option value="Draf Tesis">Draf Tesis</option>
-              <option value="Draf Disertasi">Draf Disertasi</option>
-            </select>
-          </div>
-        </div>
-
-        <div class="grid-2">
-          <div>
-            <label for="citationStyle">Gaya Sitasi</label>
-            <select id="citationStyle">
-              <option value="APA">APA (Penulis, Tahun)</option>
-              <option value="Bodynote">Bodynote (Penulis, Tahun: Hal)</option>
-              <option value="Footnote">Footnote / Catatan Kaki</option>
-            </select>
-          </div>
-          <div>
-            <label for="markerMode">Mode Penanda Data</label>
-            <select id="markerMode">
-              <option value="honest">Jujur ([CEK DATA] Aktif)</option>
-              <option value="clean">Langsung Tanpa Penanda</option>
-            </select>
-          </div>
-        </div>
-
-        <div class="grid-2">
-          <div>
-            <label for="writingTone">Gaya Bahasa</label>
-            <select id="writingTone">
-              <option value="Akademik Lugas & Manusiawi">Akademik Lugas & Manusiawi</option>
-              <option value="Analitis Kritis & Terstruktur">Analitis Kritis & Terstruktur</option>
-              <option value="Jelas, Ringkas & Mudah Dicerna">Jelas, Ringkas & Mudah Dicerna</option>
-            </select>
-          </div>
-          <div>
-            <label for="aiModel">Model Gemini</label>
-            <select id="aiModel">
-              <option value="gemini-2.5-flash">gemini-2.5-flash (Cepat & Stabil)</option>
-              <option value="gemini-2.5-pro">gemini-2.5-pro (Lebih Dalam)</option>
-            </select>
-          </div>
-        </div>
-
-        <div class="grid-2">
-          <div>
-            <label for="paperSize">Ukuran Kertas</label>
-            <select id="paperSize" onchange="applyPaperRule()">
-              <option value="A4">A4 (210 × 297 mm)</option>
-              <option value="F4">F4 / Folio (215 × 330 mm)</option>
-              <option value="Letter">Letter (216 × 279 mm)</option>
-              <option value="Legal">Legal (216 × 356 mm)</option>
-            </select>
-          </div>
-          <div>
-            <label for="paperOrient">Orientasi</label>
-            <select id="paperOrient" onchange="applyPaperRule()">
-              <option value="portrait">Portrait (Tegak)</option>
-              <option value="landscape">Landscape (Mendatar)</option>
-            </select>
-          </div>
-        </div>
-
-        <div class="grid-2">
-          <div>
-            <label for="authorName">Nama Penulis / Kelompok</label>
-            <input id="authorName" type="text" placeholder="Nama lengkap" />
-          </div>
-          <div>
-            <label for="authorId">NIM / NIDN (Opsional)</label>
-            <input id="authorId" type="text" placeholder="Nomor induk" />
-          </div>
-        </div>
-
-        <div class="grid-2">
-          <div>
-            <label for="institution">Kampus / Instansi</label>
-            <input id="institution" type="text" placeholder="Contoh: Institut Binamadani Indonesia" />
-          </div>
-          <div>
-            <label for="docYear">Tahun / Periode</label>
-            <input id="docYear" type="text" value="2026" />
-          </div>
-        </div>
-
-        <label for="logoInput">Logo Kampus / Instansi (Opsional)</label>
-        <input id="logoInput" type="file" accept="image/*" onchange="handleLogo(this)" />
+  <div id="app" class="app show-studio">
+    <aside class="left">
+      <div class="tabs">
+        <button id="t-cmd" class="tab active" onclick="switchTab('cmd')">1 Perintah</button>
+        <button id="t-edit" class="tab" onclick="switchTab('edit')">Teks & Paste</button>
+        <button id="t-tpl" class="tab" onclick="switchTab('tpl')">Clone PDF</button>
       </div>
 
-      <!-- KARTU RUJUKAN & DATA PILIHAN SENDIRI -->
-      <div class="card">
-        <h2>Rujukan & Lampiran Pilihan Sendiri (Opsional)</h2>
-        <label for="manualRefsInput">Tempel Semua Rujukan Manual (1 baris = 1 rujukan)</label>
-        <textarea id="manualRefsInput" placeholder="Contoh:&#10;Sugiyono (2022). Metode Penelitian Kuantitatif. Alfabeta.&#10;Creswell (2020). Research Design. Sage Publications."></textarea>
-        <p class="hint">Rujukan manual diprioritaskan di Daftar Pustaka dan dipakai oleh AI sebelum mencari tambahan dari OpenAlex.</p>
-
-        <label for="customNotesInput">Tempel Catatan / Abstrak / Data Lapangan Sendiri</label>
-        <textarea id="customNotesInput" placeholder="Tempel poin hasil wawancara, abstrak artikel pilihanmu, atau arahan argumen utama di sini..."></textarea>
-
-        <div class="grid-2">
-          <div>
-            <label for="galleryInput">Tambah Gambar dari Galeri (Opsional)</label>
-            <input id="galleryInput" type="file" accept="image/*" onchange="handleGalleryImage(this)" />
-          </div>
-          <div>
-            <label for="gallerySlot">Tempatkan Gambar di Bagian</label>
-            <select id="gallerySlot">
-              <option value="bab1_latar">1.1 Latar Belakang</option>
-              <option value="bab2_aktual" selected>2.3 Kondisi Aktual</option>
-              <option value="bab2_solusi">2.5 Strategi Solusi</option>
-            </select>
-          </div>
-        </div>
-        <label for="galleryCaption">Keterangan Gambar (Caption)</label>
-        <input id="galleryCaption" type="text" placeholder="Contoh: Gambar 1. Grafik atau dokumentasi pendukung" />
-        <div id="galleryPreview"></div>
-      </div>
-
-      <div class="card">
-        <h2>Konfigurasi AI</h2>
-        <label for="geminiKey">Gemini API Key (Disimpan lokal di browser HP ini)</label>
-        <input id="geminiKey" type="password" placeholder="AIza... (kosongkan jika ingin memakai kerangka lokal + rujukanmu)" />
-        <button id="btnGenerate" class="btn btn-primary" onclick="generateDocument()">Susun Dokumen 11 Halaman (Rapi & Siap)</button>
-      </div>
-    </section>
-
-    <!-- TAB 2: KERTAS & EDITOR -->
-    <section id="panel-editor" class="panel">
-      <div class="editor-bar">
-        <span id="pageCountBadge" class="badge">Total: 0 Halaman</span>
-        <div class="bar-actions">
-          <button class="btn" onclick="toggleEditMode()" id="btnToggleEdit">Edit Teks</button>
-          <button class="btn" onclick="saveCurrentDoc()">Simpan</button>
-          <button class="btn" onclick="exportWord()">Word (.doc)</button>
-          <button class="btn" onclick="exportTxt()">TXT</button>
-          <button class="btn" onclick="window.print()">Cetak / PDF</button>
-        </div>
-      </div>
-
-      <div class="refine-bar">
-        <select id="refineSection">
-          <option value="bab1_latar">1.1 Latar Belakang</option>
-          <option value="bab2_teori">2.1 Landasan Teori</option>
-          <option value="bab2_terdahulu">2.2 Penelitian Terdahulu</option>
-          <option value="bab2_aktual">2.3 Kondisi Aktual</option>
-          <option value="bab2_tantangan">2.4 Tantangan</option>
-          <option value="bab2_solusi">2.5 Strategi Solusi</option>
-          <option value="bab3_kesimpulan">3.1 Kesimpulan</option>
-        </select>
-        <button class="btn" id="btnHumanize" onclick="refineSectionAction('humanize')">Humanisasi Bahasa</button>
-        <button class="btn" id="btnExpand" onclick="refineSectionAction('expand')">Perdalam Argumen</button>
-      </div>
-
-      <div id="paperContainer" class="paper-viewport">
-        <div class="academic-page">
-          <p class="no-indent" style="text-align:center;color:var(--muted);margin-top:120px;">
-            Belum ada dokumen aktif. Buka tab <strong>Buat (AI)</strong> untuk menyusun dokumen 11 halaman baru atau buka dari tab <strong>Berkas</strong>.
-          </p>
-        </div>
-      </div>
-      <textarea id="rawEditor"></textarea>
-    </section>
-
-    <!-- TAB 3: BERKAS TERSIMPAN -->
-    <section id="panel-saved" class="panel">
-      <div class="card">
-        <h2>Berkas Tersimpan (Lokal)</h2>
-        <div id="savedList"></div>
-      </div>
-    </section>
-  </main>
-
-  <script>
-    const PAPER_DIM = {
-      A4: { w: "210mm", h: "297mm" },
-      F4: { w: "215mm", h: "330mm" },
-      Letter: { w: "216mm", h: "279mm" },
-      Legal: { w: "216mm", h: "356mm" }
-    };
-
-    const CONTENT_KEYS = [
-      "kata_pengantar", "bab1_latar", "bab1_rumusan", "bab1_tujuan", "bab1_manfaat",
-      "bab2_teori", "bab2_terdahulu", "bab2_aktual", "bab2_tantangan", "bab2_solusi",
-      "bab3_kesimpulan", "bab3_saran"
-    ];
-
-    const LEVEL_PROFILES = {
-      S1: "Gunakan kedalaman jenjang S1: jelas, lugas, fokus pada pemahaman konsep inti, penerapan praktis, dan solusi yang realistis.",
-      S2: "Gunakan kedalaman jenjang S2 (Tesis/Jurnal): analitis-kritis, tekankan perbandingan antar-teori, identifikasi celah penelitian (research gap), dan konsistensi kerangka berpikir.",
-      S3: "Gunakan kedalaman jenjang S3 (Disertasi): teoretis tingkat lanjut, reflektif, bedah perdebatan lintas pendekatan, dan arahkan pada potensi kebaruan (novelty) sebagai draf eksploratif."
-    };
-
-    let state = {
-      logoData: "",
-      galleryData: "",
-      currentDoc: null,
-      isRawMode: false,
-      docs: JSON.parse(localStorage.getItem("pk_docs_v5") || "[]")
-    };
-
-    (function init() {
-      const savedTheme = localStorage.getItem("pk_theme") || "light";
-      document.documentElement.setAttribute("data-theme", savedTheme);
-      document.getElementById("geminiKey").value = localStorage.getItem("pk_gemini_key") || "";
-      applyPaperRule();
-      renderSavedList();
-    })();
-
-    function showStatus(msg, type = "ok") {
-      const box = document.getElementById("statusBox");
-      box.className = "status-box show " + type;
-      box.textContent = msg;
-      clearTimeout(window.__pkStatusTimer);
-      window.__pkStatusTimer = setTimeout(() => { box.classList.remove("show"); }, 6000);
-    }
-
-    function setTheme(theme, btn) {
-      document.documentElement.setAttribute("data-theme", theme);
-      localStorage.setItem("pk_theme", theme);
-      document.querySelectorAll(".theme-btn").forEach(b => b.classList.remove("active"));
-      if (btn) btn.classList.add("active");
-    }
-
-    function switchTab(name, btn) {
-      document.querySelectorAll(".panel").forEach(p => p.classList.remove("active"));
-      document.getElementById("panel-" + name).classList.add("active");
-      document.querySelectorAll(".tab-btn").forEach(b => b.classList.remove("active"));
-      if (btn) btn.classList.add("active");
-      if (name === "saved") renderSavedList();
-    }
-
-    function applyPaperRule() {
-      const size = document.getElementById("paperSize").value;
-      const orient = document.getElementById("paperOrient").value;
-      const dim = PAPER_DIM[size];
-      const w = orient === "portrait" ? dim.w : dim.h;
-      const h = orient === "portrait" ? dim.h : dim.w;
-      document.documentElement.style.setProperty("--page-w", w);
-      document.documentElement.style.setProperty("--page-h", h);
-      document.getElementById("dynamicPageRule").textContent =
-        `@page { size: ${w} ${h}; margin: 22mm 20mm 22mm 25mm; }`;
-    }
-
-    function handleLogo(input) {
-      const file = input.files[0];
-      if (!file) return;
-      const reader = new FileReader();
-      reader.onload = e => { state.logoData = e.target.result; };
-      reader.readAsDataURL(file);
-    }
-
-    // Kompres gambar galeri agar ringan di HP & localStorage
-    function handleGalleryImage(input) {
-      const file = input.files[0];
-      if (!file) return;
-      const reader = new FileReader();
-      reader.onload = e => {
-        const img = new Image();
-        img.onload = () => {
-          const canvas = document.createElement("canvas");
-          const maxW = 900;
-          const scale = img.width > maxW ? maxW / img.width : 1;
-          canvas.width = img.width * scale;
-          canvas.height = img.height * scale;
-          const ctx = canvas.getContext("2d");
-          ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
-          state.galleryData = canvas.toDataURL("image/jpeg", 0.78);
-          document.getElementById("galleryPreview").innerHTML = `
-            <div class="attach-preview">
-              <img src="${state.galleryData}" alt="Pratinjau" />
-              <div style="font-size:12px;flex:1;">Gambar siap ditempatkan di slot tujuan.</div>
-              <button class="btn btn-danger" onclick="clearGallery()">Hapus</button>
-            </div>`;
-        };
-        img.src = e.target.result;
-      };
-      reader.readAsDataURL(file);
-    }
-
-    function clearGallery() {
-      state.galleryData = "";
-      document.getElementById("galleryInput").value = "";
-      document.getElementById("galleryPreview").innerHTML = "";
-    }
-
-    function parseManualRefs(rawText) {
-      if (!rawText || !rawText.trim()) return [];
-      return rawText.split(/\n+/)
-        .map(line => line.trim())
-        .filter(Boolean)
-        .map(line => ({
-          raw: line,
-          isManual: true,
-          author: line.split(/[.(]/)[0]?.trim() || "Penulis",
-          lastName: (line.split(/[.(]/)[0]?.trim() || "Penulis").split(" ").slice(-1)[0],
-          year: (line.match(/\b(19|20)\d{2}\b/) || ["2024"])[0],
-          title: line,
-          source: "",
-          doi: ""
-        }));
-    }
-
-    async function fetchOpenAlexRefs(topic) {
-      try {
-        const url = `https://api.openalex.org/works?search=${encodeURIComponent(topic)}&per-page=6&sort=relevance_score:desc`;
-        const res = await fetch(url);
-        if (!res.ok) return [];
-        const data = await res.json();
-        return (data.results || []).map(w => {
-          const author = w.authorships?.[0]?.author?.display_name || "Anonim";
-          const lastName = author.split(" ").slice(-1)[0];
-          const year = w.publication_year || "t.t.";
-          const title = w.title || "Tanpa Judul";
-          const source = w.primary_location?.source?.display_name || "Katalog Terbuka OpenAlex";
-          const doi = w.doi || "";
-          return { raw: "", isManual: false, author, lastName, year, title, source, doi };
-        });
-      } catch {
-        return [];
-      }
-    }
-
-    function formatCite(ref, style, pageNum = 12) {
-      if (!ref) return "(Penulis, 2024)";
-      if (style === "Bodynote") return `(${ref.lastName}, ${ref.year}: ${pageNum})`;
-      if (style === "Footnote") return `<sup>[${ref.lastName}, ${ref.year}, hlm. ${pageNum}]</sup>`;
-      return `(${ref.lastName}, ${ref.year})`;
-    }
-
-    function formatBibItem(ref) {
-      if (ref.isManual) return ref.raw;
-      const doiText = ref.doi ? ` ${ref.doi}` : "";
-      return `${ref.lastName}, ${ref.author}. (${ref.year}). <em>${ref.title}</em>. ${ref.source}.${doiText}`;
-    }
-
-    function parseAiJson(rawText) {
-      if (!rawText) return null;
-      let cleaned = rawText.replace(/```json|```/gi, "").trim();
-      const firstBrace = cleaned.indexOf("{");
-      const lastBrace = cleaned.lastIndexOf("}");
-      if (firstBrace !== -1 && lastBrace !== -1 && lastBrace > firstBrace) {
-        cleaned = cleaned.slice(firstBrace, lastBrace + 1);
-      }
-      try { return JSON.parse(cleaned); } catch { return null; }
-    }
-
-    async function callGemini(promptText, modelName, apiKey) {
-      const model = modelName || "gemini-2.5-flash";
-      const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent?key=${encodeURIComponent(apiKey)}`;
-      const res = await fetch(endpoint, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          contents: [{ parts: [{ text: promptText }] }],
-          generationConfig: {
-            temperature: 0.72,
-            maxOutputTokens: 8192,
-            responseMimeType: "application/json"
-          }
-        })
-      });
-      if (!res.ok) throw new Error("HTTP " + res.status);
-      const data = await res.json();
-      return data.candidates?.[0]?.content?.parts?.[0]?.text || "";
-    }
-
-    function buildDocPrompt(meta, refs) {
-      const levelGuide = LEVEL_PROFILES[meta.academicLevel] || LEVEL_PROFILES.S1;
-      const markerRule = meta.markerMode === "clean"
-        ? "JANGAN menyisipkan penanda [CEK DATA] di dalam teks; buat seluruh paragraf mengalir bersih dan utuh."
-        : "Jika ada angka statistik atau data lapangan yang tidak tersedia di catatan pengguna, sisipkan penanda [CEK DATA].";
-
-      const refText = refs.length
-        ? refs.map((r, i) => `${i + 1}. ${r.isManual ? r.raw : `${r.author} (${r.year}). ${r.title}. ${r.source}.`}`).join("\n")
-        : "Tidak ada rujukan eksternal.";
-
-      return `
-Susun naskah ${meta.docType} berbahasa Indonesia.
-Topik: "${meta.topic}"
-Jenjang: ${meta.academicLevel} — ${levelGuide}
-Gaya Bahasa: ${meta.writingTone}
-Gaya Sitasi: ${meta.citationStyle}
-Catatan/Data Prioritas Pengguna:
-${meta.customNotes || "-"}
-Rujukan Prioritas (utamakan rujukan ini):
-${refText}
-
-Aturan Wajib:
-1. Tulis alami, manusiawi, bervariasi panjang kalimatnya, tidak kaku.
-2. Hindari klise pembuka ("Dalam era digital saat ini...", "Selanjutnya dapat dijelaskan bahwa...", "Kesimpulan dari pembahasan di atas adalah...").
-3. Sisipkan sitasi ${meta.citationStyle} yang relevan di bagian teori/pembahasan.
-4. ${markerRule}
-
-Balas HANYA objek JSON valid dengan kunci:
-{
-  "kata_pengantar": ["...", "...", "..."],
-  "bab1_latar": ["...", "...", "..."],
-  "bab1_rumusan": ["...", "...", "..."],
-  "bab1_tujuan": ["...", "...", "..."],
-  "bab1_manfaat": ["...", "..."],
-  "bab2_teori": ["...", "...", "...", "..."],
-  "bab2_terdahulu": ["...", "...", "..."],
-  "bab2_aktual": ["...", "...", "...", "..."],
-  "bab2_tantangan": ["...", "...", "..."],
-  "bab2_solusi": ["...", "...", "...", "..."],
-  "bab3_kesimpulan": ["...", "..."],
-  "bab3_saran": ["...", "...", "..."]
-}`;
-    }
-
-    function buildRichFallback(meta, refs) {
-      const t = meta.topic;
-      const mark = meta.markerMode === "clean" ? "" : " [CEK DATA]";
-      const c1 = formatCite(refs[0], meta.citationStyle, 14);
-      const c2 = formatCite(refs[1] || refs[0], meta.citationStyle, 28);
-      const c3 = formatCite(refs[2] || refs[0], meta.citationStyle, 41);
-
-      const noteLine = meta.customNotes
-        ? `Berdasarkan catatan utama yang dilampirkan penulis, fokus bahasan ini diarahkan pada: ${meta.customNotes.slice(0, 260)}.`
-        : `Fokus bahasan diarahkan agar analisis tetap terhubung dengan konteks nyata dan kebutuhan jenjang ${meta.academicLevel}.`;
-
-      return {
-        kata_pengantar: [
-          `Naskah bertajuk "${t}" ini disusun pada jenjang ${meta.academicLevel} untuk menyajikan telaah yang runtut, jelas, dan mudah diikuti. Alih-alih menumpuk definisi kaku, tulisan ini berupaya menghubungkan konsep utama dengan persoalan praktis yang relevan.`,
-          `Penyusunan dokumen ini memprioritaskan rujukan pilihan penulis serta literatur terbuka yang sesuai dengan konteks ${meta.docYear || "2026"}.${mark}`,
-          `Semoga naskah ini dapat menjadi pijakan diskusi dan pengembangan kajian lebih lanjut.`
-        ],
-        bab1_latar: [
-          `Perhatian terhadap ${t} menguat karena kesenjangan antara rencana konseptual dan praktik di lapangan semakin terasa. Ketika perubahan bergerak lebih cepat daripada kesiapan sistem pendukung, hambatan kecil mudah berkembang menjadi masalah struktural.`,
-          `Berbagai literatur menunjukkan bahwa persoalan ini tidak berdiri sendiri ${c1}. Ketersediaan sumber daya, kejelasan panduan, dan pola kebiasaan saling terkait erat.`,
-          `${noteLine}${mark}`
-        ],
-        bab1_rumusan: [
-          `Bagaimana kerangka konsep utama dalam membedah ${t} pada tingkat ${meta.academicLevel}?`,
-          `Faktor apa saja yang paling kuat memengaruhi pelaksanaan maupun perdebatan terkait ${t}?`,
-          `Strategi atau arah kajian apa yang paling relevan dikembangkan lebih lanjut?`
-        ],
-        bab1_tujuan: [
-          `Memetakan konsep inti dan posisi literatur yang relevan dengan ${t}.`,
-          `Menganalisis faktor pendukung, hambatan utama, serta dinamika aktual di lapangan.`,
-          `Merumuskan rekomendasi praktis maupun arah pengembangan kajian yang terukur.`
-        ],
-        bab1_manfaat: [
-          `Secara teoretis, tulisan ini menyusun sintesis dari rujukan utama untuk memperkaya sudut pandang kajian.`,
-          `Secara praktis, naskah ini dapat digunakan sebagai bahan rujukan awal di lingkungan ${meta.institution || "terkait"}.`
-        ],
-        bab2_teori: [
-          `Memahami ${t} menuntut ketegasan batas konsep agar pembahasan tidak melebar ke hal yang umum. Pendekatan yang terlalu kaku sering gagal menangkap perubahan di tingkat pelaksana ${c1}.`,
-          `Inti analisisnya terletak pada hubungan antara kesiapan kapasitas dan kejelasan tujuan. Tanpa ukuran yang terstruktur, upaya perbaikan mudah kehilangan fokus.`,
-          `Perspektif kontemporer juga menekankan pentingnya umpan balik berkelanjutan ${c2}. Setiap gagasan perlu diuji secara bertahap sebelum diterapkan secara luas.`,
-          `Pada jenjang ${meta.academicLevel}, keterpaduan antara ketajaman konsep dan kejujuran membaca batas rujukan menjadi penentu utama kualitas argumen.`
-        ],
-        bab2_terdahulu: [
-          `Sejumlah rujukan utama yang terhimpun memperlihatkan pola yang berulang dalam pembahasan ${t} ${c1}. Konsistensi alur kerja dan konteks penerapan sering lebih menentukan daripada kerumitan perangkat.`,
-          `Temuan lain menggarisbawahi bahwa perbedaan latar belakang subjek memengaruhi kecepatan adaptasi ${c3}. Apa yang berhasil pada satu konteks belum tentu langsung sesuai pada konteks berbeda.`,
-          `Dari perbandingan tersebut terlihat ruang kajian yang masih dapat diperdalam melalui analisis yang lebih terarah.${mark}`
-        ],
-        bab2_aktual: [
-          `Dalam kondisi aktual, pembahasan ${t} berhadapan langsung dengan tuntutan kecepatan, keterbatasan waktu, dan kebutuhan akurasi. Keseimbangan di antara ketiganya tidak selalu mudah dicapai.`,
-          `Di satu sisi, pengguna menginginkan keluaran yang rapi dan siap digunakan. Di sisi lain, kualitas analisis tetap membutuhkan keterurutan bahan dan verifikasi rujukan.`,
-          `${noteLine}`,
-          `Karena itu, memetakan persoalan nyata secara jernih jauh lebih produktif daripada menutupinya dengan istilah teknis yang rumit.${mark}`
-        ],
-        bab2_tantangan: [
-          `Tantangan pertama berkaitan dengan kejelasan fokus dan prioritas. Cakupan yang terlalu lebar sekaligus sering melemahkan kedalaman pembahasan.`,
-          `Tantangan kedua menyangkut konsistensi penerapan dan keterbatasan sumber daya di lapangan ${c2}.`,
-          `Tantangan ketiga berada pada keakuratan rujukan serta kesesuaian kutipan dengan substansi sumber aslinya.`
-        ],
-        bab2_solusi: [
-          `Langkah pertama adalah menyederhanakan alur inti menjadi tahapan terukur agar setiap bagian tuntas secara konsisten.`,
-          `Langkah kedua berupa penguatan standar struktur, tata bahasa, dan penataan daftar pustaka sesuai gaya ${meta.citationStyle}.`,
-          `Langkah ketiga adalah melakukan pemeriksaan akhir terhadap substansi argumen dan keterkaitan antar-rujukan.${mark}`,
-          `Dengan menjalankan ketiga langkah ini berurutan, kualitas kajian mengenai ${t} dapat terjaga secara berkelanjutan.`
-        ],
-        bab3_kesimpulan: [
-          `Berdasarkan uraian sebelas halaman ini, pembahasan ${t} pada jenjang ${meta.academicLevel} menegaskan pentingnya kejelasan konsep, keterurutan analisis, serta konsistensi rujukan.`,
-          `Berbagai kendala yang muncul dapat dikelola lebih baik apabila langkah perbaikan dilakukan bertahap, terukur, dan berbasis sumber yang jelas.`
-        ],
-        bab3_saran: [
-          `Pastikan setiap kutipan di badan teks sesuai dengan sumber asli pada Daftar Pustaka.`,
-          `Pertajam bagian pembahasan utama dengan temuan atau data terbaru sesuai kebutuhan kampus atau jurnal tujuan.`,
-          `Periksa kembali tata letak cetak/PDF sebelum dokumen dikumpulkan atau dipublikasikan.`
-        ]
-      };
-    }
-
-    function normalizeContent(aiObj, fallbackObj) {
-      const result = {};
-      for (const key of CONTENT_KEYS) {
-        const val = aiObj && aiObj[key];
-        if (Array.isArray(val) && val.length > 0) {
-          result[key] = val.map(item => String(item).trim()).filter(Boolean);
-        } else if (typeof val === "string" && val.trim()) {
-          result[key] = val.split(/\n+/).map(s => s.trim()).filter(Boolean);
-        } else {
-          result[key] = fallbackObj[key];
-        }
-      }
-      return result;
-    }
-
-    function pList(arr) {
-      return (arr || []).map(t => `<p>${t}</p>`).join("");
-    }
-    function liList(arr, tag = "ol") {
-      return `<${tag}>` + (arr || []).map(t => `<li>${t}</li>`).join("") + `</${tag}>`;
-    }
-    function renderFigureFor(slot, doc) {
-      if (!doc.galleryData || doc.gallerySlot !== slot) return "";
-      const cap = doc.galleryCaption || "Gambar 1. Dokumentasi / Ilustrasi Pendukung";
-      return `<figure class="doc-figure"><img src="${doc.galleryData}" alt="${cap}" /><figcaption>${cap}</figcaption></figure>`;
-    }
-
-    function render11Pages(doc) {
-      const m = doc.meta;
-      const c = doc.content;
-      const refs = doc.refs || [];
-      const logoHtml = doc.logoData
-        ? `<img src="${doc.logoData}" class="cover-logo" alt="Logo" />`
-        : `<div style="height:60px;"></div>`;
-
-      const bibHtml = refs.length
-        ? refs.map(r => `<p class="hanging">${formatBibItem(r)}</p>`).join("")
-        : `<p class="hanging">Belum ada rujukan. Tambahkan rujukan manual atau hubungkan internet untuk OpenAlex.</p>`;
-
-      const pages = [
-        `<div class="academic-page">
-          <div class="cover-wrap">
-            <div>
-              <div style="font-size:12pt;font-weight:bold;margin-bottom:10px;text-transform:uppercase;">${m.docType} (${m.academicLevel})</div>
-              <div class="cover-title">${m.topic}</div>
+      <div id="p-cmd" class="scroll">
+        <div class="box">
+          <label>Perintah Sekali Jadi (Topik, Sudut Pandang, Target)</label>
+          <textarea id="promptInput" placeholder="Contoh: Buatkan makalah analisis keuangan syariah berbasis AI untuk mahasiswa S1, sertakan latar belakang, metode, studi kasus, kesimpulan, dan draf slide presentasi."></textarea>
+          <div class="row2" style="margin-top:8px">
+            <div><label>Jenis Dokumen</label>
+              <select id="docType" onchange="render()">
+                <option>Makalah</option>
+                <option>Jurnal</option>
+                <option>Skripsi / Tesis</option>
+                <option>Disertasi</option>
+              </select>
             </div>
-            ${logoHtml}
-            <div>
-              <p class="no-indent" style="text-align:center;">Disusun Oleh:</p>
-              <p class="no-indent" style="text-align:center;font-weight:bold;">${m.authorName || "Penulis"}</p>
-              ${m.authorId ? `<p class="no-indent" style="text-align:center;">${m.authorId}</p>` : ""}
-              <p class="no-indent" style="text-align:center;font-weight:bold;margin-top:14px;text-transform:uppercase;">${m.institution || "INSTITUSI PENDIDIKAN"}</p>
-              <p class="no-indent" style="text-align:center;">${m.docYear || "2026"}</p>
+            <div><label>Target Halaman</label>
+              <select id="pageTarget">
+                <option value="6">6+ Halaman</option>
+                <option value="11" selected>11+ Halaman</option>
+                <option value="20">Bab Disertasi</option>
+              </select>
             </div>
           </div>
-          <div class="page-footer">1</div>
-        </div>`,
-
-        `<div class="academic-page">
-          <h3>KATA PENGANTAR</h3>
-          ${pList(c.kata_pengantar)}
-          <p class="no-indent" style="text-align:right;margin-top:34px;">${m.institution || "Indonesia"}, ${m.docYear || "2026"}<br><br><br><strong>${m.authorName || "Penulis"}</strong></p>
-          <div class="page-footer">2</div>
-        </div>`,
-
-        `<div class="academic-page">
-          <h3>DAFTAR ISI</h3>
-          <div class="toc-row"><span>HALAMAN SAMPUL</span><span>1</span></div>
-          <div class="toc-row"><span>KATA PENGANTAR</span><span>2</span></div>
-          <div class="toc-row"><span>DAFTAR ISI</span><span>3</span></div>
-          <div class="toc-row"><span><strong>BAB I PENDAHULUAN</strong></span><span>4</span></div>
-          <div class="toc-row" style="padding-left:16px;"><span>1.1 Latar Belakang</span><span>4</span></div>
-          <div class="toc-row" style="padding-left:16px;"><span>1.2 Rumusan Masalah, Tujuan & Manfaat</span><span>4</span></div>
-          <div class="toc-row"><span><strong>BAB II TINJAUAN PUSTAKA & PEMBAHASAN</strong></span><span>5</span></div>
-          <div class="toc-row" style="padding-left:16px;"><span>2.1 Landasan Teori & Konsep Dasar</span><span>5</span></div>
-          <div class="toc-row" style="padding-left:16px;"><span>2.2 Penelitian Terdahulu & Relevansi</span><span>6</span></div>
-          <div class="toc-row" style="padding-left:16px;"><span>2.3 Kondisi Aktual & Permasalahan Utama</span><span>7</span></div>
-          <div class="toc-row" style="padding-left:16px;"><span>2.4 Analisis Tantangan & Faktor Penghambat</span><span>8</span></div>
-          <div class="toc-row" style="padding-left:16px;"><span>2.5 Strategi Solusi & Implikasi Jangka Panjang</span><span>9</span></div>
-          <div class="toc-row"><span><strong>BAB III PENUTUP</strong></span><span>10</span></div>
-          <div class="toc-row" style="padding-left:16px;"><span>3.1 Kesimpulan & 3.2 Saran</span><span>10</span></div>
-          <div class="toc-row"><span><strong>DAFTAR PUSTAKA</strong></span><span>11</span></div>
-          <div class="page-footer">3</div>
-        </div>`,
-
-        `<div class="academic-page">
-          <h3>BAB I<br>PENDAHULUAN</h3>
-          <h4>1.1 Latar Belakang</h4>
-          ${pList(c.bab1_latar)}
-          ${renderFigureFor("bab1_latar", doc)}
-          <h4>1.2 Rumusan Masalah</h4>
-          ${liList(c.bab1_rumusan)}
-          <h4>1.3 Tujuan Penulisan</h4>
-          ${liList(c.bab1_tujuan)}
-          <h4>1.4 Manfaat Penulisan</h4>
-          ${liList(c.bab1_manfaat, "ul")}
-          <div class="page-footer">4</div>
-        </div>`,
-
-        `<div class="academic-page">
-          <h3>BAB II<br>TINJAUAN PUSTAKA DAN PEMBAHASAN</h3>
-          <h4>2.1 Landasan Teori dan Konsep Dasar</h4>
-          ${pList(c.bab2_teori)}
-          <div class="page-footer">5</div>
-        </div>`,
-
-        `<div class="academic-page">
-          <h4>2.2 Penelitian Terdahulu dan Relevansi</h4>
-          ${pList(c.bab2_terdahulu)}
-          <div class="page-footer">6</div>
-        </div>`,
-
-        `<div class="academic-page">
-          <h4>2.3 Kondisi Aktual dan Permasalahan Utama</h4>
-          ${pList(c.bab2_aktual)}
-          ${renderFigureFor("bab2_aktual", doc)}
-          <div class="page-footer">7</div>
-        </div>`,
-
-        `<div class="academic-page">
-          <h4>2.4 Analisis Tantangan dan Faktor Penghambat</h4>
-          ${pList(c.bab2_tantangan)}
-          <div class="page-footer">8</div>
-        </div>`,
-
-        `<div class="academic-page">
-          <h4>2.5 Strategi Solusi dan Implikasi Jangka Panjang</h4>
-          ${pList(c.bab2_solusi)}
-          ${renderFigureFor("bab2_solusi", doc)}
-          <div class="page-footer">9</div>
-        </div>`,
-
-        `<div class="academic-page">
-          <h3>BAB III<br>PENUTUP</h3>
-          <h4>3.1 Kesimpulan</h4>
-          ${pList(c.bab3_kesimpulan)}
-          <h4>3.2 Saran</h4>
-          ${liList(c.bab3_saran)}
-          <div class="page-footer">10</div>
-        </div>`,
-
-        `<div class="academic-page">
-          <h3>DAFTAR PUSTAKA</h3>
-          ${bibHtml}
-          <div class="page-footer">11</div>
-        </div>`
-      ];
-
-      document.getElementById("paperContainer").innerHTML = pages.join("");
-      document.getElementById("pageCountBadge").textContent = `Total: ${pages.length} Halaman`;
-    }
-
-    async function generateDocument() {
-      const topic = document.getElementById("docTopic").value.trim();
-      if (!topic) {
-        showStatus("Isi Judul / Topik Utama terlebih dahulu.", "err");
-        return;
-      }
-
-      const btn = document.getElementById("btnGenerate");
-      btn.disabled = true;
-      btn.textContent = "Menyusun dokumen 11 halaman...";
-
-      const meta = {
-        topic,
-        academicLevel: document.getElementById("academicLevel").value,
-        docType: document.getElementById("docType").value,
-        citationStyle: document.getElementById("citationStyle").value,
-        markerMode: document.getElementById("markerMode").value,
-        writingTone: document.getElementById("writingTone").value,
-        aiModel: document.getElementById("aiModel").value,
-        paperSize: document.getElementById("paperSize").value,
-        paperOrient: document.getElementById("paperOrient").value,
-        authorName: document.getElementById("authorName").value.trim(),
-        authorId: document.getElementById("authorId").value.trim(),
-        institution: document.getElementById("institution").value.trim(),
-        docYear: document.getElementById("docYear").value.trim(),
-        customNotes: document.getElementById("customNotesInput").value.trim()
-      };
-
-      const apiKey = document.getElementById("geminiKey").value.trim();
-      if (apiKey) localStorage.setItem("pk_gemini_key", apiKey);
-
-      const manualRefs = parseManualRefs(document.getElementById("manualRefsInput").value);
-      const openAlexRefs = await fetchOpenAlexRefs(topic);
-      const refs = [...manualRefs, ...openAlexRefs].slice(0, 12);
-
-      const fallback = buildRichFallback(meta, refs);
-      let content = fallback;
-
-      if (apiKey) {
-        try {
-          const rawOut = await callGemini(buildDocPrompt(meta, refs), meta.aiModel, apiKey);
-          const parsed = parseAiJson(rawOut);
-          if (parsed) {
-            content = normalizeContent(parsed, fallback);
-            showStatus(`Selesai (${meta.academicLevel}): 11 halaman + ${refs.length} rujukan (${manualRefs.length} manual).`, "ok");
-          } else {
-            showStatus("Respons AI kurang rapi; bagian kosong diisi kerangka lokal.", "err");
-          }
-        } catch (err) {
-          showStatus(`AI belum terhubung (${err.message}). Memakai kerangka lokal + ${refs.length} rujukan.`, "err");
-        }
-      } else {
-        showStatus(`Kerangka 11 halaman (${meta.academicLevel}) siap dengan ${refs.length} rujukan.`, "ok");
-      }
-
-      state.currentDoc = {
-        id: "doc_" + Date.now(),
-        createdAt: new Date().toLocaleString("id-ID"),
-        meta,
-        refs,
-        logoData: state.logoData,
-        galleryData: state.galleryData,
-        gallerySlot: document.getElementById("gallerySlot").value,
-        galleryCaption: document.getElementById("galleryCaption").value.trim(),
-        content
-      };
-
-      applyPaperRule();
-      render11Pages(state.currentDoc);
-      btn.disabled = false;
-      btn.textContent = "Susun Dokumen 11 Halaman (Rapi & Siap)";
-      switchTab("editor", document.querySelectorAll(".tab-btn")[1]);
-    }
-
-    async function refineSectionAction(mode) {
-      if (!state.currentDoc) return showStatus("Buat atau buka dokumen terlebih dahulu.", "err");
-      const key = document.getElementById("refineSection").value;
-      const currentParas = state.currentDoc.content[key] || [];
-      if (!currentParas.length) return;
-
-      const apiKey = document.getElementById("geminiKey").value.trim() || localStorage.getItem("pk_gemini_key") || "";
-      if (!apiKey) return showStatus("Masukkan Gemini API Key di tab Buat (AI) untuk revisi otomatis.", "err");
-
-      const bHum = document.getElementById("btnHumanize");
-      const bExp = document.getElementById("btnExpand");
-      bHum.disabled = true; bExp.disabled = true;
-
-      const markerNote = state.currentDoc.meta.markerMode === "clean"
-        ? "Jangan tambahkan penanda [CEK DATA]."
-        : "Pertahankan penanda [CEK DATA] bila ada.";
-
-      const taskDesc = mode === "humanize"
-        ? `Tulis ulang paragraf berikut agar terasa manusiawi, alami, bervariasi panjang kalimatnya, tanpa klise pembuka. ${markerNote}`
-        : `Perdalam dan kembangkan argumen paragraf berikut untuk jenjang ${state.currentDoc.meta.academicLevel} tanpa basa-basi kosong. ${markerNote}`;
-
-      try {
-        const prompt = `${taskDesc}\nTopik: "${state.currentDoc.meta.topic}".\nKembalikan HANYA JSON: {"paragraphs": ["...", "..."]}\nParagraf:\n${JSON.stringify(currentParas)}`;
-        const raw = await callGemini(prompt, state.currentDoc.meta.aiModel || "gemini-2.5-flash", apiKey);
-        const parsed = parseAiJson(raw);
-        if (parsed && Array.isArray(parsed.paragraphs) && parsed.paragraphs.length) {
-          state.currentDoc.content[key] = parsed.paragraphs.map(s => String(s).trim()).filter(Boolean);
-          render11Pages(state.currentDoc);
-          showStatus(mode === "humanize" ? "Bahasa berhasil dihumanisasi." : "Argumen berhasil diperdalam.", "ok");
-        } else {
-          showStatus("Format respons revisi tidak valid.", "err");
-        }
-      } catch (err) {
-        showStatus("Gagal merevisi: " + err.message, "err");
-      } finally {
-        bHum.disabled = false; bExp.disabled = false;
-      }
-    }
-
-    function toggleEditMode() {
-      const container = document.getElementById("paperContainer");
-      const raw = document.getElementById("rawEditor");
-      const btn = document.getElementById("btnToggleEdit");
-      state.isRawMode = !state.isRawMode;
-      if (state.isRawMode) {
-        raw.value = container.innerText.replace(/\n{3,}/g, "\n\n").trim();
-        container.style.display = "none";
-        raw.style.display = "block";
-        btn.textContent = "Pratinjau Kertas";
-      } else {
-        container.style.display = "block";
-        raw.style.display = "none";
-        btn.textContent = "Edit Teks";
-      }
-    }
-
-    function saveCurrentDoc() {
-      if (!state.currentDoc) return showStatus("Belum ada dokumen untuk disimpan.", "err");
-      const idx = state.docs.findIndex(d => d.id === state.currentDoc.id);
-      if (idx >= 0) state.docs[idx] = state.currentDoc;
-      else state.docs.unshift(state.currentDoc);
-      localStorage.setItem("pk_docs_v5", JSON.stringify(state.docs));
-      showStatus("Dokumen tersimpan di browser.", "ok");
-    }
-
-    function renderSavedList() {
-      const wrap = document.getElementById("savedList");
-      if (!state.docs.length) {
-        wrap.innerHTML = `<p class="saved-meta">Belum ada berkas tersimpan.</p>`;
-        return;
-      }
-      wrap.innerHTML = state.docs.map(d => `
-        <div class="saved-item">
-          <div>
-            <strong>${d.meta.topic}</strong>
-            <div class="saved-meta">${d.meta.academicLevel} · ${d.meta.docType} · ${d.meta.paperSize} · ${d.createdAt}</div>
+          <div class="row2" style="margin-top:8px">
+            <div><label>Kampus / Preset</label>
+              <select id="campus" onchange="applyCampus()">
+                <option value="INBI">Institut Binamadani Indonesia</option>
+                <option value="UI">Universitas Indonesia</option>
+                <option value="ALAZHAR">Al-Azhar University</option>
+                <option value="HARVARD">Harvard University</option>
+              </select>
+            </div>
+            <div><label>Sitasi</label>
+              <select id="citeStyle" onchange="render()">
+                <option value="APA">APA 7th</option>
+                <option value="Footnote">Footnote</option>
+                <option value="IEEE">IEEE</option>
+              </select>
+            </div>
           </div>
-          <div class="saved-actions">
-            <button class="btn" onclick="openSaved('${d.id}')">Buka</button>
-            <button class="btn btn-danger" onclick="deleteSaved('${d.id}')">Hapus</button>
+          <div style="margin-top:8px">
+            <label>Logo Kampus (URL atau Upload Lokal)</label>
+            <div style="display:flex;gap:6px">
+              <input id="logoUrl" placeholder="https://..." oninput="render()">
+              <button onclick="document.getElementById('logoFile').click()">Upload</button>
+              <input id="logoFile" type="file" accept="image/*" hidden onchange="loadLogo(event)">
+            </div>
           </div>
+          <button class="cta" style="width:100%;margin-top:10px" onclick="runOneCommand()">Generate Dokumen + Referensi</button>
         </div>
-      `).join("");
-    }
 
-    function openSaved(id) {
-      const doc = state.docs.find(d => d.id === id);
-      if (!doc) return;
-      state.currentDoc = doc;
-      document.getElementById("paperSize").value = doc.meta.paperSize || "A4";
-      document.getElementById("paperOrient").value = doc.meta.paperOrient || "portrait";
-      applyPaperRule();
-      render11Pages(doc);
-      switchTab("editor", document.querySelectorAll(".tab-btn")[1]);
-    }
+        <div class="box">
+          <label>Cari Jurnal OpenAlex</label>
+          <div style="display:flex;gap:6px">
+            <input id="oaQ" placeholder="Kata kunci jurnal...">
+            <button onclick="searchOA()">Cari</button>
+          </div>
+          <div id="oaList" style="margin-top:8px;display:flex;flex-direction:column;gap:5px"></div>
+        </div>
 
-    function deleteSaved(id) {
-      state.docs = state.docs.filter(d => d.id !== id);
-      localStorage.setItem("pk_docs_v5", JSON.stringify(state.docs));
-      renderSavedList();
-    }
+        <div id="aiLog" class="log">Siap menerima satu perintah untuk menyusun draf, struktur bab, dan daftar pustaka.</div>
+      </div>
 
-    function exportTxt() {
-      const text = state.isRawMode
-        ? document.getElementById("rawEditor").value
-        : document.getElementById("paperContainer").innerText;
-      const blob = new Blob([text], { type: "text/plain;charset=utf-8" });
-      downloadBlob(blob, (state.currentDoc?.meta?.topic || "dokumen") + ".txt");
-    }
+      <div id="p-edit" class="scroll" style="display:none">
+        <div style="display:flex;gap:5px;flex-wrap:wrap">
+          <button onclick="cmd('bold')">B</button>
+          <button onclick="cmd('italic')">I</button>
+          <button onclick="cmd('insertUnorderedList')">List</button>
+          <button onclick="insertArabic()">+ Arab RTL</button>
+          <button onclick="addRefManual()">+ Sitasi</button>
+        </div>
+        <div id="editor" class="editor" contenteditable="true" oninput="render()"></div>
+      </div>
 
-    function exportWord() {
-      const htmlContent = document.getElementById("paperContainer").innerHTML;
-      const fullHtml = `<html xmlns:o='urn:schemas-microsoft-com:office:office' xmlns:w='urn:schemas-microsoft-com:office:word'>
-        <head><meta charset='utf-8'><style>
-          body { font-family: "Times New Roman", serif; font-size: 12pt; line-height: 1.5; }
-          .academic-page { page-break-after: always; }
-          p { text-align: justify; text-indent: 1cm; margin-bottom: 8pt; }
-          p.no-indent { text-indent: 0; }
-          h3 { text-align: center; text-transform: uppercase; }
-          .hanging { padding-left: 1cm; text-indent: -1cm; }
-          .doc-figure { text-align: center; margin: 12pt 0; }
-          .page-footer { display: none; }
-        </style></head><body>${htmlContent}</body></html>`;
-      const blob = new Blob(['\ufeff', fullHtml], { type: "application/msword" });
-      downloadBlob(blob, (state.currentDoc?.meta?.topic || "dokumen") + ".doc");
-    }
+      <div id="p-tpl" class="scroll" style="display:none">
+        <div class="box">
+          <label>Clone Gaya dari File PDF Lokal</label>
+          <input type="file" accept="application/pdf" onchange="clonePdf(event)">
+          <div id="tplInfo" style="margin-top:8px;font-size:12px;color:var(--muted)">Belum ada PDF yang dikloning.</div>
+          <canvas id="tplSnap" style="width:100%;margin-top:8px;border-radius:8px;display:none;border:1px solid var(--border)"></canvas>
+        </div>
+      </div>
+    </aside>
 
-    function downloadBlob(blob, filename) {
-      const url = URL.createObjectURL(blob);
-      const a = document.createElement("a");
-      a.href = url;
-      a.download = filename.replace(/[\\/:*?"<>|]/g, "_");
-      a.click();
-      URL.revokeObjectURL(url);
-    }
-  </script>
+    <main class="right">
+      <div class="toolbar">
+        <span id="metaBadge" style="font-size:12px;color:var(--muted)">A4 • 1 Kolom • Margin 25mm</span>
+        <div style="display:flex;gap:6px">
+          <button onclick="toggleCols()">Toggle 1/2 Kolom</button>
+          <button onclick="setMobileView('studio')">Kembali ke Prompt</button>
+        </div>
+      </div>
+      <div class="stage">
+        <div id="sheet" class="sheet"></div>
+      </div>
+    </main>
+  </div>
+
+<script>
+const PRESETS = {
+  INBI: { name: 'Institut Binamadani Indonesia', cols: 1, margin: '25mm' },
+  UI: { name: 'Universitas Indonesia', cols: 1, margin: '25mm' },
+  ALAZHAR: { name: 'Al-Azhar University', cols: 1, margin: '22mm' },
+  HARVARD: { name: 'Harvard University', cols: 2, margin: '20mm' }
+};
+const state = { title: 'Analisis Akademik Terstruktur', refs: [], cols: 1, margin: '25mm', speakerNotes: '' };
+
+function log(msg) {
+  const el = document.getElementById('aiLog');
+  el.innerHTML += `<div>• ${msg}</div>`;
+  el.scrollTop = el.scrollHeight;
+}
+function setMobileView(v) {
+  const app = document.getElementById('app');
+  app.classList.remove('show-studio', 'show-preview');
+  app.classList.add(v === 'preview' ? 'show-preview' : 'show-studio');
+}
+function switchTab(t) {
+  ['cmd','edit','tpl'].forEach(k => {
+    document.getElementById('t-' + k).classList.toggle('active', k === t);
+    document.getElementById('p-' + k).style.display = k === t ? 'flex' : 'none';
+  });
+}
+function applyCampus() {
+  const p = PRESETS[document.getElementById('campus').value];
+  state.cols = p.cols; state.margin = p.margin; render();
+}
+function toggleCols() { state.cols = state.cols === 1 ? 2 : 1; render(); }
+function cmd(c) { document.execCommand(c, false, null); render(); }
+function insertArabic() { document.execCommand('insertHTML', false, '<p dir="rtl">وَقُلْ رَبِّ زِدْنِي عِلْمًا</p>'); render(); }
+function loadLogo(e) {
+  const f = e.target.files[0]; if (!f) return;
+  const r = new FileReader(); r.onload = () => { document.getElementById('logoUrl').value = r.result; render(); };
+  r.readAsDataURL(f);
+}
+
+// Pertahankan struktur H1-H3, bold, italic, list, tabel, dan RTL saat paste
+document.getElementById('editor').addEventListener('paste', (e) => {
+  e.preventDefault();
+  const html = (e.clipboardData || window.clipboardData).getData('text/html');
+  const text = (e.clipboardData || window.clipboardData).getData('text/plain');
+  if (!html) return document.execCommand('insertText', false, text);
+  const doc = new DOMParser().parseFromString(html, 'text/html');
+  const allow = new Set(['H1','H2','H3','P','B','STRONG','I','EM','U','UL','OL','LI','TABLE','THEAD','TBODY','TR','TH','TD','BLOCKQUOTE']);
+  const walk = (n) => {
+    if (n.nodeType === 3) return document.createTextNode(n.textContent);
+    if (n.nodeType !== 1) return document.createDocumentFragment();
+    const frag = document.createDocumentFragment();
+    for (const c of [...n.childNodes]) frag.appendChild(walk(c));
+    const tag = n.tagName.toUpperCase();
+    if (!allow.has(tag)) return frag;
+    const el = document.createElement(tag.toLowerCase());
+    if (n.getAttribute('dir') === 'rtl' || /[\u0600-\u06FF]/.test(n.textContent)) el.setAttribute('dir', 'rtl');
+    el.appendChild(frag); return el;
+  };
+  const out = document.createElement('div');
+  for (const c of [...doc.body.childNodes]) out.appendChild(walk(c));
+  document.execCommand('insertHTML', false, out.innerHTML);
+  render();
+});
+
+async function runOneCommand() {
+  const prompt = document.getElementById('promptInput').value.trim() || 'Kajian akademik modern berbasis bukti empiris';
+  const type = document.getElementById('docType').value;
+  const target = document.getElementById('pageTarget').value;
+  state.title = prompt.length > 78 ? prompt.slice(0, 75) + '...' : prompt;
+  log(`Menyusun kerangka ${type} (target ${target}+ hal)...`);
+
+  const sections = [
+    ['1. Pendahuluan', `Dokumen ini mengkaji <strong>${prompt}</strong> dalam kerangka ${type} dengan target cakupan ${target} halaman. Fokus utama diarahkan pada ketepatan argumen, keterlacakan sumber, serta konsistensi format cetak.`],
+    ['2. Tinjauan Pustaka & Landasan Teori', `Sintesis literatur mengaitkan konsep inti dengan praktik kontemporer. Kutipan Arab dapat disisipkan secara proporsional: <p dir="rtl">إِنَّ اللَّهَ يُحِبُّ الَّذِينَ يُقَاتِلُونَ فِي سَبِيلِهِ صَفًّا</p>`],
+    ['3. Metodologi & Analisis', `Pendekatan studi menggabungkan analisis dokumen, perbandingan template standar, serta evaluasi keterbacaan lintas perangkat.`],
+    ['4. Pembahasan & Implikasi', `Hasil evaluasi menunjukkan bahwa pemisahan struktur konten dari tata letak cetak mencegah tumpang tindih halaman dan mempercepat revisi.`],
+    ['5. Penutup', `Kesimpulan merangkum temuan utama dan rekomendasi lanjutan untuk pengembangan mandiri maupun publikasi ilmiah.`]
+  ];
+  document.getElementById('editor').innerHTML = sections.map(([h, p]) => `<h2 class="h2-sec">${h}</h2><p>${p}</p>`).join('');
+  state.speakerNotes = `Ringkasan presentasi ${type}: ${state.title}. Tekankan metodologi, temuan kunci, dan implikasi praktis.`;
+
+  document.getElementById('oaQ').value = prompt.split(' ').slice(0, 4).join(' ');
+  await searchOA();
+  render();
+  log('Draf selesai disusun & siap diekspor ke DOCX / PPTX / PDF.');
+}
+
+async function searchOA() {
+  const q = encodeURIComponent(document.getElementById('oaQ').value.trim());
+  if (!q) return;
+  try {
+    const res = await fetch(`https://api.openalex.org/works?search=${q}&per-page=3`);
+    const data = await res.json();
+    const box = document.getElementById('oaList');
+    box.innerHTML = '';
+    (data.results || []).forEach(w => {
+      const authors = (w.authorships || []).slice(0, 2).map(a => a.author.display_name).join(', ') || 'Anonim';
+      const year = w.publication_year || 'n.d.';
+      const btn = document.createElement('button');
+      btn.textContent = `+ ${w.title.slice(0, 52)} (${year})`;
+      btn.onclick = () => {
+        state.refs.push({ title: w.title, authors, year });
+        const n = state.refs.length;
+        const st = document.getElementById('citeStyle').value;
+        const tag = st === 'Footnote' ? `<sup>[${n}]</sup>` : st === 'IEEE' ? `[${n}]` : ` (${authors.split(',')[0]}, ${year})`;
+        document.getElementById('editor').insertAdjacentHTML('beforeend', `<p>Rujukan tambahan${tag}.</p>`);
+        render();
+      };
+      box.appendChild(btn);
+    });
+    log(`Ditemukan ${(data.results || []).length} referensi OpenAlex.`);
+  } catch { log('Pencarian OpenAlex gagal; tetap bisa tambah sitasi manual.'); }
+}
+
+function addRefManual() {
+  const n = state.refs.length + 1;
+  state.refs.push({ title: `Sumber Rujukan ${n}`, authors: 'Penulis', year: new Date().getFullYear() });
+  document.execCommand('insertHTML', false, `<sup>[${n}]</sup>`);
+  render();
+}
+
+async function clonePdf(e) {
+  const file = e.target.files[0]; if (!file || !window.pdfjsLib) return;
+  const buf = await file.arrayBuffer();
+  const pdf = await pdfjsLib.getDocument({ data: buf }).promise;
+  const page = await pdf.getPage(1);
+  const vp = page.getViewport({ scale: 1.1 });
+  const canvas = document.getElementById('tplSnap');
+  canvas.width = vp.width; canvas.height = vp.height; canvas.style.display = 'block';
+  await page.render({ canvasContext: canvas.getContext('2d'), viewport: vp }).promise;
+  const tc = await page.getTextContent();
+  const cols = new Set(tc.items.map(i => Math.round(i.transform[4] / 65))).size >= 2 ? 2 : 1;
+  state.cols = cols; state.margin = '20mm';
+  document.getElementById('tplInfo').textContent = `Profil tersalin: ${pdf.numPages} hal, terdeteksi ${cols} kolom.`;
+  render();
+}
+
+function render() {
+  const type = document.getElementById('docType').value;
+  const campus = PRESETS[document.getElementById('campus').value].name;
+  const logo = document.getElementById('logoUrl').value.trim();
+  const body = document.getElementById('editor').innerHTML;
+  const sheet = document.getElementById('sheet');
+  sheet.style.padding = state.margin;
+  sheet.className = `sheet ${state.cols === 2 ? 'cols-2' : ''}`;
+  const refsHtml = state.refs.map((r, i) => `<div>[${i + 1}] ${r.authors} (${r.year}). <em>${r.title}</em>.</div>`).join('');
+  sheet.innerHTML = `
+    <div class="head">
+      ${logo ? `<img src="${logo}" alt="Logo">` : ''}
+      <div>
+        <div style="font-size:11px;letter-spacing:.06em;text-transform:uppercase">${type} • ${campus}</div>
+        <h1 style="margin:3px 0 0;font-size:22px">${state.title}</h1>
+      </div>
+    </div>
+    <div class="content">${body}</div>
+    ${refsHtml ? `<div class="ref"><strong>Daftar Pustaka</strong>${refsHtml}</div>` : ''}
+  `;
+  document.getElementById('metaBadge').textContent = `A4 • ${state.cols} Kolom • Margin ${state.margin}`;
+  localStorage.setItem('pustakakita_studio_v1', JSON.stringify({
+    title: state.title, type, campus: document.getElementById('campus').value,
+    logo, body, refs: state.refs, cols: state.cols, margin: state.margin, speakerNotes: state.speakerNotes
+  }));
+}
+
+function backupJson() {
+  const blob = new Blob([localStorage.getItem('pustakakita_studio_v1') || '{}'], { type: 'application/json' });
+  const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = 'pustakakita-studio.json'; a.click();
+}
+function restoreJson(e) {
+  const f = e.target.files[0]; if (!f) return;
+  f.text().then(t => {
+    const d = JSON.parse(t);
+    state.title = d.title || state.title;
+    state.refs = d.refs || [];
+    state.cols = d.cols || 1;
+    state.margin = d.margin || '25mm';
+    state.speakerNotes = d.speakerNotes || '';
+    if (d.type) document.getElementById('docType').value = d.type;
+    if (d.campus) document.getElementById('campus').value = d.campus;
+    if (d.logo) document.getElementById('logoUrl').value = d.logo;
+    document.getElementById('editor').innerHTML = d.body || '';
+    render();
+  });
+}
+
+async function exportDocx() {
+  const { Document, Packer, Paragraph, TextRun } = window.docx;
+  const lines = document.getElementById('editor').innerText.split('\n').filter(Boolean);
+  const children = [
+    new Paragraph({ children: [new TextRun({ text: state.title, bold: true, size: 32 })] }),
+    ...lines.map(l => new Paragraph({ children: [new TextRun({ text: l, size: 24 })] })),
+    ...state.refs.map((r, i) => new Paragraph({ children: [new TextRun({ text: `[${i+1}] ${r.authors} (${r.year}). ${r.title}`, size: 20 })] }))
+  ];
+  const blob = await Packer.toBlob(new Document({ sections: [{ children }] }));
+  const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = 'pustakakita-studio.docx'; a.click();
+}
+
+function exportPptx() {
+  const pptx = new PptxGenJS();
+  const s1 = pptx.addSlide();
+  s1.addText(state.title, { x: 0.7, y: 1.4, w: 8.6, fontSize: 28, bold: true });
+  s1.addText(document.getElementById('docType').value + ' • ' + PRESETS[document.getElementById('campus').value].name, { x: 0.7, y: 2.3, w: 8.6, fontSize: 15 });
+  const s2 = pptx.addSlide();
+  s2.addText(document.getElementById('editor').innerText.slice(0, 850), { x: 0.7, y: 0.7, w: 8.6, fontSize: 15 });
+  if (state.speakerNotes) s2.addNotes(state.speakerNotes);
+  pptx.writeFile({ fileName: 'pustakakita-studio.pptx' });
+}
+
+(function init() {
+  const raw = JSON.parse(localStorage.getItem('pustakakita_studio_v1') || 'null');
+  if (raw) {
+    state.title = raw.title || state.title;
+    state.refs = raw.refs || [];
+    state.cols = raw.cols || 1;
+    state.margin = raw.margin || '25mm';
+    state.speakerNotes = raw.speakerNotes || '';
+    if (raw.type) document.getElementById('docType').value = raw.type;
+    if (raw.campus) document.getElementById('campus').value = raw.campus;
+    if (raw.logo) document.getElementById('logoUrl').value = raw.logo;
+    document.getElementById('editor').innerHTML = raw.body || '';
+  }
+  render();
+})();
+</script>
 </body>
 </html>

@@ -33,17 +33,21 @@
     input, select, textarea { width:100%; padding:8px 10px; }
     textarea { resize:vertical; min-height:76px; }
     .log { font-size:12px; color:var(--muted); background:#0b1120; border:1px dashed var(--border); border-radius:10px; padding:9px; max-height:110px; overflow:auto; }
-    .editor { min-height:240px; background:#fff; color:var(--ink); border-radius:10px; padding:12px; line-height:1.65; outline:none; }
-    .editor [dir="rtl"], .sheet [dir="rtl"] { font-family:'Amiri',serif; font-size:1.2em; }
+    .editor { min-height:240px; background:#fff; color:var(--ink); border-radius:10px; padding:12px; font-size:12pt; line-height:1.6; outline:none; }
+    .editor [dir="rtl"], .sheet [dir="rtl"] { font-family:'Amiri',serif; font-size:14pt; line-height:1.9; }
     .right { display:flex; flex-direction:column; min-height:0; background:#0c1322; }
     .toolbar { padding:8px 14px; border-bottom:1px solid var(--border); display:flex; align-items:center; justify-content:space-between; gap:8px; flex-wrap:wrap; }
     .stage { flex:1; overflow:auto; padding:20px; }
-    .sheet { width:210mm; min-height:297mm; margin:0 auto 24px; background:var(--paper); color:var(--ink); padding:25mm; border-radius:4px; box-shadow:0 20px 50px rgba(0,0,0,.45); font-family:"Times New Roman",serif; }
+    .sheet { width:210mm; min-height:297mm; margin:0 auto 24px; background:var(--paper); color:var(--ink); padding:25mm; border-radius:4px; box-shadow:0 20px 50px rgba(0,0,0,.45); font-family:"Times New Roman",serif; font-size:12pt; line-height:1.5; }
     .sheet.cols-2 .content { column-count:2; column-gap:10mm; }
     .head { display:flex; gap:12px; align-items:center; border-bottom:2px solid #0f172a; padding-bottom:10px; margin-bottom:14px; }
     .head img { width:58px; height:58px; object-fit:contain; }
-    .h2-sec { break-after:avoid; page-break-after:avoid; margin-top:16px; border-bottom:1px solid #cbd5e1; padding-bottom:3px; }
-    .ref { margin-top:16px; border-top:1px solid #94a3b8; padding-top:10px; font-size:12px; }
+    .head h1 { margin:3px 0 0; font-size:16pt; line-height:1.25; }
+    .content h2, .h2-sec { font-size:13pt; font-weight:700; break-after:avoid; page-break-after:avoid; margin:16px 0 6px; border-bottom:1px solid #cbd5e1; padding-bottom:3px; }
+    .content p { margin:0 0 10px; font-size:12pt; text-align:justify; }
+    .fn-note { font-size:10pt; line-height:1.35; margin-top:16px; border-top:1px solid #475569; padding-top:8px; }
+    .fn-item { margin-bottom:4px; }
+    .ref { margin-top:14px; border-top:1px solid #94a3b8; padding-top:8px; font-size:10pt; line-height:1.4; }
     .pill { font-size:11px; color:var(--accent); background:rgba(34,211,238,.12); padding:3px 8px; border-radius:999px; }
     .mobile-switch { display:none; }
     @media (max-width:920px) {
@@ -88,11 +92,11 @@
 
       <div id="p-cmd" class="scroll">
         <div class="box">
-          <label>Perintah Sekali Jadi (Topik, Sudut Pandang, Target)</label>
-          <textarea id="promptInput" placeholder="Contoh: Buatkan makalah analisis keuangan syariah berbasis AI untuk mahasiswa S1, sertakan latar belakang, metode, studi kasus, kesimpulan, dan draf slide presentasi."></textarea>
+          <label>Perintah Sekali Jadi (Topik, Gaya Sitasi, Target)</label>
+          <textarea id="promptInput" placeholder="Contoh: Buatkan disertasi keuangan syariah dengan footnote, atau jurnal AI dengan bodynote APA."></textarea>
           <div class="row2" style="margin-top:8px">
             <div><label>Jenis Dokumen</label>
-              <select id="docType" onchange="render()">
+              <select id="docType" onchange="syncCitationByTemplate(); render()">
                 <option>Makalah</option>
                 <option>Jurnal</option>
                 <option>Skripsi / Tesis</option>
@@ -116,11 +120,11 @@
                 <option value="HARVARD">Harvard University</option>
               </select>
             </div>
-            <div><label>Sitasi</label>
+            <div><label>Sitasi (Bodynote / Footnote)</label>
               <select id="citeStyle" onchange="render()">
-                <option value="APA">APA 7th</option>
-                <option value="Footnote">Footnote</option>
-                <option value="IEEE">IEEE</option>
+                <option value="APA">Bodynote (APA 7th)</option>
+                <option value="Footnote">Footnote (Catatan Kaki)</option>
+                <option value="IEEE">IEEE [1]</option>
               </select>
             </div>
           </div>
@@ -144,7 +148,7 @@
           <div id="oaList" style="margin-top:8px;display:flex;flex-direction:column;gap:5px"></div>
         </div>
 
-        <div id="aiLog" class="log">Siap menerima satu perintah untuk menyusun draf, struktur bab, dan daftar pustaka.</div>
+        <div id="aiLog" class="log">Siap menerima satu perintah untuk menyusun draf, footnote/bodynote, dan daftar pustaka.</div>
       </div>
 
       <div id="p-edit" class="scroll" style="display:none">
@@ -170,7 +174,7 @@
 
     <main class="right">
       <div class="toolbar">
-        <span id="metaBadge" style="font-size:12px;color:var(--muted)">A4 • 1 Kolom • Margin 25mm</span>
+        <span id="metaBadge" style="font-size:12px;color:var(--muted)">A4 • 12pt • 1 Kolom</span>
         <div style="display:flex;gap:6px">
           <button onclick="toggleCols()">Toggle 1/2 Kolom</button>
           <button onclick="setMobileView('studio')">Kembali ke Prompt</button>
@@ -184,10 +188,10 @@
 
 <script>
 const PRESETS = {
-  INBI: { name: 'Institut Binamadani Indonesia', cols: 1, margin: '25mm' },
-  UI: { name: 'Universitas Indonesia', cols: 1, margin: '25mm' },
-  ALAZHAR: { name: 'Al-Azhar University', cols: 1, margin: '22mm' },
-  HARVARD: { name: 'Harvard University', cols: 2, margin: '20mm' }
+  INBI: { name: 'Institut Binamadani Indonesia', cols: 1, margin: '25mm', cite: 'APA' },
+  UI: { name: 'Universitas Indonesia', cols: 1, margin: '25mm', cite: 'APA' },
+  ALAZHAR: { name: 'Al-Azhar University', cols: 1, margin: '22mm', cite: 'Footnote' },
+  HARVARD: { name: 'Harvard University', cols: 2, margin: '20mm', cite: 'APA' }
 };
 const state = { title: 'Analisis Akademik Terstruktur', refs: [], cols: 1, margin: '25mm', speakerNotes: '' };
 
@@ -207,9 +211,17 @@ function switchTab(t) {
     document.getElementById('p-' + k).style.display = k === t ? 'flex' : 'none';
   });
 }
+function syncCitationByTemplate() {
+  const type = document.getElementById('docType').value;
+  const citeEl = document.getElementById('citeStyle');
+  if (type === 'Disertasi' || type === 'Skripsi / Tesis') citeEl.value = 'Footnote';
+  else if (type === 'Jurnal') citeEl.value = 'IEEE';
+}
 function applyCampus() {
   const p = PRESETS[document.getElementById('campus').value];
-  state.cols = p.cols; state.margin = p.margin; render();
+  state.cols = p.cols; state.margin = p.margin;
+  document.getElementById('citeStyle').value = p.cite;
+  render();
 }
 function toggleCols() { state.cols = state.cols === 1 ? 2 : 1; render(); }
 function cmd(c) { document.execCommand(c, false, null); render(); }
@@ -220,7 +232,7 @@ function loadLogo(e) {
   r.readAsDataURL(f);
 }
 
-// Pertahankan struktur H1-H3, bold, italic, list, tabel, dan RTL saat paste
+// Bersihkan style liar saat paste, seragamkan ukuran font akademik
 document.getElementById('editor').addEventListener('paste', (e) => {
   e.preventDefault();
   const html = (e.clipboardData || window.clipboardData).getData('text/html');
@@ -235,7 +247,7 @@ document.getElementById('editor').addEventListener('paste', (e) => {
     for (const c of [...n.childNodes]) frag.appendChild(walk(c));
     const tag = n.tagName.toUpperCase();
     if (!allow.has(tag)) return frag;
-    const el = document.createElement(tag.toLowerCase());
+    const el = document.createElement(tag === 'H1' ? 'h2' : tag.toLowerCase());
     if (n.getAttribute('dir') === 'rtl' || /[\u0600-\u06FF]/.test(n.textContent)) el.setAttribute('dir', 'rtl');
     el.appendChild(frag); return el;
   };
@@ -245,27 +257,38 @@ document.getElementById('editor').addEventListener('paste', (e) => {
   render();
 });
 
+function detectCiteFromPrompt(prompt, type) {
+  const p = prompt.toLowerCase();
+  if (p.includes('footnote') || p.includes('catatan kaki')) return 'Footnote';
+  if (p.includes('bodynote') || p.includes('apa')) return 'APA';
+  if (p.includes('ieee')) return 'IEEE';
+  if (type === 'Disertasi' || type === 'Skripsi / Tesis') return 'Footnote';
+  if (type === 'Jurnal') return 'IEEE';
+  return 'APA';
+}
+
 async function runOneCommand() {
   const prompt = document.getElementById('promptInput').value.trim() || 'Kajian akademik modern berbasis bukti empiris';
   const type = document.getElementById('docType').value;
   const target = document.getElementById('pageTarget').value;
+  const cite = detectCiteFromPrompt(prompt, type);
+  document.getElementById('citeStyle').value = cite;
   state.title = prompt.length > 78 ? prompt.slice(0, 75) + '...' : prompt;
-  log(`Menyusun kerangka ${type} (target ${target}+ hal)...`);
+  log(`Menyusun ${type} (target ${target}+ hal, sitasi: ${cite})...`);
 
   const sections = [
-    ['1. Pendahuluan', `Dokumen ini mengkaji <strong>${prompt}</strong> dalam kerangka ${type} dengan target cakupan ${target} halaman. Fokus utama diarahkan pada ketepatan argumen, keterlacakan sumber, serta konsistensi format cetak.`],
-    ['2. Tinjauan Pustaka & Landasan Teori', `Sintesis literatur mengaitkan konsep inti dengan praktik kontemporer. Kutipan Arab dapat disisipkan secara proporsional: <p dir="rtl">إِنَّ اللَّهَ يُحِبُّ الَّذِينَ يُقَاتِلُونَ فِي سَبِيلِهِ صَفًّا</p>`],
-    ['3. Metodologi & Analisis', `Pendekatan studi menggabungkan analisis dokumen, perbandingan template standar, serta evaluasi keterbacaan lintas perangkat.`],
-    ['4. Pembahasan & Implikasi', `Hasil evaluasi menunjukkan bahwa pemisahan struktur konten dari tata letak cetak mencegah tumpang tindih halaman dan mempercepat revisi.`],
-    ['5. Penutup', `Kesimpulan merangkum temuan utama dan rekomendasi lanjutan untuk pengembangan mandiri maupun publikasi ilmiah.`]
+    ['1. Pendahuluan', `Dokumen ini mengkaji <strong>${prompt}</strong> dalam kerangka ${type} dengan target cakupan ${target} halaman.`],
+    ['2. Tinjauan Pustaka & Landasan Teori', `Sintesis literatur mengaitkan konsep inti dengan praktik kontemporer. <p dir="rtl">إِنَّ اللَّهَ يُحِبُّ الَّذِينَ يُقَاتِلُونَ فِي سَبِيلِهِ صَفًّا</p>`],
+    ['3. Metodologi & Analisis', `Pendekatan studi menggabungkan analisis dokumen, perbandingan template standar, serta evaluasi keterbacaan.`],
+    ['4. Pembahasan & Implikasi', `Pemisahan struktur konten dari tata letak cetak mencegah tumpang tindih halaman dan menjaga proporsi tipografi.`],
+    ['5. Penutup', `Kesimpulan merangkum temuan utama dan rekomendasi lanjutan untuk publikasi ilmiah.`]
   ];
-  document.getElementById('editor').innerHTML = sections.map(([h, p]) => `<h2 class="h2-sec">${h}</h2><p>${p}</p>`).join('');
-  state.speakerNotes = `Ringkasan presentasi ${type}: ${state.title}. Tekankan metodologi, temuan kunci, dan implikasi praktis.`;
+  document.getElementById('editor').innerHTML = sections.map(([h, p]) => `<h2>${h}</h2><p>${p}</p>`).join('');
+  state.speakerNotes = `Ringkasan presentasi ${type}: ${state.title}.`;
 
   document.getElementById('oaQ').value = prompt.split(' ').slice(0, 4).join(' ');
   await searchOA();
   render();
-  log('Draf selesai disusun & siap diekspor ke DOCX / PPTX / PDF.');
 }
 
 async function searchOA() {
@@ -285,7 +308,7 @@ async function searchOA() {
         state.refs.push({ title: w.title, authors, year });
         const n = state.refs.length;
         const st = document.getElementById('citeStyle').value;
-        const tag = st === 'Footnote' ? `<sup>[${n}]</sup>` : st === 'IEEE' ? `[${n}]` : ` (${authors.split(',')[0]}, ${year})`;
+        const tag = st === 'Footnote' ? `<sup>${n}</sup>` : st === 'IEEE' ? ` [${n}]` : ` (${authors.split(',')[0]}, ${year})`;
         document.getElementById('editor').insertAdjacentHTML('beforeend', `<p>Rujukan tambahan${tag}.</p>`);
         render();
       };
@@ -298,7 +321,9 @@ async function searchOA() {
 function addRefManual() {
   const n = state.refs.length + 1;
   state.refs.push({ title: `Sumber Rujukan ${n}`, authors: 'Penulis', year: new Date().getFullYear() });
-  document.execCommand('insertHTML', false, `<sup>[${n}]</sup>`);
+  const st = document.getElementById('citeStyle').value;
+  const tag = st === 'Footnote' ? `<sup>${n}</sup>` : st === 'IEEE' ? ` [${n}]` : ` (Penulis, ${new Date().getFullYear()})`;
+  document.execCommand('insertHTML', false, tag);
   render();
 }
 
@@ -314,33 +339,40 @@ async function clonePdf(e) {
   const tc = await page.getTextContent();
   const cols = new Set(tc.items.map(i => Math.round(i.transform[4] / 65))).size >= 2 ? 2 : 1;
   state.cols = cols; state.margin = '20mm';
-  document.getElementById('tplInfo').textContent = `Profil tersalin: ${pdf.numPages} hal, terdeteksi ${cols} kolom.`;
+  document.getElementById('tplInfo').textContent = `Profil tersalin: ${pdf.numPages} hal, ${cols} kolom.`;
   render();
 }
 
 function render() {
   const type = document.getElementById('docType').value;
+  const cite = document.getElementById('citeStyle').value;
   const campus = PRESETS[document.getElementById('campus').value].name;
   const logo = document.getElementById('logoUrl').value.trim();
   const body = document.getElementById('editor').innerHTML;
   const sheet = document.getElementById('sheet');
   sheet.style.padding = state.margin;
   sheet.className = `sheet ${state.cols === 2 ? 'cols-2' : ''}`;
+
+  const fnHtml = cite === 'Footnote' && state.refs.length
+    ? `<div class="fn-note"><strong>Catatan Kaki (Footnote)</strong>${state.refs.map((r, i) => `<div class="fn-item"><sup>${i+1}</sup> ${r.authors}, <em>${r.title}</em> (${r.year}).</div>`).join('')}</div>`
+    : '';
   const refsHtml = state.refs.map((r, i) => `<div>[${i + 1}] ${r.authors} (${r.year}). <em>${r.title}</em>.</div>`).join('');
+
   sheet.innerHTML = `
     <div class="head">
       ${logo ? `<img src="${logo}" alt="Logo">` : ''}
       <div>
-        <div style="font-size:11px;letter-spacing:.06em;text-transform:uppercase">${type} • ${campus}</div>
-        <h1 style="margin:3px 0 0;font-size:22px">${state.title}</h1>
+        <div style="font-size:10pt;letter-spacing:.05em;text-transform:uppercase">${type} • ${campus} • ${cite}</div>
+        <h1>${state.title}</h1>
       </div>
     </div>
     <div class="content">${body}</div>
+    ${fnHtml}
     ${refsHtml ? `<div class="ref"><strong>Daftar Pustaka</strong>${refsHtml}</div>` : ''}
   `;
-  document.getElementById('metaBadge').textContent = `A4 • ${state.cols} Kolom • Margin ${state.margin}`;
+  document.getElementById('metaBadge').textContent = `A4 • 12pt • ${cite} • ${state.cols} Kolom`;
   localStorage.setItem('pustakakita_studio_v1', JSON.stringify({
-    title: state.title, type, campus: document.getElementById('campus').value,
+    title: state.title, type, cite, campus: document.getElementById('campus').value,
     logo, body, refs: state.refs, cols: state.cols, margin: state.margin, speakerNotes: state.speakerNotes
   }));
 }
@@ -353,12 +385,10 @@ function restoreJson(e) {
   const f = e.target.files[0]; if (!f) return;
   f.text().then(t => {
     const d = JSON.parse(t);
-    state.title = d.title || state.title;
-    state.refs = d.refs || [];
-    state.cols = d.cols || 1;
-    state.margin = d.margin || '25mm';
-    state.speakerNotes = d.speakerNotes || '';
+    state.title = d.title || state.title; state.refs = d.refs || [];
+    state.cols = d.cols || 1; state.margin = d.margin || '25mm'; state.speakerNotes = d.speakerNotes || '';
     if (d.type) document.getElementById('docType').value = d.type;
+    if (d.cite) document.getElementById('citeStyle').value = d.cite;
     if (d.campus) document.getElementById('campus').value = d.campus;
     if (d.logo) document.getElementById('logoUrl').value = d.logo;
     document.getElementById('editor').innerHTML = d.body || '';
@@ -368,10 +398,16 @@ function restoreJson(e) {
 
 async function exportDocx() {
   const { Document, Packer, Paragraph, TextRun } = window.docx;
+  const cite = document.getElementById('citeStyle').value;
   const lines = document.getElementById('editor').innerText.split('\n').filter(Boolean);
   const children = [
     new Paragraph({ children: [new TextRun({ text: state.title, bold: true, size: 32 })] }),
     ...lines.map(l => new Paragraph({ children: [new TextRun({ text: l, size: 24 })] })),
+    ...(cite === 'Footnote' && state.refs.length ? [
+      new Paragraph({ children: [new TextRun({ text: 'Catatan Kaki (Footnote)', bold: true, size: 22 })] }),
+      ...state.refs.map((r, i) => new Paragraph({ children: [new TextRun({ text: `${i+1}. ${r.authors}, ${r.title} (${r.year}).`, size: 20 })] }))
+    ] : []),
+    new Paragraph({ children: [new TextRun({ text: 'Daftar Pustaka', bold: true, size: 22 })] }),
     ...state.refs.map((r, i) => new Paragraph({ children: [new TextRun({ text: `[${i+1}] ${r.authors} (${r.year}). ${r.title}`, size: 20 })] }))
   ];
   const blob = await Packer.toBlob(new Document({ sections: [{ children }] }));
@@ -392,12 +428,10 @@ function exportPptx() {
 (function init() {
   const raw = JSON.parse(localStorage.getItem('pustakakita_studio_v1') || 'null');
   if (raw) {
-    state.title = raw.title || state.title;
-    state.refs = raw.refs || [];
-    state.cols = raw.cols || 1;
-    state.margin = raw.margin || '25mm';
-    state.speakerNotes = raw.speakerNotes || '';
+    state.title = raw.title || state.title; state.refs = raw.refs || [];
+    state.cols = raw.cols || 1; state.margin = raw.margin || '25mm'; state.speakerNotes = raw.speakerNotes || '';
     if (raw.type) document.getElementById('docType').value = raw.type;
+    if (raw.cite) document.getElementById('citeStyle').value = raw.cite;
     if (raw.campus) document.getElementById('campus').value = raw.campus;
     if (raw.logo) document.getElementById('logoUrl').value = raw.logo;
     document.getElementById('editor').innerHTML = raw.body || '';
